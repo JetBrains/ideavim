@@ -30,35 +30,38 @@ usual beta standards.
 * [VIM-2726](https://youtrack.jetbrains.com/issue/VIM-2726) New `textobj-quote` extension emulates [vim-textobj-quote](https://github.com/preservim/vim-textobj-quote). Enable it with `Plug 'preservim/vim-textobj-quote'`. `iq`/`aq` select the text inside “double” quotes and `iQ`/`aQ` inside ‘single’ quotes, without and with the quotes, e.g. `ciq` or `daQ`. An apostrophe such as in `don’t` isn't taken for a closing quote. The keys and the quote characters can be changed with the `g:textobj#quote#doubleMotion`, `g:textobj#quote#singleMotion`, `g:textobj#quote#doubleDefault` and `g:textobj#quote#singleDefault` variables. `:Educate` turns straight quotes typed in Insert mode into typographic ones in the current buffer, `:NoEducate` and `:ToggleEducate` turn it off or switch it. See the [documentation](https://github.com/JetBrains/ideavim/blob/master/doc/IdeaVim%20Plugins.md)
 * [VIM-4222](https://youtrack.jetbrains.com/issue/VIM-4222) New `matchup` extension emulates [vim-matchup](https://github.com/andymass/vim-matchup). Enable it with `Plug 'andymass/vim-matchup'`. `%` and `g%` jump between the words of a block, such as `if`, `else` and `end`, and land on the end of the word. `[%` and `]%` go to the start and the end of the surrounding block, `z%` goes inside the next one, and `i%`/`a%` select the inside of a block or the whole block, e.g. `di%` or `va%`. The words of the block under the cursor are highlighted, and the line of a match that is off screen is shown in a hint. With `let g:matchup_surround_enabled = 1`, `ds%` deletes the surrounding words and `cs%` replaces them. See the [documentation](https://github.com/JetBrains/ideavim/blob/master/doc/IdeaVim%20Plugins.md)
 
+* [VIM-1971](https://youtrack.jetbrains.com/issue/VIM-1971) New `expand-region` extension emulates [vim-expand-region](https://github.com/terryma/vim-expand-region). Enable it with `Plug 'terryma/vim-expand-region'`. `+` selects the smallest text object around the caret and each further `+` grows the selection to the next larger one, e.g. word, quoted string, brackets, paragraph. `_` in Visual mode shrinks it back. The text objects can be changed with `g:expand_region_text_objects`, and other keys can be mapped to `<Plug>(expand_region_expand)` and `<Plug>(expand_region_shrink)`. See the [documentation](https://github.com/JetBrains/ideavim/blob/master/doc/IdeaVim%20Plugins.md)
+* [VIM-1193](https://youtrack.jetbrains.com/issue/VIM-1193) The `all` and `insert` values of [`'virtualedit'`](https://vimhelp.org/options.txt.html#%27virtualedit%27) are now supported, so the caret can be moved past the end of a line, in all modes or only in Insert mode, and text typed there is padded with spaces. Previously the option was accepted but ignored, and it also stopped the IDE's "Allow placement of caret after end of line" setting from working. `virtualedit=block` is not supported yet
+* [VIM-3289](https://youtrack.jetbrains.com/issue/VIM-3289) Added [`:enew`](https://vimhelp.org/editing.txt.html#%3Aenew), [`:new`](https://vimhelp.org/windows.txt.html#%3Anew) and [`:vnew`](https://vimhelp.org/windows.txt.html#%3Avnew). As the IDE has no unnamed buffers, they open a new empty [scratch file](https://www.jetbrains.com/help/idea/scratches.html) in the current window, a horizontal split or a vertical split. With a file name, `:new file` and `:vnew file` open that file in a split, like `:split` and `:vsplit`
+* Added the [`'errorbells'`](https://vimhelp.org/options.txt.html#%27errorbells%27) option. As in Vim, it is off by default, so error messages no longer ring the bell unless `:set errorbells` is used. Errors without a message, such as `k` on the first line, still ring it, and [`'visualbell'`](https://vimhelp.org/options.txt.html#%27visualbell%27) silences both
+
 ### Fixes:
 
 * Fixed `%` of the `matchit` extension freezing the IDE for many seconds in files with tens of thousands of lines
-* Fixed `p` sometimes pasting nothing from the `+` register on X11 for text copied in another application, so that only a second `p` worked
-* Fixed text yanked blockwise with `"+y` being pasted characterwise on systems without a PRIMARY selection
-* [VIM-4259](https://youtrack.jetbrains.com/issue/VIM-4259) Fixed `p` with `clipboard=ideaput` pasting the system clipboard instead of the register in remote development on 2026.3
-* [VIM-4375](https://youtrack.jetbrains.com/issue/VIM-4375) Fixed the mode widget painting an opaque rectangle over the status bar when a terminal or agent tab is selected in the editor area
 * Fixed mappings being applied to the character inserted with [`CTRL-V`](https://vimhelp.org/insert.txt.html#i_CTRL-V) or [`CTRL-K`](https://vimhelp.org/insert.txt.html#i_CTRL-K) in Insert mode. With `inoremap a b`, typing `<C-V>a` now inserts `a`
+* [VIM-1055](https://youtrack.jetbrains.com/issue/VIM-1055) Fixed `d%` deleting whole lines instead of up to the matching bracket after `%` had been used with a count, such as `50%`
+* [VIM-1692](https://youtrack.jetbrains.com/issue/VIM-1692) Fixed [`CTRL-W w`](https://vimhelp.org/windows.txt.html#CTRL-W_w) and `CTRL-W W` never moving into or out of editor tabs detached into their own window. Windows are now visited in their order on screen, and `{count}CTRL-W w` with a count past the last window goes to the last one
+* [VIM-561](https://youtrack.jetbrains.com/issue/VIM-561) Fixed [`g0`](https://vimhelp.org/motion.txt.html#g0), `g^` and `g$` jumping to the first screen line of a soft-wrapped line instead of moving within the screen line the caret is on
+* [VIM-418](https://youtrack.jetbrains.com/issue/VIM-418) Fixed text objects in Visual mode with `:set selection=exclusive` leaving out the last character, e.g. `va'` dropping the closing quote and `viw` the last letter of the word
+* [VIM-4382](https://youtrack.jetbrains.com/issue/VIM-4382) Fixed `<C-E>` flipping between two positions or getting stuck, and `zt` scrolling to the wrong line, when sticky lines are shown at the top of the editor
+* [VIM-2742](https://youtrack.jetbrains.com/issue/VIM-2742) Fixed `ds(`, `ds[`, `ds{` and `ds<` of the `surround` extension keeping the spaces inside the brackets. As in vim-surround, `foo( bar )` with `ds(` now becomes `foo bar`, while `ds)` keeps the spaces
+* [VIM-2609](https://youtrack.jetbrains.com/issue/VIM-2609) Fixed `>>` and `<<` adding stray spaces after tabs when the editor's tab size differs from the code style's, e.g. in language injections
+* [VIM-2608](https://youtrack.jetbrains.com/issue/VIM-2608) Fixed a Visual block insert, such as `<C-V>jjIfoo<Esc>`, putting the text one character too early on the following lines when they have leading tabs or collapsed folds
+* [VIM-4332](https://youtrack.jetbrains.com/issue/VIM-4332) Fixed dark text on a dark background in the command line and the output panel when a light editor colour scheme is used with a dark IDE theme
+* [VIM-4381](https://youtrack.jetbrains.com/issue/VIM-4381) Fixed `:Ggrep` of the `fugitive` extension finding nothing in newer IDEs when the IDE's Git executable couldn't be looked up
+* Fixed the caret position after `r` with a count. `3rX` now leaves the caret on the last replaced character, as in Vim, so `l` and `.` continue after the replaced text
+* Fixed `.` after an insert started with [`gi`](https://vimhelp.org/insert.txt.html#gi) going back to the previous insert position. As in Vim, it now inserts at the current caret, like an `i` insert
 
 ### Merged PRs:
-* [2166](https://github.com/JetBrains/ideavim/pull/2166) by [1grzyb1](https://github.com/1grzyb1): VIM-4351 support C-O jump list in diff view
-* [2173](https://github.com/JetBrains/ideavim/pull/2173) by [1grzyb1](https://github.com/1grzyb1): VIM-4365 Open a new line with o and O in the AIR prompt
-* [2175](https://github.com/JetBrains/ideavim/pull/2175) by [1grzyb1](https://github.com/1grzyb1): VIM-2524 Indent the line emptied by cc in Rider
-* [2176](https://github.com/JetBrains/ideavim/pull/2176) by [1grzyb1](https://github.com/1grzyb1): VIM-4368 Surround in :normal and on each line of a Visual block
-* [2180](https://github.com/JetBrains/ideavim/pull/2180) by [1grzyb1](https://github.com/1grzyb1): VIM-2527 Open :actionlist in a read-only buffer
-* [2181](https://github.com/JetBrains/ideavim/pull/2181) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Keep scrolloff in rows when block inlays take up most of the window
-* [2182](https://github.com/JetBrains/ideavim/pull/2182) by [1grzyb1](https://github.com/1grzyb1): VIM-4372 Measure the sticky lines panel at the position we scroll to
-* [2185](https://github.com/JetBrains/ideavim/pull/2185) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Scroll with a row based model
-* [2186](https://github.com/JetBrains/ideavim/pull/2186) by [1grzyb1](https://github.com/1grzyb1): VIM-4371 Restore the clipboard after ideaput on the split-mode frontend
-* [2187](https://github.com/JetBrains/ideavim/pull/2187) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Measure the vertical scroll layout in pixels
-* [2188](https://github.com/JetBrains/ideavim/pull/2188) by [1grzyb1](https://github.com/1grzyb1): VIM-4370 Undo an Insert mode change with one u in Rider split mode
-* [2190](https://github.com/JetBrains/ideavim/pull/2190) by [1grzyb1](https://github.com/1grzyb1): VIM-4369 Exit Insert mode with Esc in Rider split mode when the summary popup is shown
-* [2192](https://github.com/JetBrains/ideavim/pull/2192) by [1grzyb1](https://github.com/1grzyb1): Read the + register from the X11 clipboard when the IDE clipboard has no text
-* [2194](https://github.com/JetBrains/ideavim/pull/2194) by [1grzyb1](https://github.com/1grzyb1): VIM-4374 Push IDE navigation to a declaration onto the tag stack
-* [2195](https://github.com/JetBrains/ideavim/pull/2195) by [1grzyb1](https://github.com/1grzyb1): VIM-4377 Dispose enabled extensions when IdeaVim is turned off
-* [2196](https://github.com/JetBrains/ideavim/pull/2196) by [1grzyb1](https://github.com/1grzyb1): VIM-4378 Do not normalize the caret in an editor disposed by the action
-* [2199](https://github.com/JetBrains/ideavim/pull/2199) by [1grzyb1](https://github.com/1grzyb1): VIM-4379 Do not scan all keys on every keystroke
-* [2200](https://github.com/JetBrains/ideavim/pull/2200) by [1grzyb1](https://github.com/1grzyb1): VIM-4370 Don't wait for the backend before the first command in a document
-* [2184](https://github.com/JetBrains/ideavim/pull/2184) by [pppobear](https://github.com/pppobear): Fix(VIM-4375): Avoid opaque background for empty mode widget
+* [2217](https://github.com/JetBrains/ideavim/pull/2217) by [Inf1mum](https://github.com/Inf1mum): Leave the caret on the last replaced character for r with a count
+* [2218](https://github.com/JetBrains/ideavim/pull/2218) by [Inf1mum](https://github.com/Inf1mum): VIM-485 Support 'errorbells' and 'noerrorbells'
+* [2219](https://github.com/JetBrains/ideavim/pull/2219) by [Inf1mum](https://github.com/Inf1mum): Repeat a 'gi' insert like an 'i' insert, at the current caret
+* [2229](https://github.com/JetBrains/ideavim/pull/2229) by [Inf1mum](https://github.com/Inf1mum): VIM-1055 Fix d% deleting whole lines after a counted %
+
+## 2.49.1, 2026-11-20
+
+### Fixes:
+* [VIM-4259](https://youtrack.jetbrains.com/issue/VIM-4259) Fixed `p` with `clipboard=ideaput` pasting the system clipboard instead of the register in remote development on 2026.3
 
 ## 2.49.0, 2026-11-18
 
@@ -85,6 +88,9 @@ usual beta standards.
 * [VIM-4377](https://youtrack.jetbrains.com/issue/VIM-4377) Fixed extensions such as NERDTree still handling keys in the Project tool window after IdeaVim was turned off
 * [VIM-4378](https://youtrack.jetbrains.com/issue/VIM-4378) Fixed an "Editor is already disposed" error after an IDE action that closes the editor tab, which then repeated on every following action run from a tool window
 * [VIM-4379](https://youtrack.jetbrains.com/issue/VIM-4379) Fixed the UI freezing while typing in large projects
+* [VIM-4375](https://youtrack.jetbrains.com/issue/VIM-4375) Fixed the mode widget painting an opaque rectangle over the status bar when a terminal or agent tab is selected in the editor area
+* Fixed `p` sometimes pasting nothing from the `+` register on X11 for text copied in another application, so that only a second `p` worked
+* Fixed text yanked blockwise with `"+y` being pasted characterwise on systems without a PRIMARY selection
 
 ### Changes:
 * [VIM-4374](https://youtrack.jetbrains.com/issue/VIM-4374) `gd` and `gD` now add an entry to the [tag stack](https://vimhelp.org/tagsrch.txt.html#tag-stack), so [`CTRL-T`](https://vimhelp.org/tagsrch.txt.html#CTRL-T) returns from them. In IdeaVim they jump with the IDE's Go to Declaration, the same navigation as `CTRL-]`, rather than searching the text for the word as Vim does
@@ -95,6 +101,25 @@ usual beta standards.
 * [2153](https://github.com/JetBrains/ideavim/pull/2153) by [1grzyb1](https://github.com/1grzyb1): VIM-2342 Add fugitive extension
 * [2157](https://github.com/JetBrains/ideavim/pull/2157) by [1grzyb1](https://github.com/1grzyb1): VIM-4346 Fix surround tag
 * [2171](https://github.com/JetBrains/ideavim/pull/2171) by [1grzyb1](https://github.com/1grzyb1): VIM-4364 Type carriage return as line break in Insert mode
+* [2166](https://github.com/JetBrains/ideavim/pull/2166) by [1grzyb1](https://github.com/1grzyb1): VIM-4351 support C-O jump list in diff view
+* [2173](https://github.com/JetBrains/ideavim/pull/2173) by [1grzyb1](https://github.com/1grzyb1): VIM-4365 Open a new line with o and O in the AIR prompt
+* [2175](https://github.com/JetBrains/ideavim/pull/2175) by [1grzyb1](https://github.com/1grzyb1): VIM-2524 Indent the line emptied by cc in Rider
+* [2176](https://github.com/JetBrains/ideavim/pull/2176) by [1grzyb1](https://github.com/1grzyb1): VIM-4368 Surround in :normal and on each line of a Visual block
+* [2180](https://github.com/JetBrains/ideavim/pull/2180) by [1grzyb1](https://github.com/1grzyb1): VIM-2527 Open :actionlist in a read-only buffer
+* [2181](https://github.com/JetBrains/ideavim/pull/2181) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Keep scrolloff in rows when block inlays take up most of the window
+* [2182](https://github.com/JetBrains/ideavim/pull/2182) by [1grzyb1](https://github.com/1grzyb1): VIM-4372 Measure the sticky lines panel at the position we scroll to
+* [2185](https://github.com/JetBrains/ideavim/pull/2185) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Scroll with a row based model
+* [2186](https://github.com/JetBrains/ideavim/pull/2186) by [1grzyb1](https://github.com/1grzyb1): VIM-4371 Restore the clipboard after ideaput on the split-mode frontend
+* [2187](https://github.com/JetBrains/ideavim/pull/2187) by [1grzyb1](https://github.com/1grzyb1): VIM-4329 Measure the vertical scroll layout in pixels
+* [2188](https://github.com/JetBrains/ideavim/pull/2188) by [1grzyb1](https://github.com/1grzyb1): VIM-4370 Undo an Insert mode change with one u in Rider split mode
+* [2190](https://github.com/JetBrains/ideavim/pull/2190) by [1grzyb1](https://github.com/1grzyb1): VIM-4369 Exit Insert mode with Esc in Rider split mode when the summary popup is shown
+* [2192](https://github.com/JetBrains/ideavim/pull/2192) by [1grzyb1](https://github.com/1grzyb1): Read the + register from the X11 clipboard when the IDE clipboard has no text
+* [2194](https://github.com/JetBrains/ideavim/pull/2194) by [1grzyb1](https://github.com/1grzyb1): VIM-4374 Push IDE navigation to a declaration onto the tag stack
+* [2195](https://github.com/JetBrains/ideavim/pull/2195) by [1grzyb1](https://github.com/1grzyb1): VIM-4377 Dispose enabled extensions when IdeaVim is turned off
+* [2196](https://github.com/JetBrains/ideavim/pull/2196) by [1grzyb1](https://github.com/1grzyb1): VIM-4378 Do not normalize the caret in an editor disposed by the action
+* [2199](https://github.com/JetBrains/ideavim/pull/2199) by [1grzyb1](https://github.com/1grzyb1): VIM-4379 Do not scan all keys on every keystroke
+* [2200](https://github.com/JetBrains/ideavim/pull/2200) by [1grzyb1](https://github.com/1grzyb1): VIM-4370 Don't wait for the backend before the first command in a document
+* [2184](https://github.com/JetBrains/ideavim/pull/2184) by [pppobear](https://github.com/pppobear): Fix(VIM-4375): Avoid opaque background for empty mode widget
 
 ## 2.48.0, 2026-10-29
 
