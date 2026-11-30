@@ -8,14 +8,33 @@
 
 package org.jetbrains.plugins.ideavim.action.change.insert
 
+import com.intellij.idea.TestFor
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.ide.CopyPasteManager
 import com.maddyhome.idea.vim.state.mode.Mode
+import org.jetbrains.plugins.ideavim.SkipNeovimReason
+import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
+import java.awt.datatransfer.StringSelection
 
 class InsertBeforeCursorActionTest : VimTestCase() {
   @Test
   fun `test check caret shape`() {
     doTest("i", "123", "123", Mode.INSERT)
     assertCaretsVisualAttributes()
+  }
+
+  @TestFor(issues = ["VIM-1603"])
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test insert mode after IDE paste in normal mode`() {
+    configureByText("alpha ${c}bravo")
+    CopyPasteManager.getInstance().setContents(StringSelection("pasted "))
+    fixture.performEditorAction(IdeActions.ACTION_PASTE)
+    assertMode(Mode.NORMAL())
+    typeText("iX")
+    assertState("alpha pasted X${c}bravo")
+    assertMode(Mode.INSERT)
   }
 }
