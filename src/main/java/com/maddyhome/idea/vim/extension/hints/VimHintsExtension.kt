@@ -18,6 +18,7 @@ internal class VimHintsExtension : VimExtension {
   private val toolWindowNavEverywhere = ToolWindowNavEverywhere()
   private val tableEverywhere = TableEverywhere()
   private val escEverywhere = EscEverywhere()
+  private val markdownPreviewEverywhere = MarkdownPreviewEverywhere()
 
   override fun getName() = "VimEverywhere"
 
@@ -26,6 +27,7 @@ internal class VimHintsExtension : VimExtension {
     toolWindowNavEverywhere.init()
     tableEverywhere.init()
     escEverywhere.init()
+    markdownPreviewEverywhere.init()
   }
 
   override fun dispose() {
@@ -33,6 +35,7 @@ internal class VimHintsExtension : VimExtension {
     toolWindowNavEverywhere.dispose()
     tableEverywhere.dispose()
     escEverywhere.dispose()
+    markdownPreviewEverywhere.dispose()
     super.dispose()
   }
 }
