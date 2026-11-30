@@ -20,12 +20,14 @@ import org.assertj.swing.core.MouseButton
 import org.junit.jupiter.api.Test
 import ui.pages.Editor
 import ui.pages.IdeaFrame
+import ui.pages.SearchEverywhere
 import ui.pages.actionMenu
 import ui.pages.actionMenuItem
 import ui.pages.dialog
 import ui.pages.editor
 import ui.pages.gutter
 import ui.pages.idea
+import ui.pages.searchEverywhereLocator
 import ui.pages.welcomeFrame
 import ui.utils.JavaExampleSteps
 import ui.utils.StepsLogger
@@ -125,6 +127,7 @@ class UiTests {
       testActionGenerate(javaEditor)
       testActionNewElementSamePlace(javaEditor)
       testActionCopy(javaEditor)
+      testGotoFileReopensWithPreviousQuery(javaEditor)
 
       createFile(SCROLL_TEST_FILE, this@uiTest)
       val scrollEditor = editor(SCROLL_TEST_FILE) {
@@ -411,6 +414,34 @@ class UiTests {
       editor.text,
     )
 
+    vimExit()
+  }
+
+  // VIM-1319
+  private fun IdeaFrame.testGotoFileReopensWithPreviousQuery(editor: Editor) {
+    println("Run testGotoFileReopensWithPreviousQuery...")
+    val textBefore = editor.text
+    fun popups() = remoteRobot.findAll<SearchEverywhere>(searchEverywhereLocator)
+
+    remoteRobot.invokeActionJs("GotoFile")
+    waitFor { popups().isNotEmpty() }
+    keyboard { enterText("MyTe") }
+    waitFor { popups().singleOrNull()?.hasText("src/MyTest.java") == true }
+    keyboard { enter() }
+    waitFor { popups().isEmpty() }
+
+    remoteRobot.invokeActionJs("GotoFile")
+    waitFor { popups().singleOrNull()?.hasText("src/MyTest.java") == true }
+    Thread.sleep(1000)
+    assertTrue(popups().isNotEmpty())
+
+    keyboard { enterText("MyTest") }
+    Thread.sleep(1000)
+    assertTrue(popups().isNotEmpty())
+    keyboard { enter() }
+    waitFor { popups().isEmpty() }
+
+    assertEquals(textBefore, editor.text)
     vimExit()
   }
 
