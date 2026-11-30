@@ -283,6 +283,7 @@ private fun createMappings(): Map<List<KeyStroke>, NerdTreeAction> = createNavig
   register("NERDTreeMapNewFile", "n", NerdTreeAction.ij("NewFile"))
   register("NERDTreeMapNewDir", "N", NerdTreeAction.ij("NewDir"))
   register("NERDTreeMapDelete", "d", NerdTreeAction.ij($$"$Delete"))
+  register("NERDTreeMapCut", "<C-x>", NerdTreeAction.ij($$"$Cut"))
   register("NERDTreeMapCopy", "y", NerdTreeAction.ij($$"$Copy"))
   register("NERDTreeMapPaste", "v", NerdTreeAction.ij($$"$Paste"))
   register("NERDTreeMapRename", "<C-r>", NerdTreeAction.ij("RenameElement"))
