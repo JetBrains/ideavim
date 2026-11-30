@@ -683,6 +683,15 @@ class MotionActionTest : VimTestCase() {
     doTest(keys, before, after, Mode.INSERT)
   }
 
+  // VIM-1754
+  @Test
+  fun testChangeInnerEmptyTagWithCaretBeforeTag() {
+    val keys = listOf("cit")
+    val before = "$c<div class=\"empty-div\"></div>"
+    val after = "<div class=\"empty-div\">$c</div>"
+    doTest(keys, before, after, Mode.INSERT)
+  }
+
   @Test
   fun testDeleteToSearchResult() {
     val before = "Lorem ${c}ipsum dolor sit amet, consectetur adipiscing elit"
