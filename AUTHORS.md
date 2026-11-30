@@ -566,6 +566,10 @@ Contributors:
   [![icon][github]](https://github.com/Inf1mum)
   &nbsp;
   Inf1mum
+* [![icon][mail]](mailto:ju.orth@gmail.com)
+  [![icon][github]](https://github.com/mahkoh)
+  &nbsp;
+  mahkoh
 
 Contributors with JetBrains IP:
 
