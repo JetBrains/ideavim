@@ -1473,6 +1473,7 @@ dialogs.
 - **Tool windows:** `<C-W>h`/`j`/`k`/`l` move between the editor and tool windows.
 - **Trees:** `j`, `k`, `o`, `s`, `i`, `gs`, `gi` and other NERDTree keys work in any tree.
 - **Tables:** `h`, `j`, `k`, `l`, `gg`, `G`, `0`, `$` move the selection in any table.
+- **Markdown preview:** `j`, `k`, `<C-D>`, `<C-U>`, `<C-F>`, `<C-B>`, `gg`, `G` scroll the preview.
 - **Popups and dialogs:** `<C-[>` works as `Esc`.
 
 Full key lists are in the sections below.
@@ -1550,6 +1551,22 @@ In any table (database results, Git log, settings tables, ...):
 | `0` / `$`  | First / last column    |
 
 To edit a cell, press `Enter` or `F2`.
+
+### Markdown preview
+
+When the Markdown preview has focus:
+
+| Keys              | Action                       | Variable                               |
+|-------------------|------------------------------|----------------------------------------|
+| `j` / `k`         | Scroll down / up             | `g:MarkdownPreviewMapScrollDown` / `g:MarkdownPreviewMapScrollUp` |
+| `<C-D>` / `<C-U>` | Scroll half a page down / up | `g:MarkdownPreviewMapScrollHalfPageDown` / `g:MarkdownPreviewMapScrollHalfPageUp` |
+| `<C-F>` / `<C-B>` | Scroll a page down / up      | `g:MarkdownPreviewMapScrollPageDown` / `g:MarkdownPreviewMapScrollPageUp` |
+| `gg` / `G`        | Scroll to the top / bottom   | `g:MarkdownPreviewMapScrollTop` / `g:MarkdownPreviewMapScrollBottom` |
+| `/`               | Find in the preview          | `g:MarkdownPreviewMapFind`             |
+
+To change a key, set its variable, e.g. `let g:MarkdownPreviewMapScrollDown = 'n'`.
+
+On Windows and Linux, `<C-F>` scrolls the preview instead of opening Find. Use `/` to find text.
 
 ### Closing popups and dialogs
 
