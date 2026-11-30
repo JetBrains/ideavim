@@ -15,11 +15,12 @@ import com.intellij.remoterobot.fixtures.ContainerFixture
 import com.intellij.remoterobot.fixtures.FixtureName
 import com.intellij.remoterobot.search.locators.byXpath
 
+val searchEverywhereLocator =
+  byXpath("Search Everywhere", "//div[@accessiblename='Search everywhere' and @class='SearchEverywhereUI']")
+
 @JvmOverloads
 fun ContainerFixture.searchEverywhere(function: SearchEverywhere.() -> Unit = {}): SearchEverywhere {
-  return find<SearchEverywhere>(
-    byXpath("Search Everywhere", "//div[@accessiblename='Search everywhere' and @class='SearchEverywhereUI']"),
-  )
+  return find<SearchEverywhere>(searchEverywhereLocator)
     .apply { runJs("robot.moveMouse(component);") }
     .apply(function)
 }
