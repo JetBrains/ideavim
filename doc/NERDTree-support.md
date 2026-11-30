@@ -74,6 +74,10 @@ Plug 'nerdtree'
 | `d`     | Delete file or directory                               | `g:NERDTreeMapDelete`             |
 | `n`     | Create File                                            | `g:NERDTreeMapNewFile`            |
 | `N`     | Create Directory                                       | `g:NERDTreeMapNewDir`             |
+| `<C-X>` | Cut file or directory                                  | `g:NERDTreeMapCut`                |
+| `y`     | Copy file or directory                                 | `g:NERDTreeMapCopy`               |
+| `v`     | Paste the cut or copied file or directory              | `g:NERDTreeMapPaste`              |
+| `<C-R>` | Rename file or directory                               | `g:NERDTreeMapRename`             |
 
 ### Changing the keys
 
@@ -82,6 +86,16 @@ Every key from the table above can be changed by setting the corresponding varia
 let g:NERDTreeMapActivateNode = 'l'
 let g:NERDTreeMapJumpParent = 'h'
 let g:NERDTreeMapSelectNext = '<C-N>'
+set NERDTree
+```
+
+To move files with `x` and `p`, as in nvim-tree or neo-tree, give these keys to cut and paste
+and move the keys they replace somewhere else:
+```vim
+let g:NERDTreeMapCut = 'x'
+let g:NERDTreeMapPaste = 'p'
+let g:NERDTreeMapCloseDir = 'h'
+let g:NERDTreeMapJumpParent = 'gp'
 set NERDTree
 ```
 

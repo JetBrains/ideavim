@@ -20,6 +20,7 @@ import com.intellij.ui.treeStructure.Tree
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.extension.nerdtree.AbstractDispatcher
+import com.maddyhome.idea.vim.extension.nerdtree.NerdTree
 import com.maddyhome.idea.vim.extension.nerdtree.armSelectionRestoreOnEscape
 import com.maddyhome.idea.vim.extension.nerdtree.createNavigationMappings
 import com.maddyhome.idea.vim.vimscript.model.datatypes.VimString
@@ -207,6 +208,26 @@ class NerdTreeTest : VimTestCase() {
 
       assertFalse(dispatcher.hasShortcut("j"), "`j` should not be mapped after remapping it to <C-N>")
       assertTrue(dispatcher.hasShortcut("<C-N>"), "<C-N> should be mapped after reloading the mappings")
+    }
+  }
+
+  @Test
+  fun `test ctrl-x is mapped to cut by default`() {
+    onEdt {
+      val dispatcher = NerdTree.NerdDispatcher()
+      dispatcher.register(createSampleTree())
+      assertTrue(dispatcher.hasShortcut("<C-X>"), "<C-X> should be mapped to cut by default")
+    }
+  }
+
+  @Test
+  fun `test cut can be remapped with a variable`() {
+    VimPlugin.getVariableService().storeGlobalVariable("NERDTreeMapCut", VimString("<C-Y>"))
+    onEdt {
+      val dispatcher = NerdTree.NerdDispatcher()
+      dispatcher.register(createSampleTree())
+      assertFalse(dispatcher.hasShortcut("<C-X>"), "<C-X> should not be mapped after remapping cut to <C-Y>")
+      assertTrue(dispatcher.hasShortcut("<C-Y>"), "<C-Y> should be mapped to cut")
     }
   }
 
