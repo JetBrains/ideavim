@@ -323,6 +323,15 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
         window. When off, IntelliJ's default behaviour is kept and the cursor
         stays where it is, even if it scrolls out of view.
 
+'ideashiftclick'        boolean (default off)
+                        global
+        When on, a shift+click in Visual or Select mode moves the end of the
+        selection that is closer to the click, like in Vim: clicking before
+        the selection moves its start, clicking after it moves its end, and
+        clicking inside it moves the closer end. When off, IntelliJ's default
+        behaviour is kept and the selection is extended from the IDE's own
+        anchor.
+
 'ideastatusicon'        string  (default "enabled")
                         global
         This option controls the behaviour and appearance of the IdeaVim icon
