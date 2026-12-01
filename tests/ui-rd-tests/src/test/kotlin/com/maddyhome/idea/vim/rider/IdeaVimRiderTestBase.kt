@@ -80,10 +80,12 @@ abstract class IdeaVimRiderTestBase {
     context.trustAllSolutions()
     PluginConfigurator(context).installPluginFromPath(resolvePluginPath())
     context.useTestIdeaVimRc()
+    context.disableGotItTooltips()
     if (context is IDERemDevTestContext) {
       PluginConfigurator(context.frontendIDEContext).installPluginFromPath(resolvePluginPath())
       // Keys are handled on the frontend, so its ideavimrc is the one that matters
       context.frontendIDEContext.useTestIdeaVimRc()
+      context.frontendIDEContext.disableGotItTooltips()
     }
     // Without a license, Rider runs on a trial. GitHub Actions passes a missing secret as an empty string
     val license = System.getenv("RIDER_LICENSE_KEY")?.takeIf { it.isNotBlank() }
@@ -122,6 +124,11 @@ abstract class IdeaVimRiderTestBase {
     val vimrc = kotlin.io.path.createTempDirectory("ideavim-rider-vimrc").resolve(".ideavimrc")
     vimrc.writeText(ideaVimRcContent())
     applyVMOptionsPatch { withEnv("IDEA_VIM_CUSTOM_VIMRC", vimrc.absolutePathString()) }
+  }
+
+  /** The trial's "Free trial has started" tooltip takes the first Escape typed in the editor */
+  private fun IDETestContext.disableGotItTooltips() {
+    applyVMOptionsPatch { addSystemProperty("ide.integration.test.disable.got.it.tooltips", true) }
   }
 
   /**
