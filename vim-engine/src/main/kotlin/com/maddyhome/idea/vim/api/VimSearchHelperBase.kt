@@ -295,7 +295,7 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     val showMessages = searchOptions.contains(SearchOptions.SHOW_MESSAGES)
 
     val regex = try {
-      VimRegex(pattern)
+      VimRegex(pattern, injector.searchGroup.lastSubstituteString)
     } catch (e: VimRegexException) {
       if (showMessages) {
         injector.messages.showErrorMessage(editor, e.message)
@@ -429,7 +429,7 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     if (injector.globalOptions().smartcase && !ignoreCase) options.add(VimRegexOptions.SMART_CASE)
     if (injector.globalOptions().ignorecase || ignoreCase) options.add(VimRegexOptions.IGNORE_CASE)
     val regex = try {
-      VimRegex(pattern)
+      VimRegex(pattern, injector.searchGroup.lastSubstituteString)
     } catch (e: VimRegexException) {
       return emptyList()
     }

@@ -11,6 +11,7 @@ package com.maddyhome.idea.vim.regexp.api
 import com.maddyhome.idea.vim.helper.enumSetOf
 import com.maddyhome.idea.vim.helper.noneOfEnum
 import com.maddyhome.idea.vim.regexp.VimRegex
+import com.maddyhome.idea.vim.regexp.VimRegexException
 import com.maddyhome.idea.vim.regexp.VimRegexOptions
 import com.maddyhome.idea.vim.regexp.VimRegexTestUtils.END
 import com.maddyhome.idea.vim.regexp.VimRegexTestUtils.START
@@ -19,6 +20,7 @@ import com.maddyhome.idea.vim.regexp.VimRegexTestUtils.mockEditorFromText
 import com.maddyhome.idea.vim.regexp.match.VimMatchResult
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -453,6 +455,101 @@ class VimRegexTest {
       val matchResult = regex.matchEntire(editor)
       if (matchResult is VimMatchResult.Success)
         fail("Expected to not find any matches but instead found match at ${matchResult.range}")
+    }
+  }
+
+  @Nested
+  inner class LastSubstituteTest {
+    @Test
+    fun `test tilde without previous substitute throws VimRegexException E33`() {
+      val ex = assertThrows<VimRegexException> { VimRegex("~") }
+      assertEquals("E33: No previous substitute regular expression", ex.message)
+    }
+
+    @Test
+    fun `test escaped tilde matches literal tilde without previous substitute`() {
+      val editor = mockEditorFromText("hello ${START}~${END} world")
+      val match = VimRegex("""\~""").findNext(editor)
+      when (match) {
+        is VimMatchResult.Success -> assertEquals(getMatchRanges("hello ${START}~${END} world").first(), match.range)
+        is VimMatchResult.Failure -> fail("Expected to find literal tilde.")
+      }
+    }
+
+    @Test
+    fun `test tilde matches last substitute string literally`() {
+      val text = "aXb ${START}a.b${END} ~"
+      val editor = mockEditorFromText(text)
+      val match = VimRegex("~", lastSubstituteString = "a.b").findNext(editor)
+      when (match) {
+        is VimMatchResult.Success -> assertEquals(getMatchRanges(text).first(), match.range)
+        is VimMatchResult.Failure -> fail("Expected to find literal last substitute string.")
+      }
+    }
+
+    @Test
+    fun `test tilde with empty last substitute string matches empty string`() {
+      val editor = mockEditorFromText("abc")
+      val match = VimRegex("~", lastSubstituteString = "").findNext(editor, 0, enumSetOf(VimRegexOptions.CAN_MATCH_START_LOCATION))
+      when (match) {
+        is VimMatchResult.Success -> assertEquals(0, match.range.startOffset)
+        is VimMatchResult.Failure -> fail("Expected zero-width match for empty last substitute string.")
+      }
+
+      val quantified = VimRegex("~*", lastSubstituteString = "").findNext(editor, 0, enumSetOf(VimRegexOptions.CAN_MATCH_START_LOCATION))
+      when (quantified) {
+        is VimMatchResult.Success -> assertEquals(0, quantified.range.startOffset)
+        is VimMatchResult.Failure -> fail("Expected zero-width match for quantified empty last substitute string.")
+      }
+    }
+
+    @Test
+    fun `test tilde respects magic modes`() {
+      val literalText = "bar ${START}~${END} baz"
+      val subText = "foo ${START}bar${END} ~"
+
+      for (pattern in listOf("""\~""", """\M~""", """\v\~""", """\V~""")) {
+        val editor = mockEditorFromText(literalText)
+        val match = VimRegex(pattern, lastSubstituteString = "bar").findNext(editor)
+        when (match) {
+          is VimMatchResult.Success -> assertEquals(getMatchRanges(literalText).first(), match.range)
+          is VimMatchResult.Failure -> fail("Expected literal tilde match for pattern $pattern")
+        }
+      }
+
+      for (pattern in listOf("~", """\M\~""", """\v~""", """\V\~""")) {
+        val editor = mockEditorFromText(subText)
+        val match = VimRegex(pattern, lastSubstituteString = "bar").findNext(editor)
+        when (match) {
+          is VimMatchResult.Success -> assertEquals(getMatchRanges(subText).first(), match.range)
+          is VimMatchResult.Failure -> fail("Expected last substitute match for pattern $pattern")
+        }
+      }
+    }
+
+    @Test
+    fun `test tilde quantifier repeats entire last substitute string`() {
+      val text = "xabbb x${START}ababab${END}y"
+      val editor = mockEditorFromText(text)
+      val match = VimRegex("""\v~{2,}""", lastSubstituteString = "ab").findNext(editor)
+      when (match) {
+        is VimMatchResult.Success -> assertEquals(getMatchRanges(text).first(), match.range)
+        is VimMatchResult.Failure -> fail("Expected quantified last substitute match.")
+      }
+    }
+
+    @Test
+    fun `test tilde does not trigger smartcase from uppercase substitute string`() {
+      val text = "${START}bar${END} BAR"
+      val editor = mockEditorFromText(text)
+      val options = enumSetOf(VimRegexOptions.IGNORE_CASE, VimRegexOptions.SMART_CASE)
+      val match = VimRegex("~", lastSubstituteString = "BAR").findNext(editor, 0, options.apply {
+        add(VimRegexOptions.CAN_MATCH_START_LOCATION)
+      })
+      when (match) {
+        is VimMatchResult.Success -> assertEquals(getMatchRanges(text).first(), match.range)
+        is VimMatchResult.Failure -> fail("Expected case-insensitive match when smartcase only checks pattern text.")
+      }
     }
   }
 }

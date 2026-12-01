@@ -26,6 +26,11 @@ interface VimSearchGroup {
    */
   var lastSubstitutePattern: String?
 
+  /**
+   * Last used replacement string in a substitution.
+   */
+  val lastSubstituteString: String?
+
   fun searchBackward(editor: VimEditor, offset: Int, count: Int): TextRange?
 
   /**

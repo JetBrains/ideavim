@@ -918,6 +918,196 @@ class SearchGroupTest : VimTestCase() {
     }
   }
 
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde without previous substitute does not break subsequent search or commands`() {
+    configureByText("${c}alpha beta ~ gamma")
+    enterCommand("set hlsearch incsearch")
+
+    // Cancelling incsearch on /~ leaves editor state intact
+    typeText("/~<Esc>")
+    assertPluginError(false)
+    assertPosition(0, 0)
+
+    typeText("/~<CR>")
+    assertPluginError(true)
+    assertPluginErrorMessage("E33: No previous substitute regular expression")
+    assertPosition(0, 0)
+
+    // Repeating the failed /~ search via n still reports E33 cleanly without breaking state
+    typeText("n")
+    assertPluginError(true)
+    assertPluginErrorMessage("E33: No previous substitute regular expression")
+    assertPosition(0, 0)
+
+    typeText("/gamma<CR>")
+    assertPluginError(false)
+    assertOffset(13)
+
+    enterCommand("set nohlsearch")
+    assertMode(Mode.NORMAL())
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde matches last substitute string forwards and backwards`() {
+    configureByText("${c}foo one bar two ~ three bar")
+    enterCommand("s/foo/bar/")
+    typeText("0")
+
+    enterSearch("~")
+    assertPluginError(false)
+    assertOffset(8)
+
+    typeText("n")
+    assertPluginError(false)
+    assertOffset(24)
+
+    typeText("?~<CR>")
+    assertPluginError(false)
+    assertOffset(8)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search escaped tilde matches literal tilde`() {
+    configureByText("${c}foo bar ~ baz")
+    enterCommand("s/foo/bar/")
+    typeText("0")
+
+    enterSearch("""\~""")
+    assertPluginError(false)
+    assertOffset(8)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde across magic modes`() {
+    configureByText("${c}foo ~ bar baz")
+    enterCommand("s/foo/bar/")
+
+    typeText("0")
+    enterSearch("""\M~""")
+    assertOffset(4)
+
+    typeText("0")
+    enterSearch("""\M\~""")
+    assertOffset(6)
+
+    typeText("0")
+    enterSearch("""\V~""")
+    assertOffset(4)
+
+    typeText("0")
+    enterSearch("""\V\~""")
+    assertOffset(6)
+
+    typeText("0")
+    enterSearch("""\v~""")
+    assertOffset(6)
+
+    typeText("0")
+    enterSearch("""\v\~""")
+    assertOffset(4)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde matches last substitute string literally`() {
+    configureByText("${c}foo aXb a.b")
+    enterCommand("s/foo/a.b/")
+    typeText("0")
+
+    enterSearch("~")
+    assertPluginError(false)
+    assertOffset(8)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde with smartcase ignores uppercase inside substitute string`() {
+    configureByText(
+      """
+        |${c}foo
+        |bar
+        |BAR
+      """.trimMargin(),
+    )
+    enterCommand("set ignorecase smartcase")
+    enterCommand("1s/foo/BAR/")
+    typeText("gg")
+
+    enterSearch("~")
+    assertPluginError(false)
+    assertPosition(1, 0)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde with quantifier repeats whole last substitute string`() {
+    configureByText("${c}foo xabbb xababab")
+    enterCommand("s/foo/ab/")
+    typeText("0")
+
+    enterSearch("""~\+""")
+    assertOffset(4)
+    enterSearch("""\v~{3}""")
+    assertOffset(10)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde after empty substitute string`() {
+    configureByText("${c}foo bar")
+    enterCommand("s/foo//")
+    typeText("0")
+
+    enterSearch("~")
+    assertPluginError(false)
+    assertOffset(1)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test substitute and global command with tilde in pattern`() {
+    configureByText(
+      """
+        |${c}foo
+        |keep
+        |bar
+      """.trimMargin(),
+    )
+    enterCommand("1s/foo/bar/")
+    enterCommand("1s/~/baz/")
+    assertState(
+      """
+        |${c}baz
+        |keep
+        |bar
+      """.trimMargin(),
+    )
+
+    enterCommand("g/~/d")
+    assertState(
+      """
+        |${c}keep
+        |bar
+      """.trimMargin(),
+    )
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search collection with tilde still matches literal tilde`() {
+    configureByText("${c}foo bar ~ baz")
+    enterCommand("s/foo/bar/")
+    typeText("0")
+
+    enterSearch("[~]")
+    assertPluginError(false)
+    assertOffset(8)
+  }
+
   private fun search(pattern: String, input: String): Int {
     configureByText(input)
     val editor = fixture.editor
