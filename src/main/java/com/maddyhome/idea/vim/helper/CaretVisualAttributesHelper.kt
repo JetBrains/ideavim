@@ -13,6 +13,7 @@ import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.editor.Caret
 import com.intellij.openapi.editor.CaretVisualAttributes
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.maddyhome.idea.vim.VimPlugin
@@ -60,6 +61,7 @@ internal fun Editor.updateCaretsVisualAttributes() {
  */
 internal fun Editor.removeCaretsVisualAttributes() {
   caretModel.allCarets.forEach { it.visualAttributes = CaretVisualAttributes.getDefault() }
+  restoreBlockCursorSetting()
 }
 
 internal object GuicursorChangeListener : EffectiveOptionValueChangeListener {
@@ -73,6 +75,7 @@ private fun Editor.updatePrimaryCaretVisualAttributes() {
   if (isIdeaVimDisabledHere) return
   ApplicationManager.getApplication().invokeAndWait {
     caretModel.primaryCaret.visualAttributes = getVisualAttributesForCaret(caretModel.primaryCaret)
+    syncBlockCursorSetting()
   }
 
   // Make sure the caret is visible as soon as it's set. It might be invisible while blinking
@@ -81,6 +84,28 @@ private fun Editor.updatePrimaryCaretVisualAttributes() {
   // [VERSION UPDATE] 2025.2 - remove if wrapping
   if (!ApplicationManager.getApplication().isUnitTestMode) {
     (this as? EditorEx)?.setCaretVisible(true)
+  }
+}
+
+private var Editor.overridesIdeBlockCursor: Boolean? by userData()
+
+private fun Editor.syncBlockCursorSetting() {
+  settings.isBlockCursor = hasBlockOrUnderscoreCaret()
+  overridesIdeBlockCursor = true
+}
+
+private fun Editor.restoreBlockCursorSetting() {
+  if (overridesIdeBlockCursor == true) settings.isBlockCursor = isBlockCursorOverride()
+}
+
+internal fun followIdeBlockCursor() {
+  for (editor in EditorFactory.getInstance().allEditors) {
+    if (editor.overridesIdeBlockCursor != true) continue
+    if (VimPlugin.isEnabled() && !editor.isIdeaVimDisabledHere) {
+      editor.updateCaretsVisualAttributes()
+    } else {
+      editor.restoreBlockCursorSetting()
+    }
   }
 }
 
