@@ -20,9 +20,15 @@ sealed interface ReplaceModeEdit {
 
 /**
  * Vim's replace stack, keyed by the offset of the typed character rather than by insertion order.
+ *
+ * Each edit's position is tracked by a live marker, so it follows the typed character when other text in the document
+ * changes (e.g. edits made by another caret). Edits are looked up by the marker's current offset. The markers can't be
+ * used as hash keys, because their offsets, and so their hash codes, change while they are stored.
  */
 class VimEditorReplaceMask(private val editor: VimEditor) {
-  private val edits = mutableMapOf<LiveRange, ReplaceModeEdit>()
+  private class RecordedEdit(val position: LiveRange, val edit: ReplaceModeEdit)
+
+  private val edits = mutableListOf<RecordedEdit>()
 
   fun recordTypedCharacterAtCaret() {
     for (caret in editor.carets()) {
@@ -66,14 +72,14 @@ class VimEditorReplaceMask(private val editor: VimEditor) {
   }
 
   fun popEditAt(offset: Int): ReplaceModeEdit? {
-    return edits.remove(markerAt(offset))
+    val index = edits.indexOfLast { it.position.startOffset == offset }
+    return if (index >= 0) edits.removeAt(index).edit else null
   }
 
   private fun record(offset: Int, edit: ReplaceModeEdit) {
-    edits[markerAt(offset)] = edit
+    edits.removeAll { it.position.startOffset == offset }
+    edits.add(RecordedEdit(editor.createLiveMarker(offset, offset), edit))
   }
-
-  private fun markerAt(offset: Int): LiveRange = editor.createLiveMarker(offset, offset)
 }
 
 fun forgetAllReplaceMasks() {
