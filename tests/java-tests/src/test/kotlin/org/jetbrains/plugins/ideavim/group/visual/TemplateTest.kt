@@ -35,7 +35,9 @@ import org.jetbrains.plugins.ideavim.assertModeDoesNotChange
 import org.jetbrains.plugins.ideavim.waitAndAssertMode
 import org.jetbrains.plugins.ideavim.waitUntilSelectionUpdated
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
@@ -1365,6 +1367,43 @@ class TemplateTest : VimJavaTestCase() {
     // Caret must be on the last character of the variable name (inside the box), not after it
     ApplicationManager.getApplication().runReadAction {
       assertEquals(variableRange.endOffset - 1, fixture.editor.caretModel.offset)
+    }
+  }
+
+  @Test
+  fun `test introduce variable with select option ends in Normal mode after typing name`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  static class Point {}
+        |  public static void main() {
+        |    new ${c}Point();
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    ApplicationManager.getApplication().invokeAndWait {
+      var expression: PsiExpression? = null
+      ApplicationManager.getApplication().runReadAction {
+        val element = fixture.file.findElementAt(fixture.editor.caretModel.offset)
+        expression = PsiTreeUtil.getParentOfType(element, PsiExpression::class.java, false)
+      }
+      IntroduceVariableHandler().invoke(fixture.project, fixture.editor, expression!!)
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    }
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+
+    ApplicationManager.getApplication().invokeAndWait {
+      LookupManager.hideActiveLookup(fixture.project)
+    }
+    typeText("myPoint", "<CR>")
+
+    assertMode(Mode.NORMAL())
+    assertTemplateFinished()
+    ApplicationManager.getApplication().runReadAction {
+      assertFalse(fixture.editor.selectionModel.hasSelection())
+      assertTrue(fixture.editor.document.text.contains("Point myPoint = new Point();"))
     }
   }
 
