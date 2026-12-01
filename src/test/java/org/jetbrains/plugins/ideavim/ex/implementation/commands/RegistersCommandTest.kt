@@ -546,4 +546,19 @@ class RegistersCommandTest : VimTestCase() {
     )
     enterCommand("set clipboard&")
   }
+
+  @Test
+  fun `test registers shows non-ASCII register content`() {
+    configureByText("<caret>노출 훈련 준비하는 것에\nабв где\n")
+    typeText("\"ayy", "j", "\"bye")
+
+    enterCommand("registers ab")
+    assertExOutput(
+      """
+        |Type Name Content
+        |  l  "a   노출 훈련 준비하는 것에^J
+        |  c  "b   абв
+      """.trimMargin(),
+    )
+  }
 }
