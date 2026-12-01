@@ -77,11 +77,6 @@ abstract class VimSearchGroupBase : VimSearchGroup {
      */
     var lastPatternType: PatternType? = null
 
-    /**
-     * Last used substitute string.
-     */
-    private var lastSubstituteString: String? = null
-
     var lastReplaceString: String? = null
 
     private val CLASS_NAMES: List<String> = listOf(
@@ -183,6 +178,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
 
   override var lastSearchPattern: String? = null
   override var lastSubstitutePattern: String? = null
+  override var lastSubstituteString: String? = null
 
   // TODO: this can be made not open and private when SearchGroup.java is removed
   /**
@@ -244,7 +240,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     }
     setLastUsedPattern(pattern, patSave, isNewPattern)
 
-    return VimRegex(pattern)
+    return VimRegex(pattern, lastSubstituteString)
   }
 
   // TODO I think that this method (and the method above) should be part of the global command
@@ -668,7 +664,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     if (injector.globalOptions().ignorecase) options.add(VimRegexOptions.IGNORE_CASE)
 
     val regex: VimRegex = try {
-      VimRegex(pattern)
+      VimRegex(pattern, lastSubstituteString)
     } catch (e: VimRegexException) {
       if (!preview) injector.messages.showErrorMessage(editor, e.message)
       return false
@@ -1658,6 +1654,8 @@ abstract class VimSearchGroupBase : VimSearchGroup {
   open fun resetState() {
     lastPatternType = PatternType.SEARCH
     lastSubstitutePattern = null
+    lastSubstituteString = null
+    lastReplaceString = null
     lastSearchPattern = null
     lastPatternTrailing = ""
     lastIgnoreSmartCase = false
