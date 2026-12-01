@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
+import com.intellij.idea.TestFor
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
@@ -1710,5 +1711,89 @@ class SubstituteCommandTest : VimTestCase() {
         "currency: string\n" +
         "${c}symbol: string\n",
     )
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line with g flag removes only first character`() {
+    configureByText("${c}abcd\n")
+    enterCommand("s/^.//g")
+    assertState("${c}bcd\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line with gdefault removes only first character`() {
+    configureByText("${c}abcd\n")
+    enterCommand("set gdefault")
+    enterCommand("s/^./")
+    assertState("${c}bcd\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line across multiple lines with g flag`() {
+    configureByText("${c}abc\ndef\nghi\n")
+    enterCommand("%s/^.//g")
+    assertState("bc\nef\n${c}hi\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting leading spaces with g flag removes only one match per line`() {
+    configureByText("${c}    a  b\n    c  d\n")
+    enterCommand("%s/^  //g")
+    assertState("  a  b\n  ${c}c  d\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line alternation with g flag still matches later on line`() {
+    configureByText("${c}abcd\n")
+    enterCommand("s/^.\\|c//g")
+    assertState("${c}bd\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line with newline replacement and g flag`() {
+    configureByText("${c}abcd\n")
+    enterCommand("s/^./\\r/g")
+    assertState("${c}\nbcd\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting word start anchor with g flag removes only first char of each word`() {
+    configureByText("${c}abc def\n")
+    enterCommand("s/\\<.//g")
+    assertState("${c}bc ef\n")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting start of line with confirm and g flag only prompts once`() {
+    doTest(
+      listOf(exCommand("s/^.//gc"), "y", "y", "y"),
+      "${c}abcd\n",
+      "${c}bcd\n",
+    )
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-4110"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.OPTION)
+  fun `test substituting multiline start of line pattern with g flag`() {
+    configureByText("${c}a\na\nb\n")
+    enterCommand("%s/^a\\n/X/g")
+    assertState("${c}Xa\nb\n")
   }
 }

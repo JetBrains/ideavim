@@ -711,7 +711,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
         collector,
       )
     } else {
-      val lineToNextSubstitute = getNextSubstitute(
+      val lineToNextSubstitutes = getNextLineSubstitutes(
         editor,
         regex,
         oldLastSubstituteString,
@@ -722,23 +722,24 @@ abstract class VimSearchGroupBase : VimSearchGroup {
         substituteString,
         options
       )
-      if (lineToNextSubstitute == null) {
+      if (lineToNextSubstitutes == null) {
         if (doError) {
           injector.messages.indicateError()
           injector.messages.showStatusBarMessage(null, "E486: Pattern not found: $pattern")
         }
         return true
       }
-      val (line, nextSubstitute) = lineToNextSubstitute
+      val (line, lineMatches) = lineToNextSubstitutes
+      val nextSubstitute = lineMatches.matches[0]
       val matchRange = nextSubstitute.first.range
       caret.moveToOffset(matchRange.startOffset)
       val highlight = addSubstitutionConfirmationHighlight(editor, matchRange.startOffset, matchRange.endOffset)
       injector.modalInput.create(
         editor,
         context,
-        injector.messages.message("command.substitute.replace.with.prompt", lineToNextSubstitute.second.second),
+        injector.messages.message("command.substitute.replace.with.prompt", nextSubstitute.second),
         SubstituteWithAskInputInterceptor(
-          editor, caret, nextSubstitute, highlight, line, 0, parent, pattern, regex,
+          editor, caret, lineMatches.matches, 0, lineMatches.endedOnSameLine, 0, highlight, line, 0, parent, pattern, regex,
           oldLastSubstituteString, line2, hasExpression, substituteString, options,
           -1, mutableListOf(),
         )
@@ -799,7 +800,53 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     injector.messages.showStatusBarMessage(null, "$matches on $lines")
   }
 
-  private fun getNextSubstitute(
+  private data class LineSubstituteMatches(
+    val matches: List<Pair<VimMatchResult.Success, String>>,
+    val endedOnSameLine: Boolean,
+  )
+
+  /**
+   * Collects all substitute matches on [line] against the unmodified document before replacing them.
+   *
+   * Matching on the unmodified line ensures anchors such as `^` and `\<` are evaluated against original positions
+   * rather than re-matching shifted text after an earlier replacement on the same line (VIM-4110).
+   */
+  private fun collectLineMatches(
+    editor: VimEditor,
+    regex: VimRegex,
+    oldLastSubstituteString: String,
+    line: Int,
+    startColumn: Int,
+    hasExpression: Boolean,
+    substituteString: String,
+    options: EnumSet<VimRegexOptions>,
+  ): LineSubstituteMatches? {
+    val first =
+      regex.substitute(editor, substituteString, oldLastSubstituteString, line, startColumn, hasExpression, options)
+        ?: return null
+    val matches = mutableListOf(first)
+    if (!doAll || first.first.range.startOffset == first.first.range.endOffset) {
+      return LineSubstituteMatches(matches, endedOnSameLine = false)
+    }
+
+    var endOffset = first.first.range.endOffset
+    var endLine = editor.offsetToBufferPosition(endOffset).line
+    while (endLine == line) {
+      val nextColumn = endOffset - editor.getLineStartOffset(line)
+      val next =
+        regex.substitute(editor, substituteString, oldLastSubstituteString, line, nextColumn, hasExpression, options)
+          ?: return LineSubstituteMatches(matches, endedOnSameLine = true)
+      matches.add(next)
+      if (next.first.range.startOffset == next.first.range.endOffset) {
+        return LineSubstituteMatches(matches, endedOnSameLine = true)
+      }
+      endOffset = next.first.range.endOffset
+      endLine = editor.offsetToBufferPosition(endOffset).line
+    }
+    return LineSubstituteMatches(matches, endedOnSameLine = false)
+  }
+
+  private fun getNextLineSubstitutes(
     editor: VimEditor,
     regex: VimRegex,
     oldLastSubstituteString: String,
@@ -809,47 +856,14 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     hasExpression: Boolean,
     substituteString: String,
     options: EnumSet<VimRegexOptions>,
-  ): Pair<Int, Pair<VimMatchResult.Success, String>>? {
+  ): Pair<Int, LineSubstituteMatches>? {
     for (line in startLine..endLine) {
       val col = if (line == startLine) column else 0
       val result =
-        regex.substitute(editor, substituteString, oldLastSubstituteString, line, col, hasExpression, options)
+        collectLineMatches(editor, regex, oldLastSubstituteString, line, col, hasExpression, substituteString, options)
       if (result != null) return line to result
     }
     return null
-  }
-
-  private fun prepareToSubstituteWithoutAsk(
-    editor: VimEditor,
-    regex: VimRegex,
-    oldLastSubstituteString: String,
-    line: Int,
-    endLine: Int,
-    column: Int,
-    hasExpression: Boolean,
-    substituteString: String,
-    options: EnumSet<VimRegexOptions>,
-    preview: Boolean,
-  ): SubstitutePreparationResult {
-    val substituteResult =
-      regex.substitute(editor, substituteString, oldLastSubstituteString, line, column, hasExpression, options)
-        ?: return SubstitutePreparationResult.Skip(line + 1, 0)
-    val matchRange = substituteResult.first.range
-    val match = substituteResult.second
-
-    if (!preview) injector.jumpService.saveJumpLocation(editor)
-    return SubstitutePreparationResult.Prepared(match, matchRange, endLine, doReplace = true, gotQuit = false)
-  }
-
-  private sealed interface SubstitutePreparationResult {
-    data class Skip(val newLine: Int, val newColumn: Int) : SubstitutePreparationResult
-    data class Prepared(
-      val match: String,
-      val matchRange: TextRange,
-      val newEndLine: Int,
-      val doReplace: Boolean,
-      val gotQuit: Boolean,
-    ) : SubstitutePreparationResult
   }
 
   private fun performSubstituteInLines(
@@ -868,51 +882,62 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     exceptions: MutableList<ExException>,
     options: EnumSet<VimRegexOptions>,
     collector: MutableList<SubstitutePreviewChange>?,
+    initialLastMatchLine: Int = -1,
   ) {
     val preview = collector != null
     var column = startColumn
     var line = startLine
     var line2 = endLine
-    var lastMatchLine = -1
+    var lastMatchLine = initialLastMatchLine
     while (line <= line2) {
-      val preparationResult = prepareToSubstituteWithoutAsk(
+      val lineMatches = collectLineMatches(
         editor,
         regex,
         oldLastSubstituteString,
         line,
-        line2,
         column,
         hasExpression,
         substituteString,
         options,
-        preview
       )
-      if (preparationResult is SubstitutePreparationResult.Skip) {
-        line = preparationResult.newLine
-        column = preparationResult.newColumn
+      if (lineMatches == null) {
+        line++
+        column = 0
         continue
       }
-      preparationResult as SubstitutePreparationResult.Prepared
-      lastMatchLine = line
 
-      val replaceResult = performReplace(
-        editor,
-        caret,
-        context,
-        parent,
-        preparationResult.match,
-        preparationResult.matchRange,
-        preparationResult.doReplace,
-        line,
-        preparationResult.newEndLine,
-        hasExpression,
-        substituteString,
-        exceptions,
-        collector
-      )
-      line = replaceResult.line
-      column = replaceResult.column
-      line2 = replaceResult.endLine
+      var offsetDelta = 0
+      var replaceResult: ReplaceResult? = null
+      for (i in lineMatches.matches.indices) {
+        if (!preview) injector.jumpService.saveJumpLocation(editor)
+        val (matchResult, replacement) = lineMatches.matches[i]
+        val adjustedRange = TextRange(matchResult.range.startOffset + offsetDelta, matchResult.range.endOffset + offsetDelta)
+        val matchStartLine = editor.offsetToBufferPosition(adjustedRange.startOffset).line
+        lastMatchLine = matchStartLine
+        val isLastInBatch = i == lineMatches.matches.lastIndex
+        val result = performReplace(
+          editor,
+          caret,
+          context,
+          parent,
+          replacement,
+          adjustedRange,
+          doReplace = true,
+          matchStartLine,
+          line2,
+          hasExpression,
+          substituteString,
+          exceptions,
+          collector,
+          stopOnCurrentLine = isLastInBatch && lineMatches.endedOnSameLine,
+        )
+        offsetDelta += result.offsetDelta
+        line2 = result.endLine
+        replaceResult = result
+      }
+      val lastResult = replaceResult!!
+      line = lastResult.line
+      column = lastResult.column
     }
     postSubstitute(editor, caret, pattern, gotQuit = false, lastMatchLine, exceptions, preview)
   }
@@ -931,6 +956,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     substituteString: String,
     exceptions: MutableList<ExException>,
     collector: MutableList<SubstitutePreviewChange>?,
+    stopOnCurrentLine: Boolean = false,
   ): ReplaceResult {
     val preview = collector != null
     if (!preview) caret.moveToOffset(matchRange.startOffset)
@@ -949,6 +975,7 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     var newEndLine = endLine
 
     var didReplace = false
+    var offsetDelta = 0
 
     if (doReplace) {
       val endPositionWithoutReplace = editor.offsetToBufferPosition(matchRange.endOffset)
@@ -958,13 +985,14 @@ abstract class VimSearchGroupBase : VimSearchGroup {
       }
       collector?.add(SubstitutePreviewChange(matchRange.startOffset, finalMatch.length, originalText))
       didReplace = true
+      offsetDelta = finalMatch.length - (matchRange.endOffset - matchRange.startOffset)
 
       val endPositionWithReplace = editor.offsetToBufferPosition(matchRange.startOffset + finalMatch.length)
       newLine += max(0, endPositionWithReplace.line - endPositionWithoutReplace.line)
       newEndLine += endPositionWithReplace.line - endPositionWithoutReplace.line
     }
 
-    if (doAll && matchRange.startOffset != matchRange.endOffset) {
+    if (doAll && !stopOnCurrentLine && matchRange.startOffset != matchRange.endOffset) {
       val nextSearchOffset = if (didReplace) matchRange.startOffset + finalMatch.length else matchRange.endOffset
       newLine = editor.offsetToBufferPosition(nextSearchOffset).line
       newColumn = nextSearchOffset - editor.getLineStartOffset(newLine)
@@ -972,10 +1000,10 @@ abstract class VimSearchGroupBase : VimSearchGroup {
       newColumn = 0
       newLine++
     }
-    return ReplaceResult(newLine, newColumn, newEndLine)
+    return ReplaceResult(newLine, newColumn, newEndLine, offsetDelta)
   }
 
-  private data class ReplaceResult(val line: Int, val column: Int, val endLine: Int)
+  private data class ReplaceResult(val line: Int, val column: Int, val endLine: Int, val offsetDelta: Int)
 
   private fun postSubstitute(
     editor: VimEditor,
@@ -1012,7 +1040,10 @@ abstract class VimSearchGroupBase : VimSearchGroup {
   private inner class SubstituteWithAskInputInterceptor(
     val editor: VimEditor,
     val caret: VimCaret,
-    val nextSubstitute: Pair<VimMatchResult.Success, String>,
+    val lineMatches: List<Pair<VimMatchResult.Success, String>>,
+    val matchIndex: Int,
+    val lineEndedOnSameLine: Boolean,
+    var lineOffsetDelta: Int,
     val highlight: SearchHighlight,
     var line: Int,
     var column: Int,
@@ -1048,14 +1079,48 @@ abstract class VimSearchGroupBase : VimSearchGroup {
       injector.actionExecutor.executeCommand(editor, {
         highlight.remove()
         injector.jumpService.saveJumpLocation(editor)
-        val matchRange = nextSubstitute.first.range
-        val match = nextSubstitute.second
+        val currentSubstitute = lineMatches[matchIndex]
+        val matchRange = TextRange(
+          currentSubstitute.first.range.startOffset + lineOffsetDelta,
+          currentSubstitute.first.range.endOffset + lineOffsetDelta,
+        )
+        val match = currentSubstitute.second
 
         when (input) {
           ReplaceConfirmationChoice.SUBSTITUTE_THIS -> {}
           ReplaceConfirmationChoice.SKIP -> doReplace = false
           ReplaceConfirmationChoice.SUBSTITUTE_ALL -> {
             doAsk = false
+            var delta = lineOffsetDelta
+            var lastResult: ReplaceResult? = null
+            for (i in matchIndex..lineMatches.lastIndex) {
+              if (i > matchIndex) injector.jumpService.saveJumpLocation(editor)
+              val (mResult, replacement) = lineMatches[i]
+              val adjustedRange = TextRange(mResult.range.startOffset + delta, mResult.range.endOffset + delta)
+              val matchStartLine = editor.offsetToBufferPosition(adjustedRange.startOffset).line
+              lastMatchLine = matchStartLine
+              val isLastInBatch = i == lineMatches.lastIndex
+              val result = performReplace(
+                editor,
+                caret,
+                context,
+                parent,
+                replacement,
+                adjustedRange,
+                doReplace = true,
+                matchStartLine,
+                endLine,
+                hasExpression,
+                substituteString,
+                exceptions,
+                collector = null,
+                stopOnCurrentLine = isLastInBatch && lineEndedOnSameLine,
+              )
+              delta += result.offsetDelta
+              endLine = result.endLine
+              lastResult = result
+            }
+            val nextPos = lastResult!!
             performSubstituteInLines(
               editor,
               caret,
@@ -1064,14 +1129,15 @@ abstract class VimSearchGroupBase : VimSearchGroup {
               regex,
               pattern,
               oldLastSubstituteString,
-              line,
+              nextPos.line,
               endLine,
-              column,
+              nextPos.column,
               hasExpression,
               substituteString,
               exceptions,
               options,
-              collector = null
+              collector = null,
+              initialLastMatchLine = lastMatchLine,
             )
             closeModalInputPrompt()
             return@executeCommand
@@ -1087,7 +1153,9 @@ abstract class VimSearchGroupBase : VimSearchGroup {
             endLine = line
           }
         }
-        lastMatchLine = line
+        val matchStartLine = editor.offsetToBufferPosition(matchRange.startOffset).line
+        lastMatchLine = matchStartLine
+        val isLastInBatch = matchIndex == lineMatches.lastIndex
 
         val replaceResult = performReplace(
           editor,
@@ -1097,16 +1165,18 @@ abstract class VimSearchGroupBase : VimSearchGroup {
           match,
           matchRange,
           doReplace,
-          line,
+          matchStartLine,
           endLine,
           hasExpression,
           substituteString,
           exceptions,
-          collector = null
+          collector = null,
+          stopOnCurrentLine = isLastInBatch && lineEndedOnSameLine,
         )
         line = replaceResult.line
         endLine = replaceResult.endLine
         column = replaceResult.column
+        lineOffsetDelta += replaceResult.offsetDelta
 
         goToNextIteration()
       }, "substitute-with-confirmation", modalInput)
@@ -1118,7 +1188,40 @@ abstract class VimSearchGroupBase : VimSearchGroup {
         return
       }
 
-      val lineToNextSubstitute = getNextSubstitute(
+      if (doAll && matchIndex + 1 < lineMatches.size) {
+        val nextIndex = matchIndex + 1
+        val nextSubstitute = lineMatches[nextIndex]
+        val nextRange = TextRange(
+          nextSubstitute.first.range.startOffset + lineOffsetDelta,
+          nextSubstitute.first.range.endOffset + lineOffsetDelta,
+        )
+        caret.moveToOffset(nextRange.startOffset)
+        val highlight = addSubstitutionConfirmationHighlight(editor, nextRange.startOffset, nextRange.endOffset)
+        modalInput.inputInterceptor = SubstituteWithAskInputInterceptor(
+          editor,
+          caret,
+          lineMatches,
+          nextIndex,
+          lineEndedOnSameLine,
+          lineOffsetDelta,
+          highlight,
+          editor.offsetToBufferPosition(nextRange.startOffset).line,
+          column,
+          parent,
+          pattern,
+          regex,
+          oldLastSubstituteString,
+          endLine,
+          hasExpression,
+          substituteString,
+          options,
+          lastMatchLine,
+          exceptions,
+        )
+        return
+      }
+
+      val lineToNextSubstitutes = getNextLineSubstitutes(
         editor,
         regex,
         oldLastSubstituteString,
@@ -1129,18 +1232,23 @@ abstract class VimSearchGroupBase : VimSearchGroup {
         substituteString,
         options
       )
-      if (lineToNextSubstitute == null) {
+      if (lineToNextSubstitutes == null) {
         afterAllSubstitutes()
       } else {
-        val matchRange = lineToNextSubstitute.second.first.range
+        val (nextLine, nextLineMatches) = lineToNextSubstitutes
+        val nextSubstitute = nextLineMatches.matches[0]
+        val matchRange = nextSubstitute.first.range
         caret.moveToOffset(matchRange.startOffset)
         val highlight = addSubstitutionConfirmationHighlight(editor, matchRange.startOffset, matchRange.endOffset)
         modalInput.inputInterceptor = SubstituteWithAskInputInterceptor(
           editor,
           caret,
-          lineToNextSubstitute.second,
+          nextLineMatches.matches,
+          0,
+          nextLineMatches.endedOnSameLine,
+          0,
           highlight,
-          lineToNextSubstitute.first,
+          nextLine,
           column,
           parent,
           pattern,
