@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.action
 
+import com.intellij.diff.DiffContentFactory
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.AnActionEvent
@@ -16,8 +17,12 @@ import com.intellij.openapi.actionSystem.KeyboardShortcut
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.keymap.KeymapManager
 import com.maddyhome.idea.vim.action.VimShortcutKeyAction
+import com.maddyhome.idea.vim.api.injector
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -77,6 +82,24 @@ class VimShortcutKeyActionTest : VimTestCase() {
     configureByText("Lorem ipsum")
     typeText("i")
     assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)))
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `Esc leaves Insert mode in a blank diff editor instead of closing the diff`() {
+    configureByText("Lorem ipsum")
+    val document = DiffContentFactory.getInstance().createEditable(fixture.project, "", null).document
+    val editorFactory = EditorFactory.getInstance()
+    lateinit var diffEditor: Editor
+    ApplicationManager.getApplication().invokeAndWait {
+      diffEditor = editorFactory.createEditor(document, fixture.project, EditorKind.DIFF)
+      typeText(diffEditor, injector.parser.parseKeys("i"))
+    }
+    try {
+      assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), diffEditor))
+    } finally {
+      ApplicationManager.getApplication().invokeAndWait { editorFactory.releaseEditor(diffEditor) }
+    }
   }
 
   @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
@@ -170,10 +193,10 @@ class VimShortcutKeyActionTest : VimTestCase() {
     AirPrompt.mark(fixture.editor, fixture.testRootDisposable)
   }
 
-  private fun isEnabledFor(keyStroke: KeyStroke): Boolean {
+  private fun isEnabledFor(keyStroke: KeyStroke, editor: Editor = fixture.editor): Boolean {
     var enabled = false
     ApplicationManager.getApplication().invokeAndWait {
-      val component = fixture.editor.contentComponent
+      val component = editor.contentComponent
       val keyEvent = KeyEvent(
         component,
         KeyEvent.KEY_PRESSED,
@@ -184,7 +207,7 @@ class VimShortcutKeyActionTest : VimTestCase() {
       )
       val dataContext = SimpleDataContext.builder()
         .add(CommonDataKeys.PROJECT, fixture.project)
-        .add(CommonDataKeys.EDITOR, fixture.editor)
+        .add(CommonDataKeys.EDITOR, editor)
         .add(PlatformCoreDataKeys.CONTEXT_COMPONENT, component)
         .build()
       val action = VimShortcutKeyAction.instance
