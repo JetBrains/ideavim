@@ -129,6 +129,7 @@ object IjOptions {
    */
   val ideascrollcursor: ToggleOption =
     addOption(ToggleOption("ideascrollcursor", GLOBAL, "ideascrollcursor", false))
+  val ideashiftclick: ToggleOption = addOption(ToggleOption("ideashiftclick", GLOBAL, "ideashiftclick", false))
   val ideastatusicon: StringOption = addOption(
     StringOption(
       "ideastatusicon",

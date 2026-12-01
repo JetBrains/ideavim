@@ -864,6 +864,7 @@ object VimListenerManager {
         return
       }
 
+      VisualShiftClick.forget()
       val caret = editor.caretModel.primaryCaret
 
       clearFirstSelectionEvents(e)
@@ -972,6 +973,8 @@ object VimListenerManager {
       if (VimPasteFromX11Handler.shouldKeepCaretOnPress(event)) {
         event.consume()
       }
+
+      VisualShiftClick.rememberArea(event)
     }
 
     /**
@@ -998,6 +1001,12 @@ object VimListenerManager {
         MouseEventsDataHolder.mouseDragging = false
         cutOffFixed = false
         ModelessSelection.endGesture(event.editor)
+        return
+      }
+
+      if (VisualShiftClick.finishClick()) {
+        MouseEventsDataHolder.dragEventCount = MouseEventsDataHolder.allowedSkippedDragEvents
+        MouseEventsDataHolder.mouseDragging = false
         return
       }
 
@@ -1111,6 +1120,7 @@ object VimListenerManager {
           } else {
             cutOffEnd = false
           }
+          VisualShiftClick.reanchor(editor)
         }
         // Double-clicking a word in IntelliJ will select the word and locate the caret at the end of the selection,
         // on the following character. When using a bar caret, this is drawn as between the end of selection and the
