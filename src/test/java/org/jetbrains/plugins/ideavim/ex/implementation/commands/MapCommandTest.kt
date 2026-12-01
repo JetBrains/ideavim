@@ -1468,4 +1468,16 @@ class MapCommandTest : VimTestCase() {
     typeText("<C-^>")
     assertOffset(4)
   }
+
+  @TestFor(issues = ["VIM-1778"])
+  @Test
+  fun `test map of accented character`() {
+    configureByText("alpha b${c}ravo charlie\n")
+    enterCommand("nnoremap é viw")
+    assertPluginError(false)
+
+    typeText("é")
+    assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
+    assertSelection("bravo")
+  }
 }
