@@ -167,6 +167,18 @@ class ShiftClickSelectionTest : VimTestCase() {
     assertNotEquals(dragStart, vimCaret { it.vimSelectionStart })
   }
 
+  @Test
+  fun `shift-click in Normal mode keeps the selection from the caret`() {
+    configureByText(TEXT)
+    typeText("w")
+
+    shiftClickAt(2, 4)
+
+    assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
+    assertVisualArea(anchor = offsetOf("bravo"), caret = offset(2, 3))
+    assertSelection(TEXT.substring(offsetOf("bravo"), offset(2, 4)))
+  }
+
   private fun configureWithShiftClick() {
     configureByText(TEXT)
     enterCommand("set ideashiftclick")
