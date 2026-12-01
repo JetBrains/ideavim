@@ -68,4 +68,14 @@ class PrimaryRegisterTest : VimTestCase() {
     typeText("j", "\"*yy", "\"*p")
     assertState("Lorem\nipsum\n${c}Lorem\n")
   }
+
+  @TestWithPrimaryClipboard
+  fun `test put doesn't write the put text to PRIMARY`() {
+    configureByText("${c}Lorem\nipsum")
+    typeText("yy")
+    primarySelection.writeFromOtherApplication("dolor")
+    typeText("j", "p")
+    assertState("Lorem\nipsum\n${c}Lorem\n")
+    assertEquals("dolor", primarySelection.currentText)
+  }
 }
