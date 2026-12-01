@@ -72,6 +72,10 @@ val ideaBranchNumber = ideaVersion.substringBefore('-').split('.').let { parts -
 // product-info.json files list neither the plugin id nor the module, which fails resolution.
 val bookmarksIsSeparatePlugin = ideaBranchNumber >= 262
 
+// JCEF left the core for the bundled com.intellij.modules.jcef plugin in 2026.2; before that the id is only
+// an alias of the core and there are no modules to resolve
+val jcefIsSeparatePlugin = ideaBranchNumber >= 262
+
 // In 2026.3 XML, VCS and the local process service moved from the core to bundled plugins, and the bookmarks
 // plugin was renamed to com.intellij.bookmarks, keeping the old id only as an alias
 val isAtLeast263 = ideaBranchNumber >= 263
@@ -160,6 +164,7 @@ dependencies {
     // and shadow the libraries of the core
     if (isAtLeast263) bundledModule("intellij.platform.rpc.topics")
     if (bookmarksIsSeparatePlugin) bundledPlugin("intellij.bookmarks.plugin")
+    if (jcefIsSeparatePlugin) bundledModules("intellij.platform.ui.jcef", "intellij.libraries.jcef")
   }
 
   moduleSources(project(":vim-engine", "sourcesJarArtifacts"))

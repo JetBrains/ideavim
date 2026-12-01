@@ -45,6 +45,9 @@
 
   <!-- Mark the plugin as compatible with RubyMine and other products based on the IntelliJ platform (including CWM) -->
   <depends>com.intellij.modules.platform</depends>
+  <!-- MarkdownPreviewEverywhere uses JCEF, a separate plugin since 2026.2. The config file is empty:
+       the dependency only puts JCEF on the IdeaVim classloader -->
+  <depends optional="true" config-file="ideavim-withJcef.xml">com.intellij.modules.jcef</depends>
   <resource-bundle>messages.IdeaVimBundle</resource-bundle>
 
   <content>
