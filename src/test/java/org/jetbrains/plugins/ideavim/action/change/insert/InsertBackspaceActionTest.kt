@@ -202,6 +202,35 @@ class InsertBackspaceActionTest : VimTestCase() {
     )
   }
 
+  @Test
+  fun `test replace mode backspace restores a character that moved after it was replaced`() {
+    // The register is inserted after "x" is typed, which moves the "x" typed by the second caret further into the
+    // document. Backspace must still find what that "x" replaced at its new position. The inserted register text is
+    // not part of the replacement, so backspacing over it only moves the carets.
+    // Note that IdeaVim inserts the register text in Replace mode, while Vim replaces characters with it.
+    configureByText(
+      """
+        a${c}bcd
+        ${c}efgh
+      """.trimIndent()
+    )
+    enterCommand("let @a='zz'")
+    typeText("R", "x", "<C-R>a")
+    assertState(
+      """
+        axzz${c}cd
+        xzz${c}fgh
+      """.trimIndent()
+    )
+    typeText("<C-H>".repeat(3))
+    assertState(
+      """
+        a${c}bzzcd
+        ${c}ezzfgh
+      """.trimIndent()
+    )
+  }
+
   @TestWithoutNeovim(SkipNeovimReason.NEOVIM_RPC_SPECIAL_KEYS_INSERT_MODE)
   @Test
   fun `test backspace inside html tag updates second one also`() {
