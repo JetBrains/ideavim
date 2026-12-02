@@ -10,8 +10,15 @@ package org.jetbrains.plugins.ideavim.action.copy
 
 import com.intellij.codeInsight.editorActions.TextBlockTransferable
 import com.intellij.ide.CopyPasteManagerEx
+import com.intellij.ide.PasteProvider
+import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.testFramework.ExtensionTestUtil
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.vim
@@ -22,8 +29,13 @@ import org.jetbrains.plugins.ideavim.VimTestCase
 import org.jetbrains.plugins.ideavim.annotations.TestWithoutPrimaryClipboard
 import org.jetbrains.plugins.ideavim.rangeOf
 import org.junit.jupiter.api.Test
+import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
+import java.awt.image.BufferedImage
 import java.util.*
+import kotlin.test.assertEquals
 
 /**
  * @author Alex Plate
@@ -100,6 +112,68 @@ class PutViaIdeaTest : VimTestCase() {
     val sizeBefore = CopyPasteManager.getInstance().allContents.size
     typeText("ve", "p")
     kotlin.test.assertEquals(sizeBefore, CopyPasteManager.getInstance().allContents.size)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test put doesn't write the register text to the clipboard`() {
+    configureByText("${c}Lorem ipsum")
+    enterCommand("set clipboard=ideaput")
+    CopyPasteManager.getInstance().setContents(StringSelection("dolor"))
+    typeText("ye")
+    val clipboardWrites = mutableListOf<String?>()
+    CopyPasteManager.getInstance().addContentChangedListener(
+      { _, newContent -> clipboardWrites += newContent?.getTransferData(DataFlavor.stringFlavor) as? String },
+      fixture.testRootDisposable,
+    )
+
+    typeText("p")
+
+    assertState("LLore${c}morem ipsum")
+    assertEquals(emptyList(), clipboardWrites)
+    assertEquals("dolor", CopyPasteManager.getInstance().contents?.getTransferData(DataFlavor.stringFlavor))
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test put pastes the register text when the clipboard holds an image`() {
+    ExtensionTestUtil.maskExtensions(
+      ExtensionPointName<PasteProvider>("com.intellij.customPasteProvider"),
+      listOf(ClipboardImagePasteProvider()),
+      fixture.testRootDisposable,
+    )
+    configureByText("${c}Lorem ipsum")
+    enterCommand("set clipboard=ideaput")
+    CopyPasteManager.getInstance().setContents(ImageTransferable())
+
+    typeText("ye", "p")
+
+    assertState("LLore${c}morem ipsum")
+  }
+
+  private class ImageTransferable : Transferable {
+    override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(DataFlavor.imageFlavor, DataFlavor.stringFlavor)
+    override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = flavor in transferDataFlavors
+    override fun getTransferData(flavor: DataFlavor): Any = when (flavor) {
+      DataFlavor.stringFlavor -> "image.png"
+      DataFlavor.imageFlavor -> BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB)
+      else -> throw UnsupportedFlavorException(flavor)
+    }
+  }
+
+  // Reads the clipboard instead of the text to paste, as the image paste in Markdown does
+  private class ClipboardImagePasteProvider : PasteProvider {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+    override fun isPastePossible(dataContext: DataContext): Boolean = true
+    override fun isPasteEnabled(dataContext: DataContext): Boolean =
+      CopyPasteManager.getInstance().areDataFlavorsAvailable(DataFlavor.imageFlavor)
+
+    override fun performPaste(dataContext: DataContext) {
+      val editor = CommonDataKeys.EDITOR.getData(dataContext) ?: return
+      WriteCommandAction.runWriteCommandAction(editor.project) {
+        editor.document.insertString(editor.caretModel.offset, "![image](image.png)")
+      }
+    }
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)

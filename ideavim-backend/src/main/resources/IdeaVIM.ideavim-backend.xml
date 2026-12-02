@@ -58,6 +58,10 @@
     <platform.rpc.backend.remoteApiProvider
         implementation="com.maddyhome.idea.vim.group.format.FormatRemoteApiProvider"/>
 
+    <!-- RPC: paste a put with ideaput on the backend, without the clipboard -->
+    <platform.rpc.backend.remoteApiProvider
+        implementation="com.maddyhome.idea.vim.group.copy.PasteRemoteApiProvider"/>
+
     <!-- RPC: expose document changes with undo grouping for split mode -->
     <platform.rpc.backend.remoteApiProvider
         implementation="com.maddyhome.idea.vim.group.change.ChangeRemoteApiProvider"/>

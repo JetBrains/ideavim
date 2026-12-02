@@ -26,10 +26,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
+import java.awt.image.BufferedImage
 import kotlin.test.assertEquals
 
 /**
- * The frontend of split mode, where the clipboard is put back after the backend paste.
+ * The frontend of split mode, where the clipboard is put back after the backend paste. The clipboard holds an image,
+ * which the IDE paste could take instead of the register text, so the register goes through the clipboard.
  */
 @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
 class PutViaIdeaWithBackendTest : VimTestCase() {
@@ -39,13 +43,31 @@ class PutViaIdeaWithBackendTest : VimTestCase() {
   override fun setUp(testInfo: TestInfo) {
     super.setUp(testInfo)
     ExtensionTestUtil.maskExtensions(backendPasteAwaiterEP, listOf(backend), fixture.testRootDisposable)
-    CopyPasteManager.getInstance().setContents(StringSelection("EXTERNAL"))
+    CopyPasteManager.getInstance().setContents(TextWithImage("EXTERNAL"))
   }
 
   @AfterEach
   override fun tearDown(testInfo: TestInfo) {
     backend.completeAll()
     super.tearDown(testInfo)
+  }
+
+  @Test
+  fun `test put of text is pasted on the backend without the clipboard`() {
+    configureByText("${c}alpha beta")
+    enterCommand("set clipboard=ideaput")
+    CopyPasteManager.getInstance().setContents(StringSelection("EXTERNAL"))
+    typeText("\"ayiw")
+    val clipboardWrites = mutableListOf<String?>()
+    CopyPasteManager.getInstance().addContentChangedListener(
+      { _, newContent -> clipboardWrites += newContent?.getTransferData(DataFlavor.stringFlavor) as? String },
+      fixture.testRootDisposable,
+    )
+
+    typeText("\"aP")
+
+    assertState("alph${c}aalpha beta")
+    assertEquals(emptyList(), clipboardWrites)
   }
 
   @Test
@@ -61,27 +83,14 @@ class PutViaIdeaWithBackendTest : VimTestCase() {
   }
 
   @Test
-  fun `test clipboard is put back after the backend paste of the last put`() {
+  fun `test put while the clipboard waits to be put back is pasted without the clipboard`() {
     configureByText("${c}alpha beta")
     enterCommand("set clipboard=ideaput")
     typeText("\"ayiw", "w", "\"byiw", "\"ap", "\"bp")
-    assertEquals("beta", clipboardText())
-
-    backend.complete(0)
-    assertEquals("beta", clipboardText())
-    backend.complete(1)
-    assertEquals("EXTERNAL", clipboardText())
-  }
-
-  @Test
-  fun `test repeated put keeps the register in the clipboard until the last backend paste`() {
-    configureByText("${c}alpha beta")
-    enterCommand("set clipboard=ideaput")
-    typeText("\"ayiw", "\"ap", "\"ap")
-
-    backend.complete(0)
+    assertState("alpha balphabet${c}aeta")
     assertEquals("alpha", clipboardText())
-    backend.complete(1)
+
+    backend.complete(0)
     assertEquals("EXTERNAL", clipboardText())
   }
 
@@ -149,6 +158,17 @@ class PutViaIdeaWithBackendTest : VimTestCase() {
 
     backend.completeAll()
     assertState("alpha alphabetaEXTERNA${c}Lbeta")
+  }
+
+  private class TextWithImage(private val text: String) : Transferable {
+    override fun getTransferDataFlavors(): Array<DataFlavor> =
+      arrayOf(DataFlavor.stringFlavor, DataFlavor.imageFlavor)
+    override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = flavor in transferDataFlavors
+    override fun getTransferData(flavor: DataFlavor): Any = when (flavor) {
+      DataFlavor.stringFlavor -> text
+      DataFlavor.imageFlavor -> BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB)
+      else -> throw UnsupportedFlavorException(flavor)
+    }
   }
 
   private fun clipboardText(): String? =

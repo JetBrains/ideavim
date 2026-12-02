@@ -178,36 +178,40 @@ abstract class VimPutBase : VimPut {
     modeInEditor: SelectionType,
     caretAfterInsertedText: Boolean,
   ): VimCaret {
-    val cursorMode = when (typeInRegister) {
-      SelectionType.BLOCK_WISE -> when (modeInEditor) {
-        SelectionType.LINE_WISE -> if (caretAfterInsertedText) "postEndOffset" else "startOffset"
-        else -> if (caretAfterInsertedText) "preLineEndOfEndOffset" else "startOffset"
-      }
-
-      SelectionType.LINE_WISE -> if (caretAfterInsertedText) "postEndOffset" else "startOffsetSkipLeading"
-      SelectionType.CHARACTER_WISE -> when (modeInEditor) {
-        SelectionType.LINE_WISE -> if (caretAfterInsertedText) "postEndOffset" else "startOffset"
-        else -> if (caretAfterInsertedText) "preLineEndOfEndOffset" else "preEndOffset"
-      }
-    }
-
-    return when (cursorMode) {
-      "startOffset" -> caret.moveToOffset(startOffset)
-      "preEndOffset" -> caret.moveToOffset(endOffset - 1)
-      "startOffsetSkipLeading" -> {
+    return when (putCaretPlacement(typeInRegister, modeInEditor, caretAfterInsertedText)) {
+      PutCaretPlacement.START -> caret.moveToOffset(startOffset)
+      PutCaretPlacement.BEFORE_END -> caret.moveToOffset(endOffset - 1)
+      PutCaretPlacement.START_SKIP_LEADING -> {
         val updated = caret.moveToOffset(startOffset)
         updated.moveToOffset(injector.motion.moveCaretToCurrentLineStartSkipLeading(editor, updated))
       }
 
-      "postEndOffset" -> caret.moveToOffset(endOffset + 1)
-      "preLineEndOfEndOffset" -> {
+      PutCaretPlacement.AFTER_END -> caret.moveToOffset(endOffset + 1)
+      PutCaretPlacement.END_WITHIN_LINE -> {
         var rightestPosition = editor.getLineEndForOffset(endOffset - 1)
         if (editor.mode !is Mode.INSERT) --rightestPosition // it's not possible to place a caret at the end of the line in any mode except insert
         val pos = min(endOffset, rightestPosition)
         caret.moveToOffset(pos)
       }
+    }
+  }
 
-      else -> error("Unexpected mode")
+  protected fun putCaretPlacement(
+    typeInRegister: SelectionType,
+    modeInEditor: SelectionType,
+    caretAfterInsertedText: Boolean,
+  ): PutCaretPlacement = when (typeInRegister) {
+    SelectionType.BLOCK_WISE -> when (modeInEditor) {
+      SelectionType.LINE_WISE -> if (caretAfterInsertedText) PutCaretPlacement.AFTER_END else PutCaretPlacement.START
+      else -> if (caretAfterInsertedText) PutCaretPlacement.END_WITHIN_LINE else PutCaretPlacement.START
+    }
+
+    SelectionType.LINE_WISE -> {
+      if (caretAfterInsertedText) PutCaretPlacement.AFTER_END else PutCaretPlacement.START_SKIP_LEADING
+    }
+    SelectionType.CHARACTER_WISE -> when (modeInEditor) {
+      SelectionType.LINE_WISE -> if (caretAfterInsertedText) PutCaretPlacement.AFTER_END else PutCaretPlacement.START
+      else -> if (caretAfterInsertedText) PutCaretPlacement.END_WITHIN_LINE else PutCaretPlacement.BEFORE_END
     }
   }
 
