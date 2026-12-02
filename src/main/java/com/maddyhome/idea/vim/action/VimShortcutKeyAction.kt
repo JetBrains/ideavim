@@ -48,6 +48,7 @@ import com.maddyhome.idea.vim.helper.isPrimaryEditor
 import com.maddyhome.idea.vim.helper.updateCaretsVisualAttributes
 import com.maddyhome.idea.vim.ide.ChatInputProvider
 import com.maddyhome.idea.vim.impl.state.toMappingMode
+import com.maddyhome.idea.vim.key.MappingOwner
 import com.maddyhome.idea.vim.key.ShortcutOwner
 import com.maddyhome.idea.vim.key.ShortcutOwnerInfo
 import com.maddyhome.idea.vim.listener.AceJumpService
@@ -224,7 +225,10 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
       return ActionEnableStatus.no("AceJump is active", LogLevel.INFO)
     }
 
-    if (LookupManager.getActiveLookup(editor) != null && !LookupKeys.isEnabledForLookup(keyStroke)) {
+    if (LookupManager.getActiveLookup(editor) != null &&
+      !LookupKeys.isEnabledForLookup(keyStroke) &&
+      !hasUserMapping(listOf(keyStroke), editor)
+    ) {
       return ActionEnableStatus.no("Lookup keys are active", LogLevel.INFO)
     }
 
@@ -288,13 +292,18 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
     }
   }
 
-  /**
-   * Returns true if there is a mapping for the given keys in the current editor mode
-   */
-  private fun hasMapping(keys: List<KeyStroke>, editor: Editor): Boolean {
-    val mode = enumSetOf(editor.vim.mode.toMappingMode())
-    return injector.keyGroup.getFirstMappingInfoMatch(keys, mode) != null
+  private fun hasMapping(keys: List<KeyStroke>, editor: Editor): Boolean = findMapping(keys, editor) != null
+
+  private fun hasUserMapping(keys: List<KeyStroke>, editor: Editor): Boolean {
+    val owner = findMapping(keys, editor)?.owner
+    return owner == MappingOwner.IdeaVim.InitScript || owner == MappingOwner.IdeaVim.Other
   }
+
+  /**
+   * Returns the mapping for the given keys in the current editor mode
+   */
+  private fun findMapping(keys: List<KeyStroke>, editor: Editor) =
+    injector.keyGroup.getFirstMappingInfoMatch(keys, enumSetOf(editor.vim.mode.toMappingMode()))?.mappingInfo
 
   private fun isChatKey(keyStroke: KeyStroke, editor: Editor): Boolean =
     ChatInputProvider.forEditor(editor)?.isChatKey(editor, keyStroke) == true
