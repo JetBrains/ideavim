@@ -22,7 +22,6 @@ jobs:
 
     permissions:
       contents: read
-      id-token: write
 
     steps:
       - name: Checkout repository
@@ -58,6 +57,9 @@ jobs:
           YOUTRACK_FORCE_PRIVATE_COMMENTS: 'true'
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The job token instead of the Claude App one: the ticket is untrusted text, and this
+          # token is read-only
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           settings: .claude/settings.json
 
           prompt: |
