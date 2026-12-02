@@ -348,7 +348,7 @@ class ConvertToKotlinTypeTest {
       variableService.convertToKotlinType(vimDictionary, type)
     }
 
-    assertEquals("Expected Map with String as key, but got VimDictionary", exception.message)
+    assertEquals("Expected Map with String as key, but got kotlin.Int", exception.message)
   }
 
   @Test
