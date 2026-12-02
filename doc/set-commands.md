@@ -281,6 +281,8 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
         a code completion lookup popup is active. For example, <Tab> and
         <Enter> are used by the IDE to complete the lookup and insert text,
         but <C-W> should be passed IdeaVim to continue editing the text.
+        A key that is mapped by the user in the current mode is always
+        passed to IdeaVim, even if it is in this list.
 
         This option was previously called 'lookupkeys'. The old name is
         deprecated, but still accepted.

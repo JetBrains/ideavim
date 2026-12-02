@@ -8,6 +8,11 @@
 
 package org.jetbrains.plugins.ideavim.action
 
+import com.intellij.codeInsight.lookup.LookupArranger
+import com.intellij.codeInsight.lookup.LookupElement
+import com.intellij.codeInsight.lookup.LookupElementBuilder
+import com.intellij.codeInsight.lookup.LookupManager
+import com.intellij.codeInsight.lookup.impl.LookupImpl
 import com.intellij.diff.DiffContentFactory
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
@@ -172,6 +177,54 @@ class VimShortcutKeyActionTest : VimTestCase() {
     configureByText("Lorem ipsum")
     withAirPromptShortcuts {
       assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0)))
+    }
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `lookup key is passed to the IDE while lookup is active`() {
+    configureByText("foo")
+    typeText("A")
+    withLookup {
+      assertFalse(isEnabledFor(ctrlJ))
+    }
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `mapped lookup key stays with Vim while lookup is active`() {
+    configureByText("foo")
+    typeText(commandToKeys("inoremap <C-J> <Esc>"))
+    typeText("A")
+    withLookup {
+      assertTrue(isEnabledFor(ctrlJ))
+    }
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `lookup key mapped in another mode is passed to the IDE while lookup is active`() {
+    configureByText("foo")
+    typeText(commandToKeys("nnoremap <C-J> j"))
+    typeText("A")
+    withLookup {
+      assertFalse(isEnabledFor(ctrlJ))
+    }
+  }
+
+  private val ctrlJ = KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK)
+
+  private fun withLookup(block: () -> Unit) {
+    ApplicationManager.getApplication().invokeAndWait {
+      val items = listOf("fooBar", "fooBaz").map(LookupElementBuilder::create).toTypedArray<LookupElement>()
+      val lookup = LookupManager.getInstance(fixture.project)
+        .createLookup(fixture.editor, items, "foo", LookupArranger.DefaultArranger()) as LookupImpl
+      lookup.showLookup()
+    }
+    try {
+      block()
+    } finally {
+      ApplicationManager.getApplication().invokeAndWait { LookupManager.hideActiveLookup(fixture.project) }
     }
   }
 
