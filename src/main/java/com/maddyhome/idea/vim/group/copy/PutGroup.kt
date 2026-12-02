@@ -16,8 +16,10 @@ import com.intellij.ide.PasteProvider
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.editor.Caret
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.RangeMarker
 import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.openapi.editor.impl.editorId
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.util.PlatformUtils
 import com.maddyhome.idea.vim.VimPlugin
@@ -25,23 +27,27 @@ import com.maddyhome.idea.vim.VimPlugin.getNotifications
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
+import com.maddyhome.idea.vim.api.VimMarkService
 import com.maddyhome.idea.vim.api.getLineEndOffset
 import com.maddyhome.idea.vim.api.globalOptions
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.setChangeMarks
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.diagnostic.debug
+import com.maddyhome.idea.vim.group.rpc
 import com.maddyhome.idea.vim.helper.EditorHelper
 import com.maddyhome.idea.vim.helper.EngineStringHelper
 import com.maddyhome.idea.vim.helper.VimLockLabel
 import com.maddyhome.idea.vim.helper.moveToInlayAwareOffset
 import com.maddyhome.idea.vim.ide.isClionNova
 import com.maddyhome.idea.vim.ide.isRider
+import com.maddyhome.idea.vim.mark.VimMark
 import com.maddyhome.idea.vim.mark.VimMarkConstants.MARK_CHANGE_POS
 import com.maddyhome.idea.vim.newapi.IjClipboardSelection
 import com.maddyhome.idea.vim.newapi.IjVimCaret
 import com.maddyhome.idea.vim.newapi.IjVimCopiedText
 import com.maddyhome.idea.vim.newapi.IjVimEditor
+import com.maddyhome.idea.vim.newapi.buildIjTextTransferable
 import com.maddyhome.idea.vim.newapi.ij
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.options.OptionConstants
@@ -138,22 +144,9 @@ internal class PutGroup : VimPutBase() {
       carets[caret] = pointMarker
     }
 
-    val registerChar = text.registerChar
-    // While the clipboard waits to be put back, the + register was read from the content it's put back to
-    val clipboardRestorePending = BackendPasteCompletion.getInstance().pendingContent() != null
-    if (registerChar != null && registerChar == RegisterConstants.CLIPBOARD_REGISTER && !clipboardRestorePending) {
-      // On X11 the IDE clipboard can miss the text of another application even though the register was read (see
-      // IjClipboardManager.getContents), and the IDE paste would then insert nothing. The register holds the clipboard
-      // text, so it is put into the clipboard and kept there.
-      if (CopyPasteManager.getInstance().contents?.getText() == null) {
-        putIntoClipboard(text.copiedText as IjVimCopiedText)
-      }
-      (pasteProvider as IjPasteProvider).pasteProvider.performPaste(context)
-    } else {
-      pasteKeepingClipboard(text, context) {
-        (pasteProvider as IjPasteProvider).pasteProvider.performPaste(it)
-      }
-    }
+    val ideaPasteProvider = (pasteProvider as IjPasteProvider).pasteProvider
+    if (pasteOnBackend(editor, text, selectionType, data, carets, ideaPasteProvider)) return
+    paste(editor, context, text, ideaPasteProvider)
 
     val lastPastedRegion = if (carets.size == 1) editor.getUserData(EditorEx.LAST_PASTED_REGION) else null
     carets.forEach { (caret, point) ->
@@ -189,9 +182,91 @@ internal class PutGroup : VimPutBase() {
   }
 
   /**
+   * The paste of the backend reaches the document of the frontend of split mode only after the call returns, so the
+   * backend places the caret, and the change marks are set from the positions it tells.
+   */
+  private fun pasteOnBackend(
+    editor: Editor,
+    text: ProcessedTextData,
+    selectionType: SelectionType,
+    data: PutData,
+    carets: Map<Caret, RangeMarker>,
+    pasteProvider: PasteProvider,
+  ): Boolean {
+    if (!pastesOnBackend() || carets.size != 1 || !canPasteWithoutClipboard(editor, pasteProvider)) return false
+    val (caret, point) = carets.entries.single()
+    val editorId = editor.editorId()
+    val offset = point.startOffset
+    val caretPlacement = putCaretPlacement(text.typeInRegister, selectionType, data.caretAfterInsertedText)
+    val isInsertMode = editor.vim.mode is Mode.INSERT
+    val pasted = rpc(editor.project) {
+      PasteRemoteApi.getInstance().paste(editorId, text.copiedText.text, offset, caretPlacement, isInsertMode)
+    } ?: return false
+    point.dispose()
+    setChangeMarks(caret.vim, pasted)
+    return true
+  }
+
+  private fun setChangeMarks(caret: VimCaret, pasted: PastedText) {
+    val file = caret.editor.getVirtualFile() ?: return
+    fun mark(key: Char, position: PastedPosition) =
+      VimMark(key, position.line, position.column, file.path, file.protocol)
+    injector.markService.setMark(caret, mark(VimMarkService.CHANGE_START_MARK, pasted.start))
+    injector.markService.setMark(caret, mark(VimMarkService.CHANGE_END_MARK, pasted.last))
+    injector.markService.setMark(caret, mark(MARK_CHANGE_POS, pasted.start))
+  }
+
+  private fun paste(editor: Editor, context: DataContext, text: ProcessedTextData, pasteProvider: PasteProvider) {
+    val copiedText = text.copiedText as IjVimCopiedText
+    if (!pastesOnBackend() && canPasteWithoutClipboard(editor, pasteProvider)) {
+      val insertHandler = ClipboardlessPaste.findInsertHandler()
+      if (insertHandler != null) {
+        val (registerText, transferableData) = copiedText
+        val content = buildIjTextTransferable(registerText, registerText, transferableData)
+        ClipboardlessPaste.paste(editor, context, content, insertHandler)
+        return
+      }
+    }
+    if (isPutFromClipboard(text)) {
+      pasteFromClipboard(context, copiedText, pasteProvider)
+    } else {
+      pasteKeepingClipboard(text, context) { pasteProvider.performPaste(it) }
+    }
+  }
+
+  // Rider and CLion Nova paste on a backend without IdeaVim, from its clipboard. An editor may also have a paste
+  // provider of its own.
+  private fun canPasteWithoutClipboard(editor: Editor, pasteProvider: PasteProvider): Boolean {
+    if (isRider() || isClionNova()) return false
+    return pasteProvider === (editor as? EditorEx)?.pasteProvider && !ClipboardlessPaste.isTextTakenFromClipboard()
+  }
+
+  private fun pastesOnBackend(): Boolean =
+    PlatformUtils.isJetBrainsClient() || backendPasteAwaiterEP.extensionList.isNotEmpty()
+
+  // While the clipboard waits to be put back, the + register was read from the content it's put back to
+  private fun isPutFromClipboard(text: ProcessedTextData): Boolean {
+    if (text.registerChar != RegisterConstants.CLIPBOARD_REGISTER) return false
+    return BackendPasteCompletion.getInstance().pendingContent() == null
+  }
+
+  /**
+   * On X11 the IDE clipboard can miss the text of another application even though the register was read (see
+   * IjClipboardManager.getContents), and the IDE paste would then insert nothing. The register holds the clipboard
+   * text, so it is put into the clipboard and kept there.
+   */
+  private fun pasteFromClipboard(context: DataContext, copiedText: IjVimCopiedText, pasteProvider: PasteProvider) {
+    if (CopyPasteManager.getInstance().contents?.getText() == null) {
+      putIntoClipboard(copiedText)
+    }
+    pasteProvider.performPaste(context)
+  }
+
+  /**
    * ideaput - option that enables "smartness" of the insert operation. For example, it automatically
    *   inserts import statements, or converts Java code to kotlin.
-   * This "additional text processing" is bound to the IDE paste, and the IDE paste reads the clipboard. So the
+   * This "additional text processing" is bound to the IDE paste. Where it can't take the text directly (see
+   *   [canPasteWithoutClipboard]), the IDE paste reads the clipboard. So the
    *   register text is put into the clipboard, the IDE paste is performed, and the clipboard is put back as it was:
    * - Usually the register text becomes a new item on top of the clipboard history. Removing it brings the previous
    *   content back to the top.
