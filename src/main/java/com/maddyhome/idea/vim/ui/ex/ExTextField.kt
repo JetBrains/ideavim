@@ -233,7 +233,13 @@ class ExTextField internal constructor(private val myParentPanel: ExEntryPanel) 
       // the owning editor has to be dropped. Without it, `:d` after a mouse drag would act on the dragged range
       myParentPanel.ijEditor?.let { ModelessSelection.clearIfOwned(it) }
       val keyHandler = KeyHandler.getInstance()
-      val keyStroke = KeyStroke.getKeyStrokeForEvent(e)
+      // KEY_TYPED carries the modifiers used to produce the character (e.g. Shift for '%' or 'A'), while mappings store
+      // typed characters without modifiers (matching VimTypedActionHandler and OutputPanel).
+      val keyStroke = if (e.id == KeyEvent.KEY_TYPED && e.keyChar != KeyEvent.CHAR_UNDEFINED) {
+        KeyStroke.getKeyStroke(e.keyChar)
+      } else {
+        KeyStroke.getKeyStrokeForEvent(e)
+      }
       keyHandler.handleUserKey(editor, keyStroke, IjEditorExecutionContext(myParentPanel.context!!))
       e.consume()
     } else {

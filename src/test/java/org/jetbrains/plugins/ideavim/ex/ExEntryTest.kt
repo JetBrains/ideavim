@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.ex
 
+import com.intellij.idea.TestFor
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.testFramework.LoggedErrorProcessor
 import com.maddyhome.idea.vim.KeyHandler
@@ -16,9 +17,13 @@ import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.OnlyThrowLoggedErrorProcessor
+import org.jetbrains.plugins.ideavim.SkipNeovimReason
+import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.action.ex.VimExTestCase
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import java.awt.event.InputEvent
+import java.awt.event.KeyEvent
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -281,5 +286,140 @@ class ExEntryTest : VimExTestCase() {
     }
 
     assertNull(KeyHandler.getInstance().keyHandlerState.commandLineCommandBuilder)
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 cnoremap with shifted punctuation`() {
+    enterCommand("cnoremap %s/ %s/\\v")
+    typeText(":")
+
+    dispatchTypedKey('%', InputEvent.SHIFT_DOWN_MASK)
+    dispatchTypedKey('s')
+    dispatchTypedKey('/')
+
+    assertExText("%s/\\v")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 cmap with shifted uppercase letter and S-notation`() {
+    enterCommand("cnoremap A B")
+    enterCommand("cnoremap <S-x> y")
+
+    typeText(":")
+    dispatchTypedKey('A', InputEvent.SHIFT_DOWN_MASK)
+    assertExText("B")
+    deactivateExEntry()
+
+    typeText(":")
+    dispatchTypedKey('X', InputEvent.SHIFT_DOWN_MASK)
+    assertExText("y")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 cnoremap with shifted character in search command line`() {
+    enterCommand("cnoremap ( \\(")
+    typeText("/")
+
+    dispatchTypedKey('(', InputEvent.SHIFT_DOWN_MASK)
+
+    assertExText("\\(")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 cnoremap with layout modifier on typed character`() {
+    enterCommand("cnoremap @ foo")
+    typeText(":")
+
+    dispatchTypedKey('@', InputEvent.CTRL_DOWN_MASK or InputEvent.ALT_DOWN_MASK)
+
+    assertExText("foo")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 unmapped shifted characters still type literally`() {
+    typeText(":")
+
+    dispatchTypedKey('%', InputEvent.SHIFT_DOWN_MASK)
+    dispatchTypedKey('A', InputEvent.SHIFT_DOWN_MASK)
+
+    assertExText("%A")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 abandoned shifted mapping prefix replays literally`() {
+    enterCommand("cnoremap %s/ %s/\\v")
+    typeText(":")
+
+    dispatchTypedKey('%', InputEvent.SHIFT_DOWN_MASK)
+    dispatchTypedKey('w')
+
+    assertExText("%w")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 pressed Enter and Escape preserve modifiers`() {
+    enterCommand("cnoremap <S-CR> shifted")
+    typeText(":")
+
+    dispatchPressedKey(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK, '\n')
+    assertExIsActive()
+    assertExText("shifted")
+
+    dispatchPressedKey(KeyEvent.VK_ESCAPE, 0, '\u001B')
+    assertExIsDeactivated()
+
+    assertFalse(options().incsearch)
+    typeText(":set incsearch")
+    dispatchPressedKey(KeyEvent.VK_ENTER, 0, '\n')
+    assertTrue(options().incsearch)
+    assertExIsDeactivated()
+  }
+
+  private fun dispatchTypedKey(ch: Char, modifiers: Int = 0) {
+    processExKeyEvent(
+      KeyEvent(
+        exEntryPanel.entry,
+        KeyEvent.KEY_TYPED,
+        System.currentTimeMillis(),
+        modifiers,
+        KeyEvent.VK_UNDEFINED,
+        ch,
+      ),
+    )
+  }
+
+  private fun dispatchPressedKey(keyCode: Int, modifiers: Int = 0, keyChar: Char = KeyEvent.CHAR_UNDEFINED) {
+    processExKeyEvent(
+      KeyEvent(
+        exEntryPanel.entry,
+        KeyEvent.KEY_PRESSED,
+        System.currentTimeMillis(),
+        modifiers,
+        keyCode,
+        keyChar,
+      ),
+    )
+  }
+
+  private fun processExKeyEvent(event: KeyEvent) {
+    ApplicationManager.getApplication().invokeAndWait {
+      val method = exEntryPanel.entry.javaClass.getDeclaredMethod("processKeyEvent", KeyEvent::class.java)
+      method.isAccessible = true
+      method.invoke(exEntryPanel.entry, event)
+    }
   }
 }
