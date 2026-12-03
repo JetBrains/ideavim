@@ -12,6 +12,7 @@ import com.maddyhome.idea.vim.state.mode.SelectionType
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimJavaTestCase
+import org.jetbrains.plugins.ideavim.waitAndAssert
 import org.jetbrains.plugins.ideavim.waitAndAssertMode
 import org.junit.jupiter.api.Test
 
@@ -30,6 +31,7 @@ class ImplementMethodsTest : VimJavaTestCase() {
       """.trimIndent(),
     )
     enterCommand("action ImplementMethods")
+    waitAndAssert(timeInMillis = 5_000) { fixture.editor.document.text.contains("return 0;") }
     waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE))
     typeText("j")
     assertState(

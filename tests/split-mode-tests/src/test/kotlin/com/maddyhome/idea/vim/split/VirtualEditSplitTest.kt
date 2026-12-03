@@ -148,8 +148,10 @@ class VirtualEditSplitTest : IdeaVimStarterTestBase() {
   @Test
   fun `insert - ctrl-r expression at the line end`() {
     open("insert", "line one")
-    keys("A<C-r>=1<CR><Esc>")
-    assertText("line one1", "A<C-r>=1<CR><Esc>")
+    keys("A<C-r>=1<CR>")
+    assertText("line one1", "A<C-r>=1<CR>")
+    keys("<Esc>x")
+    assertText("line one", "<Esc>x")
   }
 
   // ── 'virtualedit' turned off ───────────────────────────────
