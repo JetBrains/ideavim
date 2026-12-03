@@ -128,6 +128,7 @@ class UiTests {
       testActionNewElementSamePlace(javaEditor)
       testActionCopy(javaEditor)
       testGotoFileReopensWithPreviousQuery(javaEditor)
+      testMacroRecordingShownOnErrorLine(javaEditor)
 
       createFile(SCROLL_TEST_FILE, this@uiTest)
       val scrollEditor = editor(SCROLL_TEST_FILE) {
@@ -497,6 +498,42 @@ class UiTests {
     editor.injectText(testTextForEditor)
     vimExit()
   }
+
+  // VIM-2427
+  private fun IdeaFrame.testMacroRecordingShownOnErrorLine(editor: Editor) {
+    println("Run testMacroRecordingShownOnErrorLine...")
+    val textBefore = editor.text
+
+    editor.injectText(
+      """
+                |class MyTest {
+                |  int x = ;
+                |}
+      """.trimMargin(),
+    )
+    Thread.sleep(3000)
+
+    keyboard {
+      escape()
+      enterText("ggj0f=")
+      enterText("qq")
+    }
+    waitFor { isMacroRecordingShown("recording @q") }
+    keyboard { enterText("w") }
+    Thread.sleep(1000)
+    assertTrue(isMacroRecordingShown("recording @q"))
+
+    keyboard { enterText("q") }
+    waitFor { !isMacroRecordingShown("recording @q") }
+
+    editor.injectText(textBefore)
+    vimExit()
+  }
+
+  private fun IdeaFrame.isMacroRecordingShown(text: String): Boolean =
+    findAll<ComponentFixture>(
+      byXpath("//div[@class='TextPresentationComponent' and @visible_text='$text']"),
+    ).isNotEmpty()
 
   private fun IdeaFrame.isOutputShown(text: String): Boolean =
     findAll<ComponentFixture>(
