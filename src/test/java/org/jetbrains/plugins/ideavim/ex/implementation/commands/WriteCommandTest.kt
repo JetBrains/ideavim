@@ -8,6 +8,10 @@
 
 package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.ex.AnActionListener
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
@@ -127,6 +131,25 @@ class WriteCommandTest : VimTestCase() {
 
     assertPluginError(false)
     assertTrue(tempDir.resolve("sibling.txt").exists())
+  }
+
+  @Test
+  fun `write and wall run the IDE save actions so that actions on save are triggered`() {
+    configureByText("content\n")
+    val performed = mutableListOf<String>()
+    ApplicationManager.getApplication().messageBus.connect(fixture.testRootDisposable)
+      .subscribe(AnActionListener.TOPIC, object : AnActionListener {
+        override fun beforeActionPerformed(action: AnAction, event: AnActionEvent) {
+          ActionManager.getInstance().getId(action)?.let { performed.add(it) }
+        }
+      })
+
+    enterCommand("w")
+    enterCommand("set ideawrite=file")
+    enterCommand("w")
+    enterCommand("wa")
+
+    assertEquals(listOf("SaveAll", "SaveDocument", "SaveAll"), performed)
   }
 
   private fun readFile(path: String): String {
