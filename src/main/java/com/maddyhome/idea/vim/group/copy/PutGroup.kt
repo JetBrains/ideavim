@@ -15,12 +15,14 @@ import com.intellij.ide.DataManager
 import com.intellij.ide.PasteProvider
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.PlatformDataKeys
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.editor.Caret
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.RangeMarker
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.impl.editorId
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.util.BuildNumber
 import com.intellij.util.PlatformUtils
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.VimPlugin.getNotifications
@@ -232,11 +234,18 @@ internal class PutGroup : VimPutBase() {
     }
   }
 
-  // Rider and CLion Nova paste on a backend without IdeaVim, from its clipboard. An editor may also have a paste
-  // provider of its own.
+  // CLion Nova pastes on a backend without IdeaVim, from its clipboard. An editor may also have a paste provider of
+  // its own.
   private fun canPasteWithoutClipboard(editor: Editor, pasteProvider: PasteProvider): Boolean {
-    if (isRider() || isClionNova()) return false
+    if (isClionNova() || isRiderPastingFromClipboard()) return false
     return pasteProvider === (editor as? EditorEx)?.pasteProvider && !ClipboardlessPaste.isTextTakenFromClipboard()
+  }
+
+  // The lightweight backend of Rider 2026.3 pasted the clipboard instead of the given text until RIDER-144059
+  private fun isRiderPastingFromClipboard(): Boolean {
+    if (!isRider()) return false
+    val build = ApplicationInfo.getInstance().build
+    return build.baselineVersion == riderPasteFixBuild.baselineVersion && build < riderPasteFixBuild
   }
 
   private fun pastesOnBackend(): Boolean =
@@ -356,3 +365,5 @@ internal class PutGroup : VimPutBase() {
 }
 
 internal class IjPasteProvider(val pasteProvider: PasteProvider) : VimPasteProvider
+
+private val riderPasteFixBuild = checkNotNull(BuildNumber.fromString("263.7307.325"))

@@ -14,6 +14,7 @@ import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.model.RdTarget
 import com.intellij.driver.sdk.Editor
 import com.intellij.driver.sdk.VirtualFile
+import com.intellij.driver.sdk.invokeAction
 import com.intellij.driver.sdk.invokeActionByShortcut
 import com.intellij.driver.sdk.getRunContentManager
 import com.intellij.driver.sdk.openEditor
@@ -270,9 +271,7 @@ abstract class IdeaVimRiderTestBase {
    * key by key is slow
    */
   protected fun exCommand(command: String) {
-    driver.withContext(OnDispatcher.EDT) {
-      utility(CopyPasteManagerUtil::class).getInstance().setContents(new(StringSelectionRef::class, command))
-    }
+    setClipboard(command)
     driver.withContext {
       requestFocusFromIde(singleProject())
       ideFrame {
@@ -293,6 +292,23 @@ abstract class IdeaVimRiderTestBase {
   /** Presses the shortcut of the IDE action [actionId] from the active keymap */
   protected fun actionShortcut(actionId: String) {
     withEditor { invokeActionByShortcut(actionId) }
+  }
+
+  protected fun invokeEditorAction(actionId: String) {
+    val component = withEditor { component }
+    driver.invokeAction(actionId, component = component)
+  }
+
+  protected fun setClipboard(text: String) {
+    driver.withContext(OnDispatcher.EDT) {
+      utility(CopyPasteManagerUtil::class).getInstance().setContents(new(StringSelectionRef::class, text))
+    }
+  }
+
+  /** Texts of the IDE clipboard history, the newest first */
+  protected fun clipboardHistory(): List<String?> = driver.withContext(OnDispatcher.EDT) {
+    utility(CopyPasteManagerUtil::class).getInstance().getAllContents()
+      .map { utility(EditorModificationUtilRef::class).getStringContent(it) }
   }
 
   /** Types [keys] into whatever has the focus, e.g. a tool window */
@@ -585,6 +601,15 @@ interface CopyPasteManagerUtil {
 @Remote("com.intellij.openapi.ide.CopyPasteManager")
 interface CopyPasteManagerRef {
   fun setContents(content: StringSelectionRef)
+  fun getAllContents(): Array<TransferableRef>
+}
+
+@Remote("java.awt.datatransfer.Transferable")
+interface TransferableRef
+
+@Remote("com.intellij.openapi.editor.EditorModificationUtil")
+interface EditorModificationUtilRef {
+  fun getStringContent(content: TransferableRef): String?
 }
 
 @Remote("java.awt.datatransfer.StringSelection")
