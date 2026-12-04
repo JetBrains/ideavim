@@ -17,6 +17,7 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.actionSystem.EditorAction
 import com.intellij.openapi.editor.actionSystem.EditorTextInsertHandler
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.util.text.StringUtil
 import org.jetbrains.annotations.ApiStatus
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
@@ -36,13 +37,28 @@ object ClipboardlessPaste {
     return pasteAction?.getHandlerOfType(EditorTextInsertHandler::class.java)
   }
 
-  fun paste(editor: Editor, context: DataContext, content: Transferable, insertHandler: EditorTextInsertHandler) {
+  fun paste(
+    editor: Editor,
+    context: DataContext,
+    text: String,
+    transferableData: List<Any>,
+    insertHandler: EditorTextInsertHandler,
+  ) {
+    val content = buildIjTextTransferable(text, text, transferableData)
+    val transferable = NulPreservingTransferable(StringUtil.convertLineSeparators(text), content)
     CommandProcessor.getInstance().executeCommand(
       editor.project,
-      { insertHandler.execute(editor, context) { content } },
+      { insertHandler.execute(editor, context) { transferable } },
       ActionsBundle.actionText(IdeActions.ACTION_EDITOR_PASTE),
       null,
       editor.document,
     )
+  }
+
+  /** The text as is, while `TextBlockTransferable` replaces NUL characters with spaces outside macOS */
+  private class NulPreservingTransferable(private val text: String, private val delegate: Transferable) :
+    Transferable by delegate {
+    override fun getTransferData(flavor: DataFlavor): Any =
+      if (flavor == DataFlavor.stringFlavor) text else delegate.getTransferData(flavor)
   }
 }

@@ -47,7 +47,6 @@ import com.maddyhome.idea.vim.newapi.IjClipboardSelection
 import com.maddyhome.idea.vim.newapi.IjVimCaret
 import com.maddyhome.idea.vim.newapi.IjVimCopiedText
 import com.maddyhome.idea.vim.newapi.IjVimEditor
-import com.maddyhome.idea.vim.newapi.buildIjTextTransferable
 import com.maddyhome.idea.vim.newapi.ij
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.options.OptionConstants
@@ -222,8 +221,7 @@ internal class PutGroup : VimPutBase() {
       val insertHandler = ClipboardlessPaste.findInsertHandler()
       if (insertHandler != null) {
         val (registerText, transferableData) = copiedText
-        val content = buildIjTextTransferable(registerText, registerText, transferableData)
-        ClipboardlessPaste.paste(editor, context, content, insertHandler)
+        ClipboardlessPaste.paste(editor, context, registerText, transferableData, insertHandler)
         return
       }
     }

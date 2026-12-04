@@ -8,11 +8,8 @@
 
 package com.maddyhome.idea.vim.group.copy
 
-import com.intellij.codeInsight.editorActions.TextBlockTransferable
-import com.intellij.openapi.editor.CaretStateTransferableData
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.editor.RawText
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.openapi.editor.impl.EditorId
@@ -37,10 +34,7 @@ internal class PasteRemoteApiImpl : PasteRemoteApi {
     editor.caretModel.removeSecondaryCarets()
     editor.caretModel.moveToOffset(offset)
     editor.putUserData(EditorEx.LAST_PASTED_REGION, null)
-    // A single range, so the text isn't reshaped to the carets of the editor
-    val caretState = CaretStateTransferableData(intArrayOf(0), intArrayOf(text.length))
-    val content = TextBlockTransferable(text, listOf(caretState), RawText(text))
-    ClipboardlessPaste.paste(editor, EditorUtil.getEditorDataContext(editor), content, insertHandler)
+    ClipboardlessPaste.paste(editor, EditorUtil.getEditorDataContext(editor), text, emptyList(), insertHandler)
 
     val pasted = editor.getUserData(EditorEx.LAST_PASTED_REGION) ?: TextRange(offset, offset + text.length)
     editor.caretModel.moveToOffset(editor.document.caretOffset(caretPlacement, pasted, isInsertMode))
