@@ -136,6 +136,17 @@ class PutViaIdeaTest : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
   @Test
+  fun `test put keeps NUL characters`() {
+    configureByText("${c}foo\u0000bar\nend\n")
+    enterCommand("set clipboard=ideaput")
+
+    typeText("yyjp")
+
+    assertState("foo\u0000bar\nend\n${c}foo\u0000bar\n")
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
   fun `test put pastes the register text when the clipboard holds an image`() {
     ExtensionTestUtil.maskExtensions(
       ExtensionPointName<PasteProvider>("com.intellij.customPasteProvider"),

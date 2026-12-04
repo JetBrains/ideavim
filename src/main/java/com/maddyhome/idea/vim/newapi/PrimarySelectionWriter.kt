@@ -12,6 +12,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.maddyhome.idea.vim.diagnostic.debug
 import com.maddyhome.idea.vim.diagnostic.vimLogger
+import com.maddyhome.idea.vim.group.copy.buildIjTextTransferable
 import java.awt.HeadlessException
 import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
