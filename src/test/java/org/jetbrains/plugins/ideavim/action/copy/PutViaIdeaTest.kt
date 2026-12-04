@@ -21,6 +21,8 @@ import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.testFramework.ExtensionTestUtil
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.ide.RiderProvider
+import com.maddyhome.idea.vim.ide.riderEP
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.state.mode.SelectionType
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
@@ -143,6 +145,33 @@ class PutViaIdeaTest : VimTestCase() {
     typeText("yyjp")
 
     assertState("foo\u0000bar\nend\n${c}foo\u0000bar\n")
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test put in Rider doesn't write the register text to the clipboard`() {
+    pretendToBeRider()
+    configureByText("${c}Lorem ipsum")
+    enterCommand("set clipboard=ideaput")
+    CopyPasteManager.getInstance().setContents(StringSelection("dolor"))
+    typeText("ye")
+    val clipboardWrites = mutableListOf<String?>()
+    CopyPasteManager.getInstance().addContentChangedListener(
+      { _, newContent -> clipboardWrites += newContent?.getTransferData(DataFlavor.stringFlavor) as? String },
+      fixture.testRootDisposable,
+    )
+
+    typeText("p")
+
+    assertState("LLore${c}morem ipsum")
+    assertEquals(emptyList(), clipboardWrites)
+  }
+
+  private fun pretendToBeRider() {
+    val rider = object : RiderProvider {
+      override fun isRider(): Boolean = true
+    }
+    riderEP.point.registerExtension(rider, fixture.testRootDisposable)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
