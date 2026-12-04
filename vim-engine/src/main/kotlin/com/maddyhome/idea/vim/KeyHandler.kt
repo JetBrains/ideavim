@@ -147,6 +147,10 @@ class KeyHandler {
     handleKey(editor, key, KeySource.TYPED, context, keyHandlerState)
   }
 
+  /** Whether [key] typed now would start or continue a mapping, rather than be a command or its argument */
+  fun isPartOfMapping(editor: VimEditor, key: KeyStroke): Boolean =
+    MappingProcessor.isPartOfMapping(key, editor, keyHandlerState)
+
   // Deprecated. Has external usages
   @Deprecated(
     "Use handleKey(editor, key, keySource, context, keyState)",

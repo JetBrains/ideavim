@@ -289,6 +289,8 @@ object VimListenerManager {
 
       com.intellij.ide.IdeEventQueue.getInstance()
         .addDispatcher(ComposedTextDispatcher, VimPlugin.getInstance().onOffDisposable)
+      com.intellij.ide.IdeEventQueue.getInstance()
+        .addDispatcher(NonAsciiKeyWithModifiersDispatcher, VimPlugin.getInstance().onOffDisposable)
 
       // VIM-4205: feed Esc presses to RiderEscAwtKeyTracker. Must be a preprocessor (not a dispatcher)
       // so it fires before Rider's popup manager consumes the event.
