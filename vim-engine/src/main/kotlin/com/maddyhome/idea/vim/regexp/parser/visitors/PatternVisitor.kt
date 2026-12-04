@@ -12,6 +12,7 @@ import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.options.helpers.KeywordOptionHelper
 import com.maddyhome.idea.vim.parser.generated.RegexParser
 import com.maddyhome.idea.vim.parser.generated.RegexParserBaseVisitor
+import com.maddyhome.idea.vim.regexp.VimRegexException
 import com.maddyhome.idea.vim.regexp.engine.nfa.NFA
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.AfterColumnCursorMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.AfterColumnMatcher
@@ -43,13 +44,15 @@ import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfFileMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfLineMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfWordMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.VisualAreaMatcher
+import org.antlr.v4.runtime.tree.ParseTree
 
 /**
  * A tree visitor for converting a parsed Vim pattern into an internal
  * NFA, that is then used to then find matches in an editor.
- * This is a singleton.
  */
-internal object PatternVisitor : RegexParserBaseVisitor<NFA>() {
+internal class PatternVisitor(
+  private val lastSubstituteString: String? = null,
+) : RegexParserBaseVisitor<NFA>() {
 
   /**
    * Tracks the number of capture groups visited
@@ -735,6 +738,13 @@ internal object PatternVisitor : RegexParserBaseVisitor<NFA>() {
     )
   }
 
+  override fun visitLastSubstitute(ctx: RegexParser.LastSubstituteContext): NFA {
+    val substitute = lastSubstituteString
+      ?: throw VimRegexException("E33: No previous substitute regular expression")
+    if (substitute.isEmpty()) return NFA.fromSingleState()
+    return substitute.map { NFA.fromMatcher(CharacterMatcher(it)) }.concatenate()
+  }
+
   private fun cleanLiteralChar(str: String): Char {
     return if (str.length == 2 && str[0] == '\\') {
       hasUpperCase = hasUpperCase || str[1].isUpperCase()
@@ -757,5 +767,11 @@ internal object PatternVisitor : RegexParserBaseVisitor<NFA>() {
       if (index == 0) elem
       else acc?.concatenate(elem) ?: elem
     } ?: NFA.fromSingleState()
+  }
+
+  companion object {
+    fun visit(tree: ParseTree, lastSubstituteString: String? = null): NFA {
+      return PatternVisitor(lastSubstituteString).visit(tree)
+    }
   }
 }

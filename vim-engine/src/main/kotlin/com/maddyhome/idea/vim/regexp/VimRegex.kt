@@ -47,7 +47,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * @see :help /pattern
  *
  */
-class VimRegex(pattern: String) {
+class VimRegex @JvmOverloads constructor(
+  pattern: String,
+  lastSubstituteString: String? = null,
+) {
   /**
    * TODO: in my opinion only the find() and findAll() methods are necessary.
    *
@@ -84,8 +87,9 @@ class VimRegex(pattern: String) {
     when (parseResult) {
       is VimRegexParserResult.Failure -> throw VimRegexException(parseResult.errorCode.toString())
       is VimRegexParserResult.Success -> {
-        nfa = PatternVisitor.visit(parseResult.tree)
-        hasUpperCase = PatternVisitor.hasUpperCase
+        val visitor = PatternVisitor(lastSubstituteString)
+        nfa = visitor.visit(parseResult.tree)
+        hasUpperCase = visitor.hasUpperCase
         nonExactNFA = NFA.fromMatcher(DotMatcher(false)).closure(false).concatenate(nfa)
         caseSensitivitySettings = parseResult.caseSensitivitySettings
       }

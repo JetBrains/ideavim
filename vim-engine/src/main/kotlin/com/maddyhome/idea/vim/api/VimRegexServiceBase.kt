@@ -20,11 +20,11 @@ class VimRegexServiceBase : VimRegexpService {
       return false
     }
     val options = if (ignoreCase) enumSetOf(VimRegexOptions.IGNORE_CASE) else noneOfEnum()
-    return VimRegex(pattern).containsMatchIn(text, options)
+    return VimRegex(pattern, injector.searchGroup.lastSubstituteString).containsMatchIn(text, options)
   }
 
   override fun getAllMatches(text: String, pattern: String): List<Pair<Int, Int>> {
-    val matches = VimRegex(pattern).findAll(text)
+    val matches = VimRegex(pattern, injector.searchGroup.lastSubstituteString).findAll(text)
     return matches.map { it.range.startOffset to it.range.endOffset }
   }
 
@@ -35,7 +35,7 @@ class VimRegexServiceBase : VimRegexpService {
     includeStartPosition: Boolean
   ): Pair<Int, Int>? {
     val options = if (includeStartPosition) enumSetOf(VimRegexOptions.CAN_MATCH_START_LOCATION) else noneOfEnum()
-    return VimRegex(pattern).findNext(text, start, options).let { it as? VimMatchResult.Success }
+    return VimRegex(pattern, injector.searchGroup.lastSubstituteString).findNext(text, start, options).let { it as? VimMatchResult.Success }
       ?.let { match ->
         val range = match.range
         range.startOffset to range.endOffset
@@ -47,7 +47,7 @@ class VimRegexServiceBase : VimRegexpService {
     text: String,
     start: Int,
   ): Pair<Int, Int>? {
-    return VimRegex(pattern).findPrevious(text, start).let { it as? VimMatchResult.Success }
+    return VimRegex(pattern, injector.searchGroup.lastSubstituteString).findPrevious(text, start).let { it as? VimMatchResult.Success }
       ?.let { match ->
         val range = match.range
         range.startOffset to range.endOffset
