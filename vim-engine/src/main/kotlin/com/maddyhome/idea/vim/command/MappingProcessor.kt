@@ -100,6 +100,13 @@ internal object MappingProcessor : KeyConsumer {
     return mappingProcessed
   }
 
+  fun isPartOfMapping(key: KeyStroke, editor: VimEditor, keyState: KeyHandlerState): Boolean {
+    if (!isMappingApplicable(keyState.commandBuilder, key, keyState)) return false
+    val keys = keyState.mappingState.keys.toList() + key
+    val mapping = getMapping(editor, editor.mode.toMappingMode())
+    return mapping[keys] != null || mapping.isPrefix(keys)
+  }
+
   private fun getMapping(
     editor: VimEditor,
     mappingMode: MappingMode,
