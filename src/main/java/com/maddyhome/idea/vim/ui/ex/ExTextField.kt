@@ -210,7 +210,7 @@ class ExTextField internal constructor(private val myParentPanel: ExEntryPanel) 
     saveLastEntry()
   }
 
-  override fun processKeyEvent(e: KeyEvent) {
+  public override fun processKeyEvent(e: KeyEvent) {
     logger.debug { "key=$e" }
 
     // The user has pressed or typed a key. The text field is first notified of a KEY_PRESSED event. If it's a simple
@@ -233,19 +233,17 @@ class ExTextField internal constructor(private val myParentPanel: ExEntryPanel) 
       // the owning editor has to be dropped. Without it, `:d` after a mouse drag would act on the dragged range
       myParentPanel.ijEditor?.let { ModelessSelection.clearIfOwned(it) }
       val keyHandler = KeyHandler.getInstance()
-      // KEY_TYPED carries the modifiers used to produce the character (e.g. Shift for '%' or 'A'), while mappings store
-      // typed characters without modifiers (matching VimTypedActionHandler and OutputPanel).
-      val keyStroke = if (e.id == KeyEvent.KEY_TYPED && e.keyChar != KeyEvent.CHAR_UNDEFINED) {
-        KeyStroke.getKeyStroke(e.keyChar)
-      } else {
-        KeyStroke.getKeyStrokeForEvent(e)
-      }
-      keyHandler.handleUserKey(editor, keyStroke, IjEditorExecutionContext(myParentPanel.context!!))
+      keyHandler.handleUserKey(editor, toMappableKeyStroke(e), IjEditorExecutionContext(myParentPanel.context!!))
       e.consume()
     } else {
       super.processKeyEvent(e)
     }
   }
+
+  private fun toMappableKeyStroke(event: KeyEvent): KeyStroke =
+    if (event.id == KeyEvent.KEY_TYPED) typedCharWithoutModifiers(event) else KeyStroke.getKeyStrokeForEvent(event)
+
+  private fun typedCharWithoutModifiers(event: KeyEvent): KeyStroke = KeyStroke.getKeyStroke(event.keyChar)
 
   private fun isAllowedTypedEvent(event: KeyEvent): Boolean {
     return event.id == KeyEvent.KEY_TYPED && !isKeyCharEnterOrEscape(event.keyChar)
