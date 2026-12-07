@@ -85,9 +85,7 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
     val editor = getEditor(e)
     val keyStroke = getKeyStroke(e)
     if (editor != null && keyStroke != null) {
-      // In the Python console, Enter/Up/Down should drive the console's own actions (execute / history) in every Vim
-      // mode, with the console's native context-aware behaviour.
-      if (handlePythonConsoleKey(editor, keyStroke, e)) {
+      if (handleConsoleKey(editor, keyStroke, e)) {
         injector.listenersNotifier.notifyKeyTyped(editor.vim, keyStroke)
         return
       }
@@ -118,10 +116,12 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
   }
 
   /**
-   * In the Python console, Enter and Up/Down should drive the console's own behaviour in every Vim mode, rather than
-   * being handled as Vim commands. These are implemented by per-console actions (the corresponding global action ids
-   * `Console.History.*` / `Console.Execute` are only [com.intellij.openapi.actionSystem.impl.EmptyAction] keymap stubs):
+   * In the Python console and the Immediate window, Enter and Up/Down should drive the console's own behaviour in every
+   * Vim mode, rather than being handled as Vim commands. These are implemented by per-console actions (the
+   * corresponding global action ids `Console.History.*` / `Console.Execute` are only
+   * [com.intellij.openapi.actionSystem.impl.EmptyAction] keymap stubs):
    *  - Up/Down: history navigation, created by [ConsoleHistoryController] (Up -> `historyNext`, Down -> `historyPrev`).
+   *    The Immediate window has no such controller, see [isImmediateWindowHistoryKey].
    *  - Enter: [com.intellij.execution.console.ConsoleExecuteAction], registered on the console editor component.
    *
    * We invoke the real action instance via [ActionManager.tryToExecute], passing the original key event so the
@@ -132,9 +132,9 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
    *
    * @return true if the console handled the keystroke (and Vim should not process it further).
    */
-  private fun handlePythonConsoleKey(editor: Editor, keyStroke: KeyStroke, e: AnActionEvent): Boolean {
+  private fun handleConsoleKey(editor: Editor, keyStroke: KeyStroke, e: AnActionEvent): Boolean {
     if (keyStroke.modifiers != 0) return false
-    if (!EditorHelper.isPythonConsole(editor)) return false
+    if (!EditorHelper.isPythonConsole(editor) && !EditorHelper.isImmediateWindow(editor)) return false
     val consoleView = LangDataKeys.CONSOLE_VIEW.getData(e.dataContext) as? LanguageConsoleView ?: return false
     val action = when (keyStroke.keyCode) {
       KeyEvent.VK_UP -> ConsoleHistoryController.getController(consoleView)?.historyNext
@@ -211,6 +211,10 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
     // mode, unless the user maps them.
     if (isChatKey(keyStroke, editor) && !hasMapping(listOf(keyStroke), editor)) {
       return ActionEnableStatus.no("Key is owned by the chat", LogLevel.INFO)
+    }
+
+    if (isImmediateWindowHistoryKey(keyStroke, editor) && !hasMapping(listOf(keyStroke), editor)) {
+      return ActionEnableStatus.no("Key navigates the Immediate window history", LogLevel.INFO)
     }
 
     if (HandlerInjector.notebookCommandMode(editor)) {
@@ -308,6 +312,15 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
   private fun isChatKey(keyStroke: KeyStroke, editor: Editor): Boolean =
     ChatInputProvider.forEditor(editor)?.isChatKey(editor, keyStroke) == true
 
+  /**
+   * The Immediate window navigates its history on the release of Up/Down, which never arrives once Vim consumes the
+   * press.
+   */
+  private fun isImmediateWindowHistoryKey(keyStroke: KeyStroke, editor: Editor): Boolean =
+    keyStroke.modifiers == 0
+      && (keyStroke.keyCode == KeyEvent.VK_UP || keyStroke.keyCode == KeyEvent.VK_DOWN)
+      && EditorHelper.isImmediateWindow(editor)
+
   private fun isEnabledForEscape(editor: Editor): Boolean {
     if (editor.isPrimaryEditor()) return true
     // Outside the main editing area, Escape is Vim's only while there is a mode to leave. In Normal mode we hand it
@@ -319,6 +332,7 @@ class VimShortcutKeyAction : AnAction(), DumbAware/*, LightEditCompatible*/ {
     return EditorHelper.isFileEditor(editor)
       || EditorHelper.isPythonConsole(editor)
       || EditorHelper.isRunConsole(editor)
+      || EditorHelper.isImmediateWindow(editor)
       || injector.globalIjOptions().ideavimsupport.contains(IjOptionConstants.ideavimsupport_dialog)
   }
 

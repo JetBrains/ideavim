@@ -56,6 +56,7 @@ object EditorHelper {
   private val COMMIT_MESSAGE_KEY = NamedKey("Vcs.CommitMessage.Panel")
   private val KOTLIN_DECOMPILED_FILE_KEY = NamedKey("IS_KOTLIN_DECOMPILED_FILE")
   private const val AI_ASSISTANT_INPUT_FILE_NAME_PREFIX = "AIAssistantInput-"
+  private const val IMMEDIATE_WINDOW_FILE_NAME = "Immediate Window"
 
   private const val MAX_STICKY_LINES_ADJUSTMENTS = 3
 
@@ -657,6 +658,13 @@ object EditorHelper {
   }
 
   private fun isMarkedAsPythonConsole(file: VirtualFile): Boolean = PYDEV_CONSOLE_KEY.getUserData(file) == true
+
+  /** Rider debugger's Immediate window input. */
+  @JvmStatic
+  fun isImmediateWindow(editor: Editor): Boolean {
+    val file = getVirtualFile(editor) ?: return false
+    return file is LightVirtualFile && file.name == IMMEDIATE_WINDOW_FILE_NAME
+  }
 
   /**
    * Checks if the editor is the prompt input of an AI chat: one described by a [ChatInputProvider] (e.g. AIR), or
