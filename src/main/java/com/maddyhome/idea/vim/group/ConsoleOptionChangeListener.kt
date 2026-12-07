@@ -43,5 +43,6 @@ internal object ConsoleOptionChangeListener : GlobalOptionChangeListener {
     }
   }
 
-  private fun Editor.isConsole() = EditorHelper.isPythonConsole(this) || EditorHelper.isRunConsole(this)
+  private fun Editor.isConsole() =
+    EditorHelper.isPythonConsole(this) || EditorHelper.isRunConsole(this) || EditorHelper.isImmediateWindow(this)
 }

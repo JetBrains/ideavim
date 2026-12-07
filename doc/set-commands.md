@@ -254,7 +254,9 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
                         console of a debugged Spring Boot application. It is
                         focused in Normal mode, so the first <Esc> leaves
                         Insert or Visual mode and the next one defocuses the
-                        tool window.
+                        tool window. Also the Immediate window of the Rider
+                        debugger, where Enter evaluates the expression from
+                        any Vim mode and Up/Down navigate its history.
            main         Tabs in the main editor area that are not backed by
                         a regular file, e.g. editors opened by third-party
                         plugins for in-memory or decrypted content. Not

@@ -90,7 +90,8 @@ private fun Editor.isAllowedFileEditor(): Boolean {
 internal fun Editor.isEnabledConsole(): Boolean {
   val enabledEditors = injector.globalIjOptions().ideaeditor
   return (enabledEditors.contains(IjOptionConstants.ideaeditor_python) && EditorHelper.isPythonConsole(this))
-    || (enabledEditors.contains(IjOptionConstants.ideaeditor_debug) && EditorHelper.isRunConsole(this))
+    || (enabledEditors.contains(IjOptionConstants.ideaeditor_debug)
+      && (EditorHelper.isRunConsole(this) || EditorHelper.isImmediateWindow(this)))
 }
 
 /**
