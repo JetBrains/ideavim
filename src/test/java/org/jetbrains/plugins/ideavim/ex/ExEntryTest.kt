@@ -167,6 +167,19 @@ class ExEntryTest : VimExTestCase() {
   }
 
   @Test
+  fun `test caret is visible and editing works after recalling history right after opening command line`() {
+    typeText(":%s/this\\.(.*)/that.\\1/<CR>")
+    typeText(":<Up>")
+
+    assertExText("%s/this\\.(.*)/that.\\1/$c")
+    assertTrue(exEntryPanel.entry.caret.isVisible)
+
+    typeText("<Left><Left>X")
+    assertExText("%s/this\\.(.*)/that.\\X${c}1/")
+    assertTrue(exEntryPanel.entry.caret.isVisible)
+  }
+
+  @Test
   fun `test saves search history when cancelling command line`() {
     typeText("/something cool<Esc>")
     typeText("<Up>")
