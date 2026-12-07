@@ -301,6 +301,8 @@ interface VimChangeGroup {
   fun runEnterAction(editor: VimEditor, context: ExecutionContext)
   fun runEnterAboveAction(editor: VimEditor, context: ExecutionContext)
 
+  fun reindentLineOpenedAbove(editor: VimEditor, caret: VimCaret)
+
   /**
    * This repeats the previous insert count times
    *

@@ -1734,13 +1734,32 @@ abstract class VimChangeGroupBase : VimChangeGroup {
    */
   private fun reindentChangedLine(editor: VimEditor, caret: VimCaret): Boolean {
     val indent = getLanguageIndent(editor, caret.offset) ?: return false
+    replaceCaretLineWithIndent(editor, caret, indent)
+    return true
+  }
+
+  /**
+   * `O` opens the line by running the new line action at the end of the line above, so the IDE takes the indent from
+   * that line. Without a formatter that is the wrong line, and a blank line has no indent to give even with one.
+   */
+  override fun reindentLineOpenedAbove(editor: VimEditor, caret: VimCaret) {
+    // A repeat has already typed the recorded text into the line, reindenting would replace it
+    if (injector.vimState.isDotRepeatInProgress) return
+    val line = caret.getBufferPosition().line
+    if (!isIndentCopiedFromPreviousLine(editor) && editor.getLineText(line - 1).isNotBlank()) return
+
+    val indent = getLanguageIndent(editor, caret.offset)
+      ?: if (isAutoIndentOn(editor)) editor.getLeadingWhitespace(line + 1) else ""
+    replaceCaretLineWithIndent(editor, caret, indent)
+  }
+
+  private fun replaceCaretLineWithIndent(editor: VimEditor, caret: VimCaret, indent: String) {
     val line = caret.getBufferPosition().line
     val lineStart = editor.getLineStartOffset(line)
     injector.application.runWriteAction {
       (editor as MutableVimEditor).replaceString(lineStart, editor.getLineEndOffset(line), indent)
     }
     caret.moveToOffset(lineStart + indent.length)
-    return true
   }
 
   /**

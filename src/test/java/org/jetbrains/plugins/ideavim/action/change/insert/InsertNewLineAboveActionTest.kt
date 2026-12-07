@@ -69,6 +69,87 @@ class InsertNewLineAboveActionTest : VimTestCase() {
   }
 
   @Test
+  fun `test insert new line above matches indent of current line when previous line is empty`() {
+    val before = """Lorem ipsum dolor sit amet,
+        |    consectetur adipiscing elit
+        |
+        |    ${c}Sed in orci mauris.
+    """.trimMargin()
+    val after = """Lorem ipsum dolor sit amet,
+        |    consectetur adipiscing elit
+        |
+        |    $c
+        |    Sed in orci mauris.
+    """.trimMargin()
+    doTest("O", before, after, Mode.INSERT)
+  }
+
+  @Test
+  fun `test insert new line above matches indent of current line when previous line is less indented`() {
+    val before = """Lorem ipsum dolor sit amet,
+        |    ${c}consectetur adipiscing elit
+    """.trimMargin()
+    val after = """Lorem ipsum dolor sit amet,
+        |    $c
+        |    consectetur adipiscing elit
+    """.trimMargin()
+    doTest("O", before, after, Mode.INSERT)
+  }
+
+  @Test
+  fun `test insert new line above matches indent of current line when previous line is more indented`() {
+    val before = """        Lorem ipsum dolor sit amet,
+        |    ${c}consectetur adipiscing elit
+    """.trimMargin()
+    val after = """        Lorem ipsum dolor sit amet,
+        |    $c
+        |    consectetur adipiscing elit
+    """.trimMargin()
+    doTest("O", before, after, Mode.INSERT)
+  }
+
+  @Test
+  fun `test repeat insert new line above when previous line is empty`() {
+    val before = """Lorem ipsum dolor sit amet,
+        |
+        |    ${c}consectetur adipiscing elit
+        |
+        |    Sed in orci mauris.
+    """.trimMargin()
+    val after = """Lorem ipsum dolor sit amet,
+        |
+        |    z
+        |    consectetur adipiscing elit
+        |
+        |    ${c}z
+        |    Sed in orci mauris.
+    """.trimMargin()
+    doTest(listOf("Oz<Esc>", "3j", "."), before, after)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.OPTION)
+  @Test
+  fun `test insert new line above without autoindent when previous line is empty`() {
+    configureByText(
+      """Lorem ipsum dolor sit amet,
+        |    consectetur adipiscing elit
+        |
+        |    ${c}Sed in orci mauris.
+      """.trimMargin(),
+    )
+    enterCommand("set noautoindent")
+    typeText("O")
+    assertState(
+      """Lorem ipsum dolor sit amet,
+        |    consectetur adipiscing elit
+        |
+        |$c
+        |    Sed in orci mauris.
+      """.trimMargin(),
+    )
+  }
+
+  @Test
   fun `test insert new line above matches indent for first line of plain text`() {
     val before = """    ${c}Lorem ipsum dolor sit amet,
         |    consectetur adipiscing elit

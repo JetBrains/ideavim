@@ -98,6 +98,8 @@ private fun insertNewLineAbove(editor: VimEditor, context: ExecutionContext) {
       if (firstLiners.contains(caret)) {
         val offset = injector.motion.moveCaretToLineEnd(editor, 0, true)
         caret.moveToOffset(offset)
+      } else {
+        injector.changeGroup.reindentLineOpenedAbove(editor, caret)
       }
     }
   } else {

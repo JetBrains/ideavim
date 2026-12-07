@@ -67,6 +67,12 @@ fun VimEditor.getLeadingCharacterOffset(line: Int, col: Int = 0): Int {
   return pos
 }
 
+fun VimEditor.getLeadingWhitespace(line: Int): String {
+  val start = getLineStartOffset(line)
+  val end = getLeadingCharacterOffset(line)
+  return text().subSequence(start, end).toString()
+}
+
 /**
  * Ensures that the supplied column number for the given buffer line is within the range 0 (incl) and the
  * number of columns in the line (excl).

@@ -32,4 +32,23 @@ class InsertNewLineAboveActionJavaTest : VimJavaTestCase() {
     typeText("O")
     assertState(after)
   }
+
+  @TestWithoutNeovim(SkipNeovimReason.PLUGIN)
+  @Test
+  fun `test insert new line above closing brace after empty line takes indent of the code`() {
+    val before = """public class C {
+      |  Integer a;
+      |
+      |${c}}
+    """.trimMargin()
+    val after = """public class C {
+      |  Integer a;
+      |
+      |  $c
+      |}
+    """.trimMargin()
+    configureByJavaText(before)
+    typeText("O")
+    assertState(after)
+  }
 }
