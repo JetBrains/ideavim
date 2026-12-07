@@ -26,6 +26,9 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vcs.ui.CommitMessage
+import com.intellij.testFramework.PlatformTestUtil
 import com.maddyhome.idea.vim.action.VimShortcutKeyAction
 import com.maddyhome.idea.vim.api.injector
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
@@ -104,6 +107,28 @@ class VimShortcutKeyActionTest : VimTestCase() {
       assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), diffEditor))
     } finally {
       ApplicationManager.getApplication().invokeAndWait { editorFactory.releaseEditor(diffEditor) }
+    }
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `Esc leaves Insert mode in the commit message field instead of focusing the editor`() {
+    configureByText("Lorem ipsum")
+    val commitMessage = CommitMessage(fixture.project)
+    lateinit var commitEditor: Editor
+    ApplicationManager.getApplication().invokeAndWait {
+      commitMessage.editorField.addNotify()
+      commitEditor = checkNotNull(commitMessage.editorField.getEditor(true))
+      typeText(commitEditor, injector.parser.parseKeys("i"))
+    }
+    try {
+      assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), commitEditor))
+    } finally {
+      ApplicationManager.getApplication().invokeAndWait {
+        commitMessage.editorField.removeNotify()
+        Disposer.dispose(commitMessage)
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+      }
     }
   }
 
