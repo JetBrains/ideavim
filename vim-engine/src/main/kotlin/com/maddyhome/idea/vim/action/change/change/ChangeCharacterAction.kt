@@ -12,7 +12,7 @@ import com.intellij.vim.annotations.Mode
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
-import com.maddyhome.idea.vim.api.getLeadingCharacterOffset
+import com.maddyhome.idea.vim.api.getLeadingWhitespace
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.lineLength
 import com.maddyhome.idea.vim.command.Argument
@@ -99,10 +99,4 @@ private fun changeCharacter(editor: VimEditor, vimCaret: VimCaret, count: Int, c
   }
   caret.moveToInlayAwareOffset(offset + slen)
   return true
-}
-
-private fun VimEditor.getLeadingWhitespace(line: Int): String {
-  val start: Int = getLineStartOffset(line)
-  val end: Int = getLeadingCharacterOffset(line, 0)
-  return text().subSequence(start, end).toString()
 }
