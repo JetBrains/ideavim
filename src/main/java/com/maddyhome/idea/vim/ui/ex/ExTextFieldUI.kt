@@ -9,6 +9,7 @@
 package com.maddyhome.idea.vim.ui.ex
 
 import javax.swing.plaf.basic.BasicTextFieldUI
+import javax.swing.text.DefaultEditorKit
 import javax.swing.text.JTextComponent
 import javax.swing.text.Position
 import javax.swing.text.View
@@ -39,9 +40,12 @@ internal class ExTextFieldUI(private val editorKit: ExEditorKit) : BasicTextFiel
     // the component's getActions method, we'd have several hardcoded actions that we don't need.
     // To get an empty InputMap and ActionMap, it's easier to just not call the super class and rely on defaults. We
     // still need to set the Keymap, though, to make sure we have the default action handler. (And without setting the
-    // keymap, it doesn't install itself into the InputMap chain).
+    // keymap, it doesn't install itself into the InputMap chain). The only exception is pasteAction in the ActionMap.
     // (The UndoManager unexpectedly adds a couple of custom actions, but there's little we can do about that)
     component.keymap = JTextComponent.getKeymap(JTextComponent.DEFAULT_KEYMAP)
+
+    // The platform enables Paste from History only for components whose ActionMap has pasteAction. No key is bound to it
+    component.actionMap.put(DefaultEditorKit.pasteAction, DefaultEditorKit.PasteAction())
   }
 
   fun setPromptCharacter(promptCharacter: Char) {
