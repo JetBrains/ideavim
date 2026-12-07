@@ -65,7 +65,7 @@ open class IjVimSearchGroup : VimSearchGroupBase(), PersistentStateComponent<Ele
     VimPlugin.getOptionGroup().addGlobalOptionChangeListener(Options.smartcase, updateHighlightsIfVisible)
   }
 
-  private var showSearchHighlight: Boolean = injector.globalOptions().hlsearch
+  override var showSearchHighlight: Boolean = injector.globalOptions().hlsearch
 
   override fun updateSearchHighlights(force: Boolean) {
     updateSearchHighlights(getLastUsedPattern(), lastIgnoreSmartCase, showSearchHighlight, force)

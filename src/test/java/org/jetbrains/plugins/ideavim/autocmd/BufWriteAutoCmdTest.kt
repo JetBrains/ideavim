@@ -132,6 +132,35 @@ class BufWriteAutoCmdTest : VimTestCase() {
     assertExOutput("pre")
   }
 
+  @Test
+  fun `should keep the search pattern and its highlights`() {
+    openFile("hello.txt", "aaa aaa\nbbb bbb\nccc ccc")
+    enterCommand("set hlsearch")
+    enterCommand("autocmd BufWritePre * %s/bbb/xxx/e")
+    enterSearch("aaa")
+
+    typeText("Go<Esc>")
+    enterCommand("w")
+
+    assertSearchHighlights("aaa", "«aaa» «aaa»\nxxx bbb\nccc ccc\n")
+    typeText("n")
+    assertPosition(0, 0)
+  }
+
+  @Test
+  fun `should not show search highlights cleared before the autocmd`() {
+    openFile("hello.txt", "aaa aaa\nbbb bbb\nccc ccc")
+    enterCommand("set hlsearch")
+    enterCommand("autocmd BufWritePre * %s/bbb/xxx/e")
+    enterSearch("aaa")
+    enterCommand("nohlsearch")
+
+    typeText("Go<Esc>")
+    enterCommand("w")
+
+    assertSearchHighlights("aaa", "aaa aaa\nxxx bbb\nccc ccc\n")
+  }
+
   private fun openFile(filename: String, content: String = "initial content"): Editor {
     ApplicationManager.getApplication().invokeAndWait {
       val file = fixture.createFile(filename, content)

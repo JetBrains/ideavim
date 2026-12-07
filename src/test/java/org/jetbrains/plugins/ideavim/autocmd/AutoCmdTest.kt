@@ -346,4 +346,19 @@ class AutoCmdTest : VimTestCase() {
     assertState(Mode.NORMAL())
     assertExOutput("n")
   }
+
+  @Test
+  fun `should keep hlsearch toggled by autocmds`() {
+    configureByText("${c}foo bar foo")
+    enterCommand("set hlsearch")
+    enterSearch("foo")
+    enterCommand("autocmd InsertEnter * set nohlsearch")
+    enterCommand("autocmd InsertLeave * set hlsearch")
+
+    typeText("i")
+    assertSearchHighlights("foo", "foo bar foo")
+
+    typeText("<Esc>")
+    assertSearchHighlights("foo", "«foo» bar «foo»")
+  }
 }

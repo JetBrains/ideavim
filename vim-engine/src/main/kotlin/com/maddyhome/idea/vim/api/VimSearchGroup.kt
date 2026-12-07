@@ -235,4 +235,6 @@ interface VimSearchGroup {
   fun isSomeTextHighlighted(): Boolean
 
   fun getCurrentIncsearchResultRange(editor: VimEditor): TextRange?
+
+  fun withSavedSearchState(action: () -> Unit)
 }

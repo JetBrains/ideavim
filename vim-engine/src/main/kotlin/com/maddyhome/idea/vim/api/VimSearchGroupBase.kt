@@ -151,6 +151,8 @@ abstract class VimSearchGroupBase : VimSearchGroup {
    */
   protected abstract fun setShouldShowSearchHighlights()
 
+  protected abstract var showSearchHighlight: Boolean
+
   abstract override fun clearSearchHighlight()
 
   /**
@@ -1597,6 +1599,57 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     lastPatternTrailing = patternOffset
     lastDirection = direction
   }
+
+  override fun withSavedSearchState(action: () -> Unit) {
+    val saved = currentSearchState()
+    try {
+      action()
+    } finally {
+      val current = currentSearchState()
+      val target = saved.keepingHlsearchChangeOf(current)
+      if (current != target) {
+        restoreSearchState(target)
+      }
+    }
+  }
+
+  private fun SearchState.keepingHlsearchChangeOf(current: SearchState) =
+    if (hlsearch == current.hlsearch) this
+    else copy(hlsearch = current.hlsearch, showSearchHighlight = current.showSearchHighlight)
+
+  private fun currentSearchState() = SearchState(
+    lastSearchPattern,
+    lastSubstitutePattern,
+    lastPatternType,
+    lastPatternTrailing,
+    lastDirection,
+    lastIgnoreSmartCase,
+    showSearchHighlight,
+    injector.globalOptions().hlsearch,
+  )
+
+  private fun restoreSearchState(saved: SearchState) {
+    lastSearchPattern = saved.searchPattern
+    lastSubstitutePattern = saved.substitutePattern
+    lastPatternType = saved.patternType
+    lastPatternTrailing = saved.patternTrailing
+    lastDirection = saved.direction
+    lastIgnoreSmartCase = saved.ignoreSmartCase
+    showSearchHighlight = saved.showSearchHighlight
+    getLastUsedPattern()?.let { injector.registerGroup.storeTextSpecial(RegisterConstants.LAST_SEARCH_REGISTER, it) }
+    updateSearchHighlights(true)
+  }
+
+  private data class SearchState(
+    val searchPattern: String?,
+    val substitutePattern: String?,
+    val patternType: PatternType?,
+    val patternTrailing: String?,
+    val direction: Direction,
+    val ignoreSmartCase: Boolean,
+    val showSearchHighlight: Boolean,
+    val hlsearch: Boolean,
+  )
 
   /**
    * Resets the last state, purely for tests
