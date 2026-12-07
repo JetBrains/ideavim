@@ -292,17 +292,24 @@ class ExEntryTest : VimExTestCase() {
   @TestFor(issues = ["VIM-4116"])
   @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
   @Test
-  fun `test VIM-4116 cmap with shifted uppercase letter and S-notation`() {
+  fun `test VIM-4116 cnoremap with shifted uppercase letter`() {
     enterCommand("cnoremap A B")
-    enterCommand("cnoremap <S-x> y")
-
     typeText(":")
+
     dispatchTypedKey('A', InputEvent.SHIFT_DOWN_MASK)
-    assertExText("B")
-    deactivateExEntry()
 
+    assertExText("B")
+  }
+
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 cnoremap with S-notation`() {
+    enterCommand("cnoremap <S-x> y")
     typeText(":")
+
     dispatchTypedKey('X', InputEvent.SHIFT_DOWN_MASK)
+
     assertExText("y")
   }
 
@@ -358,55 +365,51 @@ class ExEntryTest : VimExTestCase() {
   @TestFor(issues = ["VIM-4116"])
   @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
   @Test
-  fun `test VIM-4116 pressed Enter and Escape preserve modifiers`() {
+  fun `test VIM-4116 pressed Shift-Enter keeps its modifier`() {
     enterCommand("cnoremap <S-CR> shifted")
     typeText(":")
 
-    dispatchPressedKey(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK, '\n')
+    dispatchPressedKey(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK)
+
     assertExIsActive()
     assertExText("shifted")
+  }
 
-    dispatchPressedKey(KeyEvent.VK_ESCAPE, 0, '\u001B')
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 pressed Escape cancels command line`() {
+    typeText(":")
+
+    dispatchPressedKey(KeyEvent.VK_ESCAPE)
+
     assertExIsDeactivated()
+  }
 
-    assertFalse(options().incsearch)
+  @TestFor(issues = ["VIM-4116"])
+  @TestWithoutNeovim(SkipNeovimReason.IDEAVIM_API_USED, "Dispatches Swing KeyEvents directly to ExTextField")
+  @Test
+  fun `test VIM-4116 pressed Enter executes command`() {
     typeText(":set incsearch")
-    dispatchPressedKey(KeyEvent.VK_ENTER, 0, '\n')
-    assertTrue(options().incsearch)
+
+    dispatchPressedKey(KeyEvent.VK_ENTER)
+
     assertExIsDeactivated()
+    assertTrue(options().incsearch)
   }
 
   private fun dispatchTypedKey(ch: Char, modifiers: Int = 0) {
-    processExKeyEvent(
-      KeyEvent(
-        exEntryPanel.entry,
-        KeyEvent.KEY_TYPED,
-        System.currentTimeMillis(),
-        modifiers,
-        KeyEvent.VK_UNDEFINED,
-        ch,
-      ),
-    )
+    dispatchKeyEvent(KeyEvent.KEY_TYPED, KeyEvent.VK_UNDEFINED, ch, modifiers)
   }
 
-  private fun dispatchPressedKey(keyCode: Int, modifiers: Int = 0, keyChar: Char = KeyEvent.CHAR_UNDEFINED) {
-    processExKeyEvent(
-      KeyEvent(
-        exEntryPanel.entry,
-        KeyEvent.KEY_PRESSED,
-        System.currentTimeMillis(),
-        modifiers,
-        keyCode,
-        keyChar,
-      ),
-    )
+  private fun dispatchPressedKey(keyCode: Int, modifiers: Int = 0) {
+    dispatchKeyEvent(KeyEvent.KEY_PRESSED, keyCode, keyCode.toChar(), modifiers)
   }
 
-  private fun processExKeyEvent(event: KeyEvent) {
+  private fun dispatchKeyEvent(id: Int, keyCode: Int, keyChar: Char, modifiers: Int) {
+    val entry = exEntryPanel.entry
     ApplicationManager.getApplication().invokeAndWait {
-      val method = exEntryPanel.entry.javaClass.getDeclaredMethod("processKeyEvent", KeyEvent::class.java)
-      method.isAccessible = true
-      method.invoke(exEntryPanel.entry, event)
+      entry.processKeyEvent(KeyEvent(entry, id, System.currentTimeMillis(), modifiers, keyCode, keyChar))
     }
   }
 }
