@@ -27,9 +27,19 @@ internal class Float2NrFunctionHandler : UnaryFunctionHandler<VimInt>() {
   ): VimInt {
     val argument = arguments[0]
     return when (argument) {
-      is VimFloat -> VimInt(argument.value.toInt())
+      is VimFloat -> VimInt(float2nr(argument.value))
       is VimInt -> VimInt(argument.value)
       else -> throw exExceptionMessage("E808")
     }
+  }
+
+  /**
+   * Vim truncates out of range values to `0x7fffffff` or `-0x7fffffff` (note: not `-0x80000000`), while NaN results
+   * in `-0x80000000`. Kotlin's [Double.toInt] would return [Int.MIN_VALUE] for large negative values and 0 for NaN.
+   */
+  private fun float2nr(value: Double): Int = when {
+    value.isNaN() -> Int.MIN_VALUE
+    value <= -Int.MAX_VALUE.toDouble() -> -Int.MAX_VALUE
+    else -> value.toInt()
   }
 }
