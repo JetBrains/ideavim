@@ -488,19 +488,9 @@ class VimRegexTest {
     }
 
     @Test
-    fun `test tilde with empty last substitute string matches empty string`() {
-      val editor = mockEditorFromText("abc")
-      val match = VimRegex("~", lastSubstituteString = "").findNext(editor, 0, enumSetOf(VimRegexOptions.CAN_MATCH_START_LOCATION))
-      when (match) {
-        is VimMatchResult.Success -> assertEquals(0, match.range.startOffset)
-        is VimMatchResult.Failure -> fail("Expected zero-width match for empty last substitute string.")
-      }
-
-      val quantified = VimRegex("~*", lastSubstituteString = "").findNext(editor, 0, enumSetOf(VimRegexOptions.CAN_MATCH_START_LOCATION))
-      when (quantified) {
-        is VimMatchResult.Success -> assertEquals(0, quantified.range.startOffset)
-        is VimMatchResult.Failure -> fail("Expected zero-width match for quantified empty last substitute string.")
-      }
+    fun `test tilde with empty last substitute string throws VimRegexException E33`() {
+      val ex = assertThrows<VimRegexException> { VimRegex("~", lastSubstituteString = "") }
+      assertEquals("E33: No previous substitute regular expression", ex.message)
     }
 
     @Test

@@ -47,7 +47,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * @see :help /pattern
  *
  */
-class VimRegex @JvmOverloads constructor(
+class VimRegex(
   pattern: String,
   lastSubstituteString: String? = null,
 ) {

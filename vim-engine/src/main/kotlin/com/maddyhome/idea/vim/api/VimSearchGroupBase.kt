@@ -653,7 +653,6 @@ abstract class VimSearchGroupBase : VimSearchGroup {
     // Parse Ex command and arguments to extract the pattern, substitute string, and line range
     val substituteCommandParse = parseSubstituteCommand(editor, range, excmd, exarg, preview) ?: return false
     val pattern = substituteCommandParse.pattern
-    val substituteString = substituteCommandParse.substituteString
     val line1 = substituteCommandParse.range.startLine
     val line2 = substituteCommandParse.range.endLine
 
@@ -668,11 +667,14 @@ abstract class VimSearchGroupBase : VimSearchGroup {
       return false
     }
 
-    val hasExpression = substituteString.length >= 2 && substituteString[0] == '\\' && substituteString[1] == '='
+    val rawSubstituteString = substituteCommandParse.substituteString
+    val hasExpression = rawSubstituteString.startsWith("\\=")
 
     val oldLastSubstituteString: String = lastSubstituteString ?: ""
-    if (!preview && substituteString != "~") {
-      lastSubstituteString = substituteString
+    val substituteString =
+      if (hasExpression) rawSubstituteString else expandTilde(rawSubstituteString, oldLastSubstituteString)
+    if (!preview && !hasExpression) {
+      lastSubstituteString = substituteString.ifEmpty { null }
     }
 
     if (!preview) {
@@ -743,6 +745,24 @@ abstract class VimSearchGroupBase : VimSearchGroup {
 
     // TODO: Support reporting number of changes (:help 'report')
     return true
+  }
+
+  private fun expandTilde(substituteString: String, lastSubstituteString: String): String {
+    val result = StringBuilder()
+    var index = 0
+    while (index < substituteString.length) {
+      val char = substituteString[index]
+      when {
+        char == '~' -> result.append(lastSubstituteString)
+        char == '\\' && index + 1 < substituteString.length -> {
+          result.append(char).append(substituteString[index + 1])
+          index++
+        }
+        else -> result.append(char)
+      }
+      index++
+    }
+    return result.toString()
   }
 
   /**
