@@ -25,6 +25,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
+import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.ui.CommitMessage
@@ -159,6 +160,24 @@ class VimShortcutKeyActionTest : VimTestCase() {
     typeText("i")
     assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0)))
     assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)))
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `Enter is left to the IDE in a one-line editor that is not a file, like the data grid filter`() {
+    configureByText("Lorem ipsum")
+    val document = EditorFactory.getInstance().createDocument("age > 28")
+    val editorFactory = EditorFactory.getInstance()
+    lateinit var filterEditor: Editor
+    ApplicationManager.getApplication().invokeAndWait {
+      filterEditor = editorFactory.createEditor(document, fixture.project, EditorKind.UNTYPED)
+      (filterEditor as EditorEx).isOneLineMode = true
+    }
+    try {
+      assertFalse(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), filterEditor))
+    } finally {
+      ApplicationManager.getApplication().invokeAndWait { editorFactory.releaseEditor(filterEditor) }
+    }
   }
 
   @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
