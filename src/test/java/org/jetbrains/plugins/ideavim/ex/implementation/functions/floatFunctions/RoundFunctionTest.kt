@@ -35,6 +35,19 @@ class RoundFunctionTest : VimTestCase() {
     assertCommandOutput("echo round(-4.5)", "-5.0")
   }
 
+  // Regression test: the previous implementation used floor(x + 0.5), and 0.49999999999999994 + 0.5 rounds up to 1.0
+  // in floating point arithmetic, giving 1.0 instead of 0.0
+  @Test
+  fun `test round with largest double below one half`() {
+    assertCommandOutput("echo round(0.49999999999999994) round(-0.49999999999999994)", "0.0 -0.0")
+  }
+
+  // Regression test: odd integers above 2^52 are exactly representable, but x + 0.5 is not and rounds up to x + 1
+  @Test
+  fun `test round with large odd integer value`() {
+    assertCommandOutput("echo round(4503599627370497.0) == 4503599627370497.0", "1")
+  }
+
   @Test
   fun `test round with string causes errors`() {
     enterCommand("echo round('1.0')")
