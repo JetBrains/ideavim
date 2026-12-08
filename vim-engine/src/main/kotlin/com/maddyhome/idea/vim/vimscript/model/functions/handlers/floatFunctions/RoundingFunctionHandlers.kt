@@ -9,8 +9,10 @@
 package com.maddyhome.idea.vim.vimscript.model.functions.handlers.floatFunctions
 
 import com.intellij.vim.annotations.VimscriptFunction
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.sign
 import kotlin.math.truncate
 
 @VimscriptFunction("ceil")
@@ -25,11 +27,12 @@ internal class FloorFunctionHandler : UnaryFloatFunctionHandlerBase() {
 
 @VimscriptFunction("round")
 internal class RoundFunctionHandler : UnaryFloatFunctionHandlerBase() {
-  // kotlin.math.round does bankers' rounding
-  override fun invoke(argument: Double) = if (argument >= 0) {
-    floor(argument + 0.5)
-  } else {
-    -floor(-argument + 0.5)
+  // Vim uses C's round(), which rounds halfway cases away from zero. kotlin.math.round does bankers' rounding.
+  // Note that floor(x + 0.5) is not a correct implementation: the addition itself can round up, e.g. for
+  // 0.49999999999999994 or for odd integers above 2^52. Comparing the (exact) fractional part avoids this.
+  override fun invoke(argument: Double): Double {
+    val truncated = truncate(argument)
+    return if (abs(argument - truncated) >= 0.5) truncated + sign(argument) else truncated
   }
 }
 
