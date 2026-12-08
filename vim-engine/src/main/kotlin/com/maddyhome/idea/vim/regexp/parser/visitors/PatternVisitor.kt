@@ -44,7 +44,6 @@ import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfFileMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfLineMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.StartOfWordMatcher
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.VisualAreaMatcher
-import org.antlr.v4.runtime.tree.ParseTree
 
 /**
  * A tree visitor for converting a parsed Vim pattern into an internal
@@ -739,10 +738,10 @@ internal class PatternVisitor(
   }
 
   override fun visitLastSubstitute(ctx: RegexParser.LastSubstituteContext): NFA {
-    val substitute = lastSubstituteString
-      ?: throw VimRegexException("E33: No previous substitute regular expression")
-    if (substitute.isEmpty()) return NFA.fromSingleState()
-    return substitute.map { NFA.fromMatcher(CharacterMatcher(it)) }.concatenate()
+    if (lastSubstituteString.isNullOrEmpty()) {
+      throw VimRegexException("E33: No previous substitute regular expression")
+    }
+    return lastSubstituteString.map { NFA.fromMatcher(CharacterMatcher(it)) }.concatenate()
   }
 
   private fun cleanLiteralChar(str: String): Char {
@@ -767,11 +766,5 @@ internal class PatternVisitor(
       if (index == 0) elem
       else acc?.concatenate(elem) ?: elem
     } ?: NFA.fromSingleState()
-  }
-
-  companion object {
-    fun visit(tree: ParseTree, lastSubstituteString: String? = null): NFA {
-      return PatternVisitor(lastSubstituteString).visit(tree)
-    }
   }
 }

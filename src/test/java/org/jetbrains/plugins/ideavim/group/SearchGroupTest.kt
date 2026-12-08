@@ -1057,14 +1057,40 @@ class SearchGroupTest : VimTestCase() {
 
   @TestFor(issues = ["VIM-4005"])
   @Test
-  fun `test search tilde after empty substitute string`() {
+  fun `test search tilde after empty substitute string reports no previous substitute`() {
     configureByText("${c}foo bar")
     enterCommand("s/foo//")
     typeText("0")
 
     enterSearch("~")
+    assertPluginError(true)
+    assertPluginErrorMessage("E33: No previous substitute regular expression")
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde matches substitute string with tilde expanded`() {
+    configureByText("${c}a x yxz y~z")
+    enterCommand("s/a/x/")
+    enterCommand("s/x/y~z/")
+    typeText("0")
+
+    enterSearch("~")
     assertPluginError(false)
-    assertOffset(1)
+    assertOffset(6)
+  }
+
+  @TestFor(issues = ["VIM-4005"])
+  @Test
+  fun `test search tilde ignores expression substitute string`() {
+    configureByText("${c}foo bar baz")
+    enterCommand("s/foo/bar/")
+    enterCommand("s/baz/\\=1+1/")
+    typeText("0")
+
+    enterSearch("~")
+    assertPluginError(false)
+    assertOffset(4)
   }
 
   @TestFor(issues = ["VIM-4005"])

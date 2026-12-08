@@ -1996,7 +1996,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     startLine: Int,
     pattern: String,
   ): List<String> {
-    val regex = VimRegex(pattern)
+    val regex = VimRegex(pattern, injector.searchGroup.lastSubstituteString)
     return lines.mapIndexed { i: Int, line: String ->
       val result = regex.findInLine(editor, startLine + i, 0)
       when (result) {
@@ -2012,7 +2012,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     startLine: Int,
     pattern: String,
   ): List<String> {
-    val regex = VimRegex(pattern)
+    val regex = VimRegex(pattern, injector.searchGroup.lastSubstituteString)
     return lines.mapIndexed { i: Int, line: String ->
       val result = regex.findInLine(editor, startLine + i, 0)
       when (result) {
