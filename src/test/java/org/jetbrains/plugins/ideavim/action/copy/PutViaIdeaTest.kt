@@ -138,6 +138,22 @@ class PutViaIdeaTest : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
   @Test
+  fun `test pasting from the plus register keeps the clipboard content`() {
+    configureByText("${c}Lorem ipsum")
+    enterCommand("set clipboard=ideaput")
+    CopyPasteManager.getInstance().setContents(StringSelection("dolor"))
+
+    typeText("\"+p")
+    assertState("Ldolo${c}rorem ipsum")
+    assertEquals("dolor", CopyPasteManager.getInstance().contents?.getTransferData(DataFlavor.stringFlavor))
+
+    typeText("A <C-R>+")
+    assertState("Ldolororem ipsum dolor${c}")
+    assertEquals("dolor", CopyPasteManager.getInstance().contents?.getTransferData(DataFlavor.stringFlavor))
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
   fun `test put keeps NUL characters`() {
     configureByText("${c}foo\u0000bar\nend\n")
     enterCommand("set clipboard=ideaput")
