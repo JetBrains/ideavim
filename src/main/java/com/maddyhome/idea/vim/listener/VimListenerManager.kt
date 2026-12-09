@@ -37,7 +37,6 @@ import com.intellij.openapi.editor.event.SelectionEvent
 import com.intellij.openapi.editor.event.SelectionListener
 import com.intellij.openapi.editor.event.VisibleAreaEvent
 import com.intellij.openapi.editor.event.VisibleAreaListener
-import com.intellij.openapi.editor.ex.DocumentEx
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.ex.FocusChangeListener
 import com.intellij.openapi.editor.ex.FoldingListener
@@ -59,6 +58,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.removeUserData
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
@@ -787,53 +787,40 @@ object VimListenerManager {
     override fun selectionChanged(selectionEvent: SelectionEvent) {
       VimVisualTimer.drop()
       val editor = selectionEvent.editor
-      val document = editor.document
-      val ijVimEditor = IjVimEditor(editor)
 
       logger.trace { "Selection changed" }
       logger.trace { ExceptionUtil.currentStackTrace() }
 
-      //region Unselected last character protection
-      // There is currently a bug in IJ for IdeaVim where on selecting from EOL
-      // and dragging left or vertically upwards, the last character prior to EOL
-      // remains unselected. It's not clear why this happens, but this code fixes it.
-      val caret = editor.caretModel.currentCaret
-      val caretOffset = ApplicationManager.getApplication().runReadAction<Int> { caret.offset }
-      val lineStart = ijVimEditor.getLineStartForOffset(caretOffset)
-      val lineEnd = ijVimEditor.getLineEndForOffset(caretOffset)
-      val startOffset = selectionEvent.newRange.startOffset
-      val endOffset = selectionEvent.newRange.endOffset
-      val dragStartedPastLineEnd = ComponentMouseListener.cutOffEnd
-
       // TODO: It is very confusing that this logic is split between EditorSelectionHandler and EditorMouseHandler
-      if (MouseEventsDataHolder.dragEventCount < MouseEventsDataHolder.allowedSkippedDragEvents
-        && lineStart != lineEnd && startOffset == caretOffset
-      ) {
-        if (lineEnd == endOffset - 1) {
-          // When starting on an empty line and dragging vertically upwards onto
-          // another line, the selection should include the entirety of the empty line
-          caret.setSelection(
-            ijVimEditor.coerceOffset(endOffset + 1),
-            ijVimEditor.coerceOffset(startOffset),
-          )
-        } else if (dragStartedPastLineEnd && lineEnd == startOffset + 1 && startOffset == endOffset) {
-          // When dragging left from EOL on a non-empty line, the selection
-          // should include the last character on the line
-          caret.setSelection(
-            ijVimEditor.coerceOffset(lineEnd),
-            ijVimEditor.coerceOffset(lineEnd - 1),
-          )
-        }
+      if (MouseEventsDataHolder.dragEventCount < MouseEventsDataHolder.allowedSkippedDragEvents) {
+        includeCharacterAtDragStart(editor, selectionEvent.newRange)
       }
-      //endregion
 
       if (SelectionVimListenerSuppressor.isNotLocked && !MouseEventsDataHolder.mouseDragging) {
         logger.debug("Adjust non vim selection change")
         IdeaSelectionControl.controlNonVimSelectionChange(editor)
       }
+    }
 
-      if (document is DocumentEx && document.isInEventsHandling) {
-        return
+    /**
+     * The platform anchors a drag selection between characters, so a drag that starts past the end of a line, or at
+     * the start of the next one, leaves out the character the drag started on. Moves the anchor to take it in.
+     */
+    private fun includeCharacterAtDragStart(editor: Editor, selection: TextRange) {
+      val vimEditor = IjVimEditor(editor)
+      val caret = editor.caretModel.currentCaret
+      val caretOffset = ApplicationManager.getApplication().runReadAction<Int> { caret.offset }
+      val lineStart = vimEditor.getLineStartForOffset(caretOffset)
+      val lineEnd = vimEditor.getLineEndForOffset(caretOffset)
+      if (lineStart == lineEnd || selection.startOffset != caretOffset) return
+
+      val draggedUpFromStartOfNextLine = selection.endOffset == lineEnd + 1
+      val draggedLeftFromPastLineEnd =
+        ComponentMouseListener.cutOffEnd && selection.isEmpty && caretOffset == lineEnd - 1
+
+      when {
+        draggedUpFromStartOfNextLine -> caret.setSelection(vimEditor.coerceOffset(selection.endOffset + 1), caretOffset)
+        draggedLeftFromPastLineEnd -> caret.setSelection(lineEnd, caretOffset)
       }
     }
   }
