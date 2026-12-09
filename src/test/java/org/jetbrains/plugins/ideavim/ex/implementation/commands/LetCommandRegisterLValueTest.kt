@@ -125,4 +125,27 @@ class LetCommandRegisterLValueTest : VimTestCase("\n") {
     enterCommand("let @a.=1.23")
     assertCommandOutput("echo string(@a)", "'hello1.23'")
   }
+
+  @Test
+  fun `test macro from register with special keys`() {
+    configureByText("${c}abc")
+    enterCommand("let @a = \"\\<Right>x\"")
+    typeText("@a")
+    assertState("a${c}c")
+  }
+
+  @Test
+  fun `test register keeps special keys`() {
+    enterCommand("let @a = \"a\\<CR>\\<Left>\\<BS>\"")
+    assertCommandOutput("echo @a == \"a\\<CR>\\<Left>\\<BS>\"", "1")
+  }
+
+  @Test
+  fun `test macro from register copied from another register with special keys`() {
+    configureByText("${c}abc")
+    enterCommand("let @a = \"\\<Right>x\"")
+    enterCommand("let @b = @a")
+    typeText("@b")
+    assertState("a${c}c")
+  }
 }

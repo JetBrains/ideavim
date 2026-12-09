@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import java.awt.event.InputEvent.CTRL_DOWN_MASK
 import javax.swing.KeyStroke.getKeyStroke
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class DoubleQuotedStringTest : VimTestCase() {
 
@@ -139,6 +140,20 @@ class DoubleQuotedStringTest : VimTestCase() {
     assertEquals(13.toChar().toString(), injector.parser.parseVimScriptString("\\<Enter>"))
     assertEquals(13.toChar().toString(), injector.parser.parseVimScriptString("\\<Return>"))
     assertEquals("a" + 13.toChar() + "b", injector.parser.parseVimScriptString("a\\<CR>b"))
+  }
+
+  @Test
+  fun `test special keys without a character are kept as keys`() {
+    for (key in listOf("<BS>", "<Del>", "<Insert>", "<Left>", "<Home>", "<PageDown>", "<F1>", "<S-F1>", "<S-Tab>",
+      "<C-Left>", "<C-Space>", "<M-x>", "<k0>", "<Plug>")) {
+      val string = injector.parser.parseVimScriptString("a\\$key")
+      assertEquals(injector.parser.parseKeys("a$key"), injector.parser.stringToKeys(string), key)
+    }
+  }
+
+  @Test
+  fun `test BS and C-H are different keys`() {
+    assertNotEquals(injector.parser.parseVimScriptString("\\<BS>"), injector.parser.parseVimScriptString("\\<C-H>"))
   }
 
   @VimBehaviorDiffers(

@@ -26,7 +26,7 @@ data class RegisterExpression(val char: Char) : LValueExpression() {
     // workaround until we support v:null
     val register = injector.registerGroup.getRegister(editor, context, char)
     if (register != null) {
-      return VimString(injector.parser.toPrintableString(register.keys))
+      return VimString(register.text)
     }
     return VimString.EMPTY
   }
