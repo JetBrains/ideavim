@@ -62,4 +62,11 @@ class ExecuteCommandTest : VimTestCase() {
     assertExOutput("1")
     assertState("${c}orem ipsum")
   }
+
+  @Test
+  fun `test execute normal with special keys`() {
+    configureByText("${c}a(b)c")
+    typeText(commandToKeys("execute \"normal \\<Right>x\\<End>\\<BS>\""))
+    assertState("ab${c})c")
+  }
 }

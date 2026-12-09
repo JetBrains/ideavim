@@ -809,6 +809,49 @@ class MapCommandTest : VimTestCase() {
     assertState("zzz\n")
   }
 
+  // VIM-2817
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "Bad replace of term codes")
+  @Test
+  fun testMapLeaderToEnter() {
+    configureByText("\n")
+    enterCommand("let mapleader = \"\\<CR>\"")
+    enterCommand("nmap <Leader>z izzz<Esc>")
+    typeText("<CR>z")
+    assertState("zzz\n")
+  }
+
+  // VIM-2817
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "Bad replace of term codes")
+  @Test
+  fun testMapLeaderToBackspace() {
+    configureByText("\n")
+    enterCommand("let mapleader = \"\\<BS>\"")
+    enterCommand("nmap <Leader>z izzz<Esc>")
+    typeText("<BS>z")
+    assertState("zzz\n")
+  }
+
+  // VIM-2817
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "Bad replace of term codes")
+  @Test
+  fun testMapLeaderToCtrlH() {
+    configureByText("\n")
+    enterCommand("let mapleader = \"\\<C-H>\"")
+    enterCommand("nmap <Leader>z izzz<Esc>")
+    typeText("<C-H>z")
+    assertState("zzz\n")
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "Bad replace of term codes")
+  @Test
+  fun testMapLeaderToSingleQuotedSpecialKey() {
+    configureByText("\n")
+    enterCommand("let mapleader = '\\<C-SPACE>'")
+    enterCommand("nmap <Leader>z izzz<Esc>")
+    typeText("<C-SPACE>z")
+    assertState("zzz\n")
+  }
+
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "bad replace term codes")
   @Test
   fun testAmbiguousMapping() {
