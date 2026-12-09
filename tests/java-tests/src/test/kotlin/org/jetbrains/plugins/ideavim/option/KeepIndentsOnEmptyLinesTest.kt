@@ -18,9 +18,8 @@ import org.junit.jupiter.api.Test
 /**
  * Tests for "Keep indents on empty lines" in Settings | Editor | Code Style.
  *
- * IdeaVim only deletes an untouched indent for `cc` and `S`; `o`, `O` and Enter keep theirs whatever the setting says
- * (see [AutoIndentOptionJavaTest]). This setting is therefore what decides the `cc` and `S` case: with it on, the
- * emptied line keeps its indent instead of being left completely empty as Vim leaves it. It is off by default.
+ * With it on, a line opened by `o`, `O` or Enter, or emptied by `cc` or `S`, keeps its indent when Insert mode is left
+ * without typing anything, instead of being left completely empty. It is off by default.
  */
 @TestWithoutNeovim(
   reason = SkipNeovimReason.IDEAVIM_WORKS_INTENTIONALLY_DIFFERENT,
@@ -61,6 +60,15 @@ class KeepIndentsOnEmptyLinesTest : VimJavaTestCase() {
     "class Main {", "    void f() {", line, "    }", "}",
   ).joinToString("\n")
 
+  private fun codeWithOpenedLine(line: String) = listOf(
+    "class Main {", "    void f() {", "        int x = 1;", line, "    }", "}",
+  ).joinToString("\n")
+
+  private fun assertOpenedLineKeptItsIndent() {
+    assertState(codeWithOpenedLine(indent))
+    assertPosition(3, indent.length - 1)
+  }
+
   private fun assertEmptiedLineKeptItsIndent() {
     assertState(codeWithEmptiedLine(indent))
     assertPosition(2, indent.length - 1)
@@ -78,6 +86,20 @@ class KeepIndentsOnEmptyLinesTest : VimJavaTestCase() {
     configureIndentedStatement()
     typeWithKeepIndentsOnEmptyLines(true, "S<Esc>")
     assertEmptiedLineKeptItsIndent()
+  }
+
+  @Test
+  fun `test o and immediate escape keeps the indent when the IDE is asked to`() {
+    configureIndentedStatement()
+    typeWithKeepIndentsOnEmptyLines(true, "o<Esc>")
+    assertOpenedLineKeptItsIndent()
+  }
+
+  @Test
+  fun `test o and immediate escape leaves an empty line when the setting is off`() {
+    configureIndentedStatement()
+    typeWithKeepIndentsOnEmptyLines(false, "o<Esc>")
+    assertState(codeWithOpenedLine(c))
   }
 
   @Test

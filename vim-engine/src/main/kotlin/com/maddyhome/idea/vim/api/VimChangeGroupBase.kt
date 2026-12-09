@@ -100,17 +100,16 @@ abstract class VimChangeGroupBase : VimChangeGroup {
   protected var processingEscape = false
 
   /**
-   * Vim's `did_ai`: the indent on the caret's line was inserted automatically and nothing has been typed since, so it
-   * is removed again when Insert mode is left. Only valid for the current insert session.
+   * Vim's `did_ai`: where the carets stood right after an indent was inserted automatically, with nothing typed since.
+   * The indent is removed again when Insert mode is left. Only valid for the current insert session.
    *
-   * Vim sets this for every automatically inserted indent. IdeaVim sets it for `cc` and `S` only, so that `o`, `O` and
-   * Enter keep the indent of the line they have opened - see [onNewLineIndentInserted]
+   * The position is remembered rather than read from the caret at the end, because the caret may have been moved to
+   * another line in the meantime, and the indent of that line is not ours to delete.
    */
-  @JvmField
-  protected var didAutoIndent: Boolean = false
+  private var autoIndentOffsets: List<Int> = emptyList()
 
   /**
-   * The value [didAutoIndent] gets when the next insert session starts, which is how `cc` and `S` set it.
+   * Whether [autoIndentOffsets] is filled in when the next insert session starts, which is how `cc` and `S` set it.
    *
    * They insert the indent before Insert mode is entered, so the flag cannot be set directly - [initInsert] would have
    * to leave it alone, and a session that was never left (the user clicked away, the editor was closed) would leak the
@@ -428,7 +427,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     override fun documentChanged(change: ChangesListener.Change) {
       // Vim clears `did_ai` for every character that is inserted (`insertchar()` in edit.c). Going by document changes
       // instead of typed keys also covers text that the IDE inserts for us, e.g. a live template or a completion
-      didAutoIndent = false
+      autoIndentOffsets = emptyList()
 
       if (isRepeatBufferFull()) return
 
@@ -655,7 +654,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       return
     }
 
-    didAutoIndent = pendingAutoIndent
+    autoIndentOffsets = if (pendingAutoIndent) caretOffsets(editor) else emptyList()
     pendingAutoIndent = false
 
     val state = injector.vimState
@@ -760,17 +759,17 @@ abstract class VimChangeGroupBase : VimChangeGroup {
    * 'cindent' or 'smartindent' is added whatever the option is set to - the `do_cindent` condition in `open_line()`
    * (change.c) does not look at `b_p_ai` - and that is the kind the IDE inserts wherever the language has a formatter.
    *
-   * Unlike Vim, the indent is not remembered for deletion, so a line that was just opened keeps it when Insert mode is
-   * left without anything being typed. Vim deletes it, for both kinds (`fixthisline()`, indent.c), so that `o<Esc>`
-   * leaves an empty line. IdeaVim keeps it, because a line opened in the IDE is expected to stay where it is. `cc` and
-   * `S` are the exception and still follow Vim - see [pendingAutoIndent].
+   * Either kind is deleted again if Insert mode is left without anything being typed (`fixthisline()`, indent.c), so
+   * that `o<Esc>` leaves an empty line - see [removeAutoIndent].
    */
   private fun onNewLineIndentInserted(editor: VimEditor) {
-    didAutoIndent = false
     if (isIndentCopiedFromPreviousLine(editor) && !isAutoIndentOn(editor)) {
       removeIndentOfCaretLines(editor)
     }
+    autoIndentOffsets = caretOffsets(editor)
   }
+
+  private fun caretOffsets(editor: VimEditor) = editor.nativeCarets().map { it.offset }
 
   /** Without a formatter for the language, the IDE can only repeat the indent of the line above, as in plain text. */
   private fun isIndentCopiedFromPreviousLine(editor: VimEditor) =
@@ -870,38 +869,37 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       if (editor.mode is Mode.INSERT) {
         updateLastInsertedTextRegister()
       }
-      if (didAutoIndent) {
+      // A repeated insert has moved the text after the remembered positions
+      if (repeatCount0 == 0) {
         removeAutoIndent(editor)
       }
 
       // The change pos '.' mark is the offset AFTER processing escape, and after switching to overtype
       markGroup.setMark(editor, MARK_CHANGE_POS)
       editor.mode = Mode.NORMAL()
-      didAutoIndent = false
+      autoIndentOffsets = emptyList()
       pendingAutoIndent = false
     }
   }
 
   /**
-   * Removes the indent that `cc` or `S` kept on the line they emptied, as `stop_insert()` (edit.c) does.
-   *
-   * Typing clears `did_ai`, so white space the user put there is never touched. Vim does this for `o`, `O` and Enter
-   * as well, but IdeaVim leaves those alone - see [onNewLineIndentInserted].
+   * Removes the indent that was inserted automatically for `cc`, `S`, `o`, `O` or Enter, as `stop_insert()` (edit.c)
+   * does. Typing clears `did_ai`, so white space the user put there is never touched.
    *
    * "Keep indents on empty lines" in the IDE's code style answers this exact question for the whole IDE, so it wins
    * over Vim. It is off by default, which leaves Vim's behaviour.
    */
   private fun removeAutoIndent(editor: VimEditor) {
-    if (editor.indentConfig.keepIndentsOnEmptyLines) return
+    if (autoIndentOffsets.isEmpty() || editor.indentConfig.keepIndentsOnEmptyLines) return
     val ranges = injector.application.runReadAction {
       val text = editor.text()
-      editor.nativeCarets().mapNotNull { caret -> findAutoIndentRange(editor, text, caret.offset) }
+      autoIndentOffsets.mapNotNull { findAutoIndentRange(editor, text, it) }
     }
     deleteRanges(editor, ranges, "Remove auto indent")
   }
 
   /**
-   * The white space to delete for a caret that is leaving Insert mode, or null if there is nothing to delete.
+   * The white space to delete for an indent that ended at [offset], or null if there is nothing to delete.
    *
    * Vim deletes the run of white space around the character the insert ended on, so a non-blank character there stops
    * the whole thing. `i<CR><Esc>` in the middle of a line therefore keeps the indent, the text after the caret not
@@ -1129,7 +1127,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       editor.replaceMask?.recordTypedCharacterAtCaret()
       processResultBuilder.addExecutionStep { _, e, c ->
         type(e, c, key.keyChar)
-        didAutoIndent = false
+        autoIndentOffsets = emptyList()
       }
       return true
     } else if (key.keyCode == injector.parser.plugKeyStroke.keyCode || key.keyCode == injector.parser.actionKeyStroke.keyCode) {
@@ -1137,7 +1135,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       // Insert or Select mode, we need to replace it with the name of the key as text.
       processResultBuilder.addExecutionStep { _, e, c ->
         type(e, c, injector.parser.toKeyNotation(key))
-        didAutoIndent = false
+        autoIndentOffsets = emptyList()
       }
       return true
     }
@@ -1147,7 +1145,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       editor.replaceMask?.recordTypedCharacterAtCaret()
       processResultBuilder.addExecutionStep { _, e, c ->
         type(e, c, ' ')
-        didAutoIndent = false
+        autoIndentOffsets = emptyList()
       }
       return true
     }
@@ -1751,6 +1749,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     val indent = getLanguageIndent(editor, caret.offset)
       ?: if (isAutoIndentOn(editor)) editor.getLeadingWhitespace(line + 1) else ""
     replaceCaretLineWithIndent(editor, caret, indent)
+    autoIndentOffsets = caretOffsets(editor)
   }
 
   private fun replaceCaretLineWithIndent(editor: VimEditor, caret: VimCaret, indent: String) {

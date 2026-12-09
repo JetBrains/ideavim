@@ -21,10 +21,8 @@ import org.junit.jupiter.api.Test
  * look at `b_p_ai` at all. The IntelliJ Platform always computes the indent of a new line from the language, so it is
  * the counterpart of 'indentexpr', not of 'autoindent', and `:set noautoindent` must not remove it.
  *
- * Where IdeaVim parts company with Vim is what happens when Insert mode is left without anything being typed. Vim
- * deletes the indent again, for both kinds (`fixthisline()` in indent.c sets `did_ai` when the line it has indented is
- * white), so that `o<Esc>` leaves an empty line. IdeaVim keeps it, because a line opened in the IDE is expected to
- * stay where it is. `cc` and `S` are the exception and still follow Vim.
+ * When Insert mode is left without anything being typed, the indent is deleted again, for both kinds (`fixthisline()`
+ * in indent.c sets `did_ai` when the line it has indented is white), so that `o<Esc>` leaves an empty line.
  *
  * The expected results were captured from `nvim --clean` with `set noautoindent` on a `.java` file, which loads
  * `indent/java.vim` and therefore has `cindent` and `indentexpr=GetJavaIndent()` set. The counterpart of these tests
@@ -32,8 +30,7 @@ import org.junit.jupiter.api.Test
  */
 @TestWithoutNeovim(
   reason = SkipNeovimReason.INTELLIJ_PLATFORM_INHERITED_DIFFERENCE,
-  description = "The Platform indents by the code style of the language, Neovim by 'shiftwidth'. Leaving Insert mode " +
-    "without typing anything keeps the indent, which Vim deletes",
+  description = "The Platform indents by the code style of the language, Neovim by 'shiftwidth'",
 )
 class AutoIndentOptionJavaTest : VimJavaTestCase() {
 
@@ -63,9 +60,8 @@ class AutoIndentOptionJavaTest : VimJavaTestCase() {
     "class Main {", "    void f() {", line, "    }", "}",
   ).joinToString("\n")
 
-  private fun assertKeptIndentAt(line: Int) {
-    assertState(codeWith(indent, addedAt = line))
-    assertPosition(line, indent.length - 1)
+  private fun assertEmptyLineAt(line: Int) {
+    assertState(codeWith(c, addedAt = line))
   }
 
   // `o`, `O` and Enter - the indent comes from the IDE and must survive 'noautoindent'
@@ -94,37 +90,67 @@ class AutoIndentOptionJavaTest : VimJavaTestCase() {
     assertState(codeWith("$indent${c}y", addedAt = 3))
   }
 
-  // Leaving Insert mode without typing anything keeps the indent, unlike Vim
+  // Leaving Insert mode without typing anything deletes the indent
 
   @Test
-  fun `test o and immediate escape keeps the indent when autoindent is off`() {
+  fun `test o and immediate escape leaves an empty line when autoindent is off`() {
     configureIndentedStatement()
     enterCommand("set noautoindent")
     typeText("o<Esc>")
-    assertKeptIndentAt(3)
+    assertEmptyLineAt(3)
   }
 
   @Test
-  fun `test O and immediate escape keeps the indent when autoindent is off`() {
+  fun `test O and immediate escape leaves an empty line when autoindent is off`() {
     configureIndentedStatement()
     enterCommand("set noautoindent")
     typeText("O<Esc>")
-    assertKeptIndentAt(2)
+    assertEmptyLineAt(2)
   }
 
   @Test
-  fun `test enter and immediate escape keeps the indent when autoindent is off`() {
+  fun `test enter and immediate escape leaves an empty line when autoindent is off`() {
     configureIndentedStatement()
     enterCommand("set noautoindent")
     typeText("A<CR><Esc>")
-    assertKeptIndentAt(3)
+    assertEmptyLineAt(3)
   }
 
   @Test
-  fun `test o and immediate escape keeps the indent when autoindent is on`() {
+  fun `test o and immediate escape leaves an empty line when autoindent is on`() {
     configureIndentedStatement()
     typeText("o<Esc>")
-    assertKeptIndentAt(3)
+    assertEmptyLineAt(3)
+  }
+
+  @Test
+  fun `test paragraph motion stops at a line left empty by o and escape`() {
+    configureByJavaText(
+      """
+            class Main {
+
+                void f() {
+                    int ${c}x = 1;
+                    int y = 2;
+                }
+
+            }
+      """.trimIndent(),
+    )
+    typeText("o<Esc>{}")
+    assertState(
+      """
+            class Main {
+
+                void f() {
+                    int x = 1;
+            $c
+                    int y = 2;
+                }
+
+            }
+      """.trimIndent(),
+    )
   }
 
   // `cc` and `S` - Vim puts the caret in column 0, but 'cindent' then indents the emptied line again
@@ -150,7 +176,7 @@ class AutoIndentOptionJavaTest : VimJavaTestCase() {
     configureIndentedStatement()
     enterCommand("set noautoindent")
     typeText("cc<Esc>")
-    assertState(codeWithLine2ReplacedBy("$c"))
+    assertState(codeWithLine2ReplacedBy(c))
   }
 
   // 'autoindent' on is the default and must keep working

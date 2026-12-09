@@ -191,4 +191,41 @@ class AutoIndentOptionTest : VimTestCase() {
       """.trimIndent(),
     )
   }
+
+  // With 'autoindent' on, the copied indent is deleted again if nothing is typed. The results are from `nvim --clean`
+
+  @Test
+  fun `test o and immediate escape leaves an empty line`() {
+    configureByText("    ${c}foo\n    bar")
+    typeText("o<Esc>")
+    assertState("    foo\n$c\n    bar")
+  }
+
+  @Test
+  fun `test moving to another line before escape still empties the opened line`() {
+    configureByText("    ${c}foo\n    bar")
+    typeText("o<Up><Esc>")
+    assertState("   $c foo\n\n    bar")
+  }
+
+  @Test
+  fun `test cc and moving to another line before escape keeps the indent of that line`() {
+    configureByText("    foo\n    ${c}bar")
+    typeText("cc<Up><Esc>")
+    assertState("   $c foo\n")
+  }
+
+  @Test
+  fun `test enter in the middle of a line keeps the indent before the text`() {
+    configureByText("    ${c}foo\n    bar")
+    typeText("i<CR><Esc>")
+    assertState("    \n   $c foo\n    bar")
+  }
+
+  @Test
+  fun `test repeating o and immediate escape leaves an empty line`() {
+    configureByText("    ${c}foo\n    bar")
+    typeText("o<Esc>j.")
+    assertState("    foo\n\n    bar\n$c")
+  }
 }
