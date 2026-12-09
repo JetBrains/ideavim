@@ -13,8 +13,8 @@ However, some differences are inevitable.
         controlled: the indent the IDE works out from the code is the
         counterpart of 'indentexpr' and stays either way, so 'noautoindent'
         gives column 0 only in a file the IDE has no formatter for.
-        Unlike Vim, a line opened by 'o', 'O' or Enter keeps its indent when
-        you leave Insert mode without typing. 'cc' and 'S' clear it, unless
+        Leaving Insert mode without typing deletes the indent of a line
+        opened by 'o', 'O' or Enter, or emptied by 'cc' or 'S', unless
         "Keep indents on empty lines" (Editor | Code Style) is on.
 
 'clipboard'     'cb'    Defines clipboard behavior
