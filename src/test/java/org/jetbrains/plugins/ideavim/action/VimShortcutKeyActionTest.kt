@@ -256,6 +256,16 @@ class VimShortcutKeyActionTest : VimTestCase() {
     }
   }
 
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `Esc stays with Vim while lookup is active in Insert mode`() {
+    configureByText("foo")
+    typeText("A")
+    withLookup {
+      assertTrue(isEnabledFor(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)))
+    }
+  }
+
   private val ctrlJ = KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK)
 
   private fun withLookup(block: () -> Unit) {
