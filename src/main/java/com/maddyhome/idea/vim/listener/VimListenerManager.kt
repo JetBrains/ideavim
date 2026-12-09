@@ -803,6 +803,7 @@ object VimListenerManager {
       val lineEnd = ijVimEditor.getLineEndForOffset(caretOffset)
       val startOffset = selectionEvent.newRange.startOffset
       val endOffset = selectionEvent.newRange.endOffset
+      val dragStartedPastLineEnd = ComponentMouseListener.cutOffEnd
 
       // TODO: It is very confusing that this logic is split between EditorSelectionHandler and EditorMouseHandler
       if (MouseEventsDataHolder.dragEventCount < MouseEventsDataHolder.allowedSkippedDragEvents
@@ -815,7 +816,7 @@ object VimListenerManager {
             ijVimEditor.coerceOffset(endOffset + 1),
             ijVimEditor.coerceOffset(startOffset),
           )
-        } else if (lineEnd == startOffset + 1 && startOffset == endOffset) {
+        } else if (dragStartedPastLineEnd && lineEnd == startOffset + 1 && startOffset == endOffset) {
           // When dragging left from EOL on a non-empty line, the selection
           // should include the last character on the line
           caret.setSelection(

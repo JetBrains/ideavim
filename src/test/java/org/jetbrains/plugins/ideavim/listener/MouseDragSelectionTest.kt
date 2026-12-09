@@ -9,6 +9,7 @@
 package org.jetbrains.plugins.ideavim.listener
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.VisualPosition
 import com.intellij.openapi.editor.impl.EditorImpl
 import com.intellij.testFramework.fixtures.EditorMouseFixture
 import com.maddyhome.idea.vim.state.mode.Mode
@@ -242,6 +243,53 @@ class MouseDragSelectionTest : VimTestCase() {
     dragOverSecondLine()
 
     assertSelection("consec")
+    assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
+  }
+
+  @Test
+  fun `mouse=a -- drag starting on the last character of a line selects that character`() {
+    configureByText("foo,\nbar")
+    enterCommand("set mouse=a")
+
+    ApplicationManager.getApplication().invokeAndWait {
+      val editor = fixture.editor as EditorImpl
+      val comma = editor.visualPositionToXY(VisualPosition(0, 3))
+      val leftHalfOfComma = comma.x + 2
+      val stillOnComma = comma.x + 1
+      // The hand trembles before the drag really starts
+      EditorMouseFixture(editor)
+        .pressAtXY(leftHalfOfComma, comma.y)
+        .dragToXY(stillOnComma, comma.y)
+        .dragToXY(stillOnComma, comma.y)
+        .dragTo(1, 1)
+        .dragTo(1, 2)
+        .dragTo(1, 3)
+        .release()
+    }
+    waitUntilSelectionUpdated(fixture.editor)
+
+    assertSelection(",\nbar")
+    assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
+  }
+
+  @Test
+  fun `mouse=a -- drag left starting after the end of a line selects the last character`() {
+    configureByText("foo,\nbar")
+    enterCommand("set mouse=a")
+
+    ApplicationManager.getApplication().invokeAndWait {
+      // The hand trembles before the drag really starts
+      EditorMouseFixture(fixture.editor as EditorImpl)
+        .pressAt(0, 6)
+        .dragTo(0, 6)
+        .dragTo(0, 5)
+        .dragTo(0, 3)
+        .dragTo(0, 1)
+        .release()
+    }
+    waitUntilSelectionUpdated(fixture.editor)
+
+    assertSelection("oo,")
     assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
   }
 
