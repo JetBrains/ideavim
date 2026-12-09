@@ -11,6 +11,7 @@ package org.jetbrains.plugins.ideavim.listener
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.ComponentManagerEx
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -22,6 +23,7 @@ import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import com.intellij.testFramework.replaceService
 import com.maddyhome.idea.vim.VimPlugin
+import com.maddyhome.idea.vim.helper.vimHasRelativeLineNumbersInstalled
 import com.maddyhome.idea.vim.helper.vimInitialised
 import com.maddyhome.idea.vim.key.IdeaVimDisablerExtensionPoint
 import com.maddyhome.idea.vim.listener.VimListenerTestObject
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class VimListenersTest : VimTestCase() {
   @BeforeEach
@@ -126,5 +129,25 @@ class VimListenersTest : VimTestCase() {
     }
 
     assertEquals(0, VimListenerTestObject.disposedCounter)
+  }
+
+  @Test
+  fun `moving the caret after disabling IdeaVim does not reach IdeaVim`() {
+    configureByText("XYZ\nXYZ\nXYZ")
+    enterCommand("set relativenumber")
+    assertTrue(fixture.editor.vimHasRelativeLineNumbersInstalled)
+
+    try {
+      VimPlugin.setEnabled(false)
+      assertFalse(fixture.editor.vimHasRelativeLineNumbersInstalled)
+
+      ApplicationManager.getApplication().invokeAndWait {
+        fixture.editor.caretModel.moveToLogicalPosition(LogicalPosition(1, 1))
+      }
+
+      assertFalse(fixture.editor.vimHasRelativeLineNumbersInstalled)
+    } finally {
+      VimPlugin.setEnabled(true)
+    }
   }
 }
