@@ -1480,4 +1480,28 @@ class MapCommandTest : VimTestCase() {
     assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
     assertSelection("bravo")
   }
+
+  @TestFor(issues = ["VIM-3244"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test mapping with quit that closes the last editor`() {
+    configureByText("${c}foo\nbar\n")
+    enterCommand("nmap X :q<CR>jk")
+
+    typeText("X")
+
+    assertPluginError(false)
+  }
+
+  @TestFor(issues = ["VIM-3244"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test expression mapping with quit that closes the last editor`() {
+    configureByText("${c}foo\nbar\n")
+    enterCommand("nmap <expr> X ':q<CR>jk'")
+
+    typeText("X")
+
+    assertPluginError(false)
+  }
 }
