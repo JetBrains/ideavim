@@ -63,6 +63,12 @@ sealed class MappingInfo(
     }
   }
 
+  protected fun editorForNextKey(editor: VimEditor, context: ExecutionContext): Pair<VimEditor, ExecutionContext>? {
+    if (!editor.isDisposed()) return editor to context
+    val selected = injector.editorGroup.getSelectedEditor(editor.projectId) ?: return null
+    return selected to injector.executionContextManager.getEditorExecutionContext(selected)
+  }
+
   private fun toggleSelectVisual(editor: VimEditor, keyState: KeyHandlerState) {
     injector.visualMotionGroup.toggleSelectVisual(editor)
     // The command builder caches the key stroke trie of the mode it was reset for, and changing the mode does not
@@ -121,6 +127,7 @@ class ToKeysMappingInfo(
       withSelectModeAsVisual(editor, keyState) {
         var first = true
         while (keyHandler.keyStack.hasStroke()) {
+          val (currentEditor, currentContext) = editorForNextKey(editor, context) ?: break
           val keySource = if (!isRecursive || (first && lhsIsPrefixOfRhs)) {
             KeySource.MAPPED_NON_RECURSIVE
           }
@@ -128,7 +135,7 @@ class ToKeysMappingInfo(
             KeySource.MAPPED
           }
           val keyStroke = keyHandler.keyStack.feedStroke()
-          keyHandler.handleKey(editor, keyStroke, keySource, context, keyState)
+          keyHandler.handleKey(currentEditor, keyStroke, keySource, currentContext, keyState)
           first = false
           if (keyHandler.maxMapDepthReached) break
         }
@@ -170,6 +177,7 @@ class ToExpressionMappingInfo(
     val lhsIsPrefixOfRhs = KeyHandler.isPrefix(fromKeys, toKeys)
     var first = true
     for (keyStroke in toKeys) {
+      val (currentEditor, currentContext) = editorForNextKey(editor, context) ?: break
       val keySource = if (!isRecursive || (first && lhsIsPrefixOfRhs)) {
         KeySource.MAPPED_NON_RECURSIVE
       }
@@ -177,7 +185,7 @@ class ToExpressionMappingInfo(
         KeySource.MAPPED
       }
       val keyHandler = KeyHandler.getInstance()
-      keyHandler.handleKey(editor, keyStroke, keySource, context, keyState)
+      keyHandler.handleKey(currentEditor, keyStroke, keySource, currentContext, keyState)
       first = false
     }
   }
