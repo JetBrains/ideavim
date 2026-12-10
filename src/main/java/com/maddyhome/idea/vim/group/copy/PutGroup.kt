@@ -241,12 +241,8 @@ internal class PutGroup : VimPutBase() {
     return pasteProvider === (editor as? EditorEx)?.pasteProvider && !ClipboardlessPaste.isTextTakenFromClipboard()
   }
 
-  // The lightweight backend of Rider 2026.3 pasted the clipboard instead of the given text until RIDER-144059
-  private fun isRiderPastingFromClipboard(): Boolean {
-    if (!isRider()) return false
-    val build = ApplicationInfo.getInstance().build
-    return build.baselineVersion == riderPasteFixBuild.baselineVersion && build < riderPasteFixBuild
-  }
+  private fun isRiderPastingFromClipboard(): Boolean =
+    isRider() && predatesRiderPasteFix(ApplicationInfo.getInstance().build)
 
   private fun pastesOnBackend(): Boolean =
     PlatformUtils.isJetBrainsClient() || backendPasteAwaiterEP.extensionList.isNotEmpty()
@@ -367,3 +363,7 @@ internal class PutGroup : VimPutBase() {
 internal class IjPasteProvider(val pasteProvider: PasteProvider) : VimPasteProvider
 
 private val riderPasteFixBuild = checkNotNull(BuildNumber.fromString("263.7307.325"))
+
+// The lightweight backend of Rider 2026.3 pasted the clipboard instead of the given text until RIDER-144059
+internal fun predatesRiderPasteFix(build: BuildNumber): Boolean =
+  build.baselineVersion == riderPasteFixBuild.baselineVersion && build < riderPasteFixBuild
