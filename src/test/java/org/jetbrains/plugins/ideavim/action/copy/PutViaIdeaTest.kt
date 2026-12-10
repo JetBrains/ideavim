@@ -14,13 +14,16 @@ import com.intellij.ide.PasteProvider
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.util.BuildNumber
 import com.intellij.testFramework.ExtensionTestUtil
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.group.copy.predatesRiderPasteFix
 import com.maddyhome.idea.vim.ide.RiderProvider
 import com.maddyhome.idea.vim.ide.riderEP
 import com.maddyhome.idea.vim.newapi.vim
@@ -30,6 +33,7 @@ import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.jetbrains.plugins.ideavim.annotations.TestWithoutPrimaryClipboard
 import org.jetbrains.plugins.ideavim.rangeOf
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Test
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -38,6 +42,8 @@ import java.awt.datatransfer.UnsupportedFlavorException
 import java.awt.image.BufferedImage
 import java.util.*
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * @author Alex Plate
@@ -166,6 +172,7 @@ class PutViaIdeaTest : VimTestCase() {
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
   @Test
   fun `test put in Rider doesn't write the register text to the clipboard`() {
+    assumePlatformHasRiderPasteFix()
     pretendToBeRider()
     configureByText("${c}Lorem ipsum")
     enterCommand("set clipboard=ideaput")
@@ -181,6 +188,22 @@ class PutViaIdeaTest : VimTestCase() {
 
     assertState("LLore${c}morem ipsum")
     assertEquals(emptyList(), clipboardWrites)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test only Rider 2026_3 builds before RIDER-144059 paste through the clipboard`() {
+    assertTrue(predatesRiderPasteFix(buildNumber("263.7307.200")))
+    assertTrue(predatesRiderPasteFix(buildNumber("263.7307.324")))
+    assertFalse(predatesRiderPasteFix(buildNumber("263.7307.325")))
+    assertFalse(predatesRiderPasteFix(buildNumber("262.9999.1")))
+    assertFalse(predatesRiderPasteFix(buildNumber("271.1.1")))
+  }
+
+  private fun buildNumber(number: String) = checkNotNull(BuildNumber.fromString(number))
+
+  private fun assumePlatformHasRiderPasteFix() {
+    assumeFalse(predatesRiderPasteFix(ApplicationInfo.getInstance().build))
   }
 
   private fun pretendToBeRider() {

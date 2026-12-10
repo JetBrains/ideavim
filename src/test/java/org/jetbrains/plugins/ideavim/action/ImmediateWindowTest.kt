@@ -12,10 +12,12 @@ import com.intellij.execution.console.BaseConsoleExecuteActionHandler
 import com.intellij.execution.console.ConsoleExecuteAction
 import com.intellij.execution.console.LanguageConsoleImpl
 import com.intellij.execution.console.LanguageConsoleView
+import com.intellij.execution.ui.ConsoleView
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -48,6 +50,9 @@ class ImmediateWindowTest : VimTestCase() {
 
   private val enter = KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0)
   private val escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)
+
+  @Suppress("UNCHECKED_CAST", "DEPRECATION")
+  private val consoleViewKey = LangDataKeys.CONSOLE_VIEW as DataKey<ConsoleView>
 
   @BeforeEach
   override fun setUp(testInfo: TestInfo) {
@@ -186,7 +191,7 @@ class ImmediateWindowTest : VimTestCase() {
       .add(CommonDataKeys.PROJECT, fixture.project)
       .add(CommonDataKeys.EDITOR, editor)
       .add(PlatformCoreDataKeys.CONTEXT_COMPONENT, component)
-      .add(LangDataKeys.CONSOLE_VIEW, console)
+      .add(consoleViewKey, console)
       .build()
     return AnActionEvent(
       keyEvent,
