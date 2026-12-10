@@ -14,6 +14,7 @@ import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.keys
 import com.maddyhome.idea.vim.command.MappingMode
 import com.maddyhome.idea.vim.newapi.vim
+import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.ExceptionHandler
 import org.jetbrains.plugins.ideavim.OnlyThrowLoggedErrorProcessor
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
@@ -558,5 +559,241 @@ class MacroActionTest : VimTestCase() {
     enterCommand("""let @a = "/zzz\<CR>daw"""")
     typeText("@a")
     assertState("${c}lorem ipsum dolor")
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro is applied to visual selection`() {
+    configureByText("${c}lorem ipsum dolor")
+    enterCommand("let @a = 'U'")
+    typeText("ve", "@a")
+    assertState("${c}LOREM ipsum dolor")
+    assertMode(Mode.NORMAL())
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro recorded in visual mode is applied to another visual selection`() {
+    configureByText("${c}lorem ipsum dolor")
+    typeText("ve", "qa", "U", "q")
+    typeText("w", "ve", "@a")
+    assertState("LOREM ${c}IPSUM dolor")
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test repeating last macro on visual selection`() {
+    configureByText("${c}lorem ipsum dolor")
+    enterCommand("let @a = 'U'")
+    typeText("ve", "@a")
+    typeText("w", "ve", "@@")
+    assertState("LOREM ${c}IPSUM dolor")
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test repeating last command on visual selection`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+        four
+      """.trimIndent()
+    )
+    enterCommand("s/^/-/")
+    typeText("j", "Vj", "@:")
+    assertState(
+      """
+        -one
+        -two
+        ${c}-three
+        four
+      """.trimIndent()
+    )
+    assertMode(Mode.NORMAL())
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test repeating last visual range command on another visual selection`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+        four
+      """.trimIndent()
+    )
+    typeText("Vj", ":s/^/-/<CR>")
+    typeText("j", "vj", "@:")
+    assertState(
+      """
+        -one
+        -two
+        -three
+        ${c}-four
+      """.trimIndent()
+    )
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro is applied to each line of linewise selection`() {
+    configureByText(
+      """
+        123(hello)321
+        ${c}456(world)654
+        789(again)987
+        456(NOT THIS)654
+      """.trimIndent()
+    )
+    enterCommand("let @a = '0x'")
+    typeText("Vj", "@a")
+    assertState(
+      """
+        123(hello)321
+        56(world)654
+        ${c}89(again)987
+        456(NOT THIS)654
+      """.trimIndent()
+    )
+    assertMode(Mode.NORMAL())
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro replacing each line of linewise selection`() {
+    configureByText(
+      """
+        ${c}123(hello)321
+        456(world)654
+        456(NOT THIS)654
+      """.trimIndent()
+    )
+    enterCommand("let @x = 'yi(VP'")
+    typeText("Vj", "@x")
+    assertState(
+      """
+        hello
+        ${c}world
+        456(NOT THIS)654
+      """.trimIndent()
+    )
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test repeating last macro on each line of linewise selection`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+        four
+      """.trimIndent()
+    )
+    enterCommand("let @a = '0x'")
+    typeText("@a")
+    typeText("j", "Vj", "@@")
+    assertState(
+      """
+        ne
+        wo
+        ${c}hree
+        four
+      """.trimIndent()
+    )
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test undo of macro applied to each line of linewise selection`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+      """.trimIndent()
+    )
+    enterCommand("let @a = '0x'")
+    typeText("Vj", "@a")
+    typeText("u")
+    assertState(
+      """
+        ${c}one
+        two
+        three
+      """.trimIndent()
+    )
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro on linewise selection does not replace last command`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+      """.trimIndent()
+    )
+    enterCommand("let @a = '0x'")
+    typeText("Vj", "@a")
+    assertRegister(':', "let @a = '0x'")
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test repeating last command on visual selection does not replace last command`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+        four
+        five
+      """.trimIndent()
+    )
+    enterCommand("s/^/-/")
+    typeText("j", "vj", "@:")
+    typeText("jj", "@:")
+    assertState(
+      """
+        -one
+        -two
+        -three
+        four
+        ${c}-five
+      """.trimIndent()
+    )
+    assertRegister(':', "s/^/-/")
+  }
+
+  @TestFor(issues = ["VIM-3094"])
+  @Test
+  fun `test macro is applied once to each linewise selection with multiple carets`() {
+    configureByText(
+      """
+        ${c}one
+        two
+        three
+        ${c}four
+        five
+        six
+      """.trimIndent()
+    )
+    enterCommand("let @a = 'U'")
+    typeText("Vj", "@a")
+    assertState(
+      """
+        ${c}ONE
+        TWO
+        three
+        ${c}FOUR
+        FIVE
+        six
+      """.trimIndent()
+    )
   }
 }
