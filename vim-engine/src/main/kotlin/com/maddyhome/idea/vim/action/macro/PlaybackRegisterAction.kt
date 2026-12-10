@@ -17,11 +17,15 @@ import com.maddyhome.idea.vim.command.Command
 import com.maddyhome.idea.vim.command.OperatorArguments
 import com.maddyhome.idea.vim.ex.ExException
 import com.maddyhome.idea.vim.handler.VimActionHandler
+import com.maddyhome.idea.vim.helper.exitVisualMode
 import com.maddyhome.idea.vim.register.RegisterConstants.LAST_COMMAND_REGISTER
+import com.maddyhome.idea.vim.state.mode.SelectionType
+import com.maddyhome.idea.vim.state.mode.selectionType
+import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
 
 @CommandOrMotion(
   keys = ["@"],
-  modes = [Mode.NORMAL],
+  modes = [Mode.NORMAL, Mode.VISUAL],
   description = "Execute the contents of register {register} [count] times. @@ repeats the last executed register and @: repeats the last command-line."
 )
 class PlaybackRegisterAction : VimActionHandler.SingleExecution() {
@@ -40,6 +44,9 @@ class PlaybackRegisterAction : VimActionHandler.SingleExecution() {
     val argument = cmd.argument as? Argument.Character ?: return false
     val reg = argument.character
     return when {
+      editor.mode.selectionType == SelectionType.LINE_WISE && editor.carets().size == 1 ->
+        playbackOnEachSelectedLine(editor, context, reg)
+
       reg == LAST_COMMAND_REGISTER || (reg == '@' && injector.macro.lastRegister == LAST_COMMAND_REGISTER) -> {
         try {
           var success = false
@@ -65,5 +72,14 @@ class PlaybackRegisterAction : VimActionHandler.SingleExecution() {
 
       else -> injector.macro.playbackRegister(editor, context, reg, cmd.count)
     }
+  }
+
+  private fun playbackOnEachSelectedLine(editor: VimEditor, context: ExecutionContext, reg: Char): Boolean {
+    var result: ExecutionResult = ExecutionResult.Error
+    injector.actionExecutor.executeCommand(editor, {
+      editor.exitVisualMode()
+      result = injector.vimscriptExecutor.execute("'<,'>normal! @$reg", editor, context, skipHistory = true)
+    }, id, null)
+    return result == ExecutionResult.Success
   }
 }

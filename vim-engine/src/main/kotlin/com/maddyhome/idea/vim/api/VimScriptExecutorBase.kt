@@ -11,8 +11,10 @@ package com.maddyhome.idea.vim.api
 import com.maddyhome.idea.vim.diagnostic.vimLogger
 import com.maddyhome.idea.vim.ex.ExException
 import com.maddyhome.idea.vim.ex.FinishException
+import com.maddyhome.idea.vim.helper.exitVisualMode
 import com.maddyhome.idea.vim.history.VimHistory
 import com.maddyhome.idea.vim.register.RegisterConstants.LAST_COMMAND_REGISTER
+import com.maddyhome.idea.vim.state.mode.inVisualMode
 import com.maddyhome.idea.vim.vimscript.model.CommandLineVimLContext
 import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
 import com.maddyhome.idea.vim.vimscript.model.VimLContext
@@ -142,7 +144,17 @@ abstract class VimScriptExecutorBase : VimscriptExecutor {
   override fun executeLastCommand(editor: VimEditor, context: ExecutionContext): Boolean {
     val reg = injector.registerGroup.getRegister(editor, context, ':') ?: return false
     val text = reg.text ?: return false
-    execute(text, editor, context, skipHistory = false, indicateErrors = true, CommandLineVimLContext)
+    if (editor.inVisualMode) {
+      editor.exitVisualMode()
+      val command = VISUAL_RANGE + text.removePrefix(VISUAL_RANGE)
+      execute(command, editor, context, skipHistory = true, indicateErrors = true, CommandLineVimLContext)
+    } else {
+      execute(text, editor, context, skipHistory = false, indicateErrors = true, CommandLineVimLContext)
+    }
     return true
+  }
+
+  private companion object {
+    const val VISUAL_RANGE = "'<,'>"
   }
 }

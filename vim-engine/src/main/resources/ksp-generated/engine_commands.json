@@ -1218,7 +1218,7 @@
   {
     "keys": "@",
     "class": "com.maddyhome.idea.vim.action.macro.PlaybackRegisterAction",
-    "modes": "N"
+    "modes": "NX"
   },
   {
     "keys": "A",
