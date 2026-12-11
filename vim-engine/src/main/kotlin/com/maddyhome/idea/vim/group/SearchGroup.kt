@@ -147,7 +147,59 @@ fun findMatchingPairOnCurrentLine(editor: VimEditor, caret: ImmutableVimCaret): 
   val direction = if (charPairs.contains(charToMatch)) Direction.FORWARDS else Direction.BACKWARDS
 
   return findMatchingChar(editor, pos, charToMatch, pairChar, direction)
+    ?: findMatchingCharWithQuotesPairedFromStart(editor, pos, charToMatch, pairChar, direction)
 }
+
+/**
+ * A text-based string found around [start] may actually be two strings with code between them,
+ * e.g. `$"{ S(" ") }"`. Double quotes on the start line are then paired starting from [start] instead.
+ */
+private fun findMatchingCharWithQuotesPairedFromStart(
+  editor: VimEditor,
+  start: Int,
+  charToMatch: Char,
+  pairChar: Char,
+  direction: Direction,
+): Int? {
+  val stringRange = injector.psiService.getDoubleQuotedString(editor, start, true) ?: return null
+  if (start !in stringRange || isInsideComment(editor, start)) return null
+
+  val startLine = editor.offsetToBufferPosition(start).line
+  val quotedRanges = doubleQuotedRangesFrom(editor, start, startLine, direction) ?: return null
+  return findBlockLocation(editor, start, charToMatch, pairChar, direction, delta = 0) { offset ->
+    if (editor.offsetToBufferPosition(offset).line == startLine) {
+      quotedRanges.firstOrNull { offset in it }
+    } else {
+      getStringAtPos(editor, offset, false)
+    }
+  }
+}
+
+private fun doubleQuotedRangesFrom(editor: VimEditor, start: Int, line: Int, direction: Direction): List<TextRange>? {
+  val chars = editor.text()
+  val lineStart = editor.getLineStartOffset(line)
+  val lineEnd = editor.getLineEndOffset(line)
+  val quotes = (lineStart until lineEnd).filter { isDoubleQuoteDelimiter(chars, it) }
+  if (quotes.size % 2 != 0) return null
+
+  return if (direction == Direction.FORWARDS) {
+    pairQuotes(quotes.filter { it > start }, unclosedEnd = lineEnd)
+  } else {
+    pairQuotes(quotes.filter { it < start }.reversed(), unclosedEnd = lineStart)
+  }
+}
+
+private fun isDoubleQuoteDelimiter(chars: CharSequence, pos: Int): Boolean {
+  if (chars[pos] != '"' || isEscaped(chars, pos)) return false
+  val isCharLiteral = chars.getOrNull(pos - 1) == '\'' && chars.getOrNull(pos + 1) == '\''
+  return !isCharLiteral
+}
+
+private fun pairQuotes(quotes: List<Int>, unclosedEnd: Int): List<TextRange> =
+  quotes.chunked(2).map { pair ->
+    val (from, to) = listOf(pair.first(), pair.getOrNull(1) ?: unclosedEnd).sorted()
+    TextRange(from, to + 1)
+  }
 
 private fun parsMatchPairsOption(editor: VimEditor): Map<Char, Char> {
   return injector.options(editor).matchpairs
@@ -286,6 +338,7 @@ private fun findBlockLocation(
   direction: Direction,
   delta: Int,
   rangeToSearch: TextRange? = null,
+  stringRangeAt: (Int) -> TextRange? = { getStringAtPos(editor, it, false) },
 ): Int? {
   val strictEscapeMatching = true // Vim's default behavior, see `help cpoptions`
   val chars = editor.text()
@@ -297,7 +350,7 @@ private fun findBlockLocation(
   var i: Int? = start
   while (i != null && (rangeToSearch == null || rangeToSearch.contains(i))) {
     if (rangeToSearch == null) {
-      val rangeToSkip = getStringAtPos(editor, i, false) ?: injector.psiService.getCommentAtPos(editor, i)?.first
+      val rangeToSkip = stringRangeAt(i) ?: injector.psiService.getCommentAtPos(editor, i)?.first
       if (rangeToSkip != null) {
         val searchStart = if (direction == Direction.FORWARDS) rangeToSkip.endOffset else rangeToSkip.startOffset - 1
         i = chars.indexOfAnyOrNullInDirection(

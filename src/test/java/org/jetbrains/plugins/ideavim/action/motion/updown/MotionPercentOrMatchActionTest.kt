@@ -403,6 +403,37 @@ $c("("")")
   }
 
   @Test
+  @TestFor(issues = ["VIM-3294"])
+  fun `test percent match brace between strings`() {
+    configureByText("""var s = $"$c{ S(" ") } ";""")
+    typeText("%")
+    assertState("""var s = $"{ S(" ") $c} ";""")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-3294"])
+  fun `test percent match brace between strings backwards`() {
+    configureByText("""var s = $"{ S(" ") $c} ";""")
+    typeText("%")
+    assertState("""var s = $"$c{ S(" ") } ";""")
+  }
+
+  @Test
+  @TestFor(issues = ["VIM-3294"])
+  fun `test percent match parens around string inside string`() {
+    configureByText("""var s = $"{ S$c(" ") } ";""")
+    typeText("%")
+    assertState("""var s = $"{ S(" "$c) } ";""")
+  }
+
+  @Test
+  fun `test percent does not pair quote inside char literal`() {
+    configureByText("""'"' "$c(" x)""")
+    typeText("%")
+    assertState("""'"' "$c(" x)""")
+  }
+
+  @Test
   fun `test percent match ignores apostrophes that are not string delimiters`() {
     configureByXmlText("<a>$c(it's) y's</a>")
     typeText("%")
