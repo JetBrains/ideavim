@@ -16,6 +16,7 @@ import com.intellij.ide.util.treeView.smartTree.TreeElement;
 import com.intellij.lang.LanguageStructureViewBuilder;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -82,32 +83,33 @@ public class PsiHelper {
   private static void addNavigationElements(@NotNull TreeElement root,
                                             @NotNull List<Integer> navigationOffsets,
                                             boolean start) {
-    if (root instanceof StructureViewTreeElement &&
-        ((StructureViewTreeElement)root).getValue() instanceof PsiElement element) {
-      int offset;
-      if (element.getTextRange() == null) return;
-      if (start) {
-        offset = element.getTextRange().getStartOffset();
-        if (element.getLanguage().getID().equals("JAVA")) {
-          // HACK: for Java classes and methods, we want to jump to the opening brace
-          int textOffset = element.getTextOffset();
-          // TODO: Try to get rid of `getText()` because it takes a lot of time to calculate the string
-          int braceIndex = element.getText().indexOf('{', textOffset - offset);
-          if (braceIndex >= 0) {
-            offset += braceIndex;
-          }
-        }
-      }
-      else {
-        offset = element.getTextRange().getEndOffset() - 1;
-      }
-      if (!navigationOffsets.contains(offset)) {
+    if (root instanceof StructureViewTreeElement treeElement && treeElement.getValue() instanceof PsiElement element) {
+      Integer offset = navigationOffset(element, start);
+      if (offset != null && !navigationOffsets.contains(offset)) {
         navigationOffsets.add(offset);
       }
     }
     for (TreeElement child : root.getChildren()) {
       addNavigationElements(child, navigationOffsets, start);
     }
+  }
+
+  private static @Nullable Integer navigationOffset(@NotNull PsiElement element, boolean start) {
+    TextRange textRange = element.getTextRange();
+    if (textRange == null || textRange.isEmpty()) return null;
+    if (!start) return textRange.getEndOffset() - 1;
+
+    int offset = textRange.getStartOffset();
+    if (element.getLanguage().getID().equals("JAVA")) {
+      // HACK: for Java classes and methods, we want to jump to the opening brace
+      int textOffset = element.getTextOffset();
+      // TODO: Try to get rid of `getText()` because it takes a lot of time to calculate the string
+      int braceIndex = element.getText().indexOf('{', textOffset - offset);
+      if (braceIndex >= 0) {
+        offset += braceIndex;
+      }
+    }
+    return offset;
   }
 
   public static @Nullable PsiFile getFile(@NotNull Editor editor) {
