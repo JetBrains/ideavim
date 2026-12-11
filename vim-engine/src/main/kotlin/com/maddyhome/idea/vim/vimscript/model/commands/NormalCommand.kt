@@ -15,6 +15,7 @@ import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.command.OperatorArguments
 import com.maddyhome.idea.vim.ex.ranges.Range
+import com.maddyhome.idea.vim.key.CurrentWindowKeySender
 import com.maddyhome.idea.vim.key.KeySource
 import com.maddyhome.idea.vim.state.mode.Mode
 import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
@@ -64,33 +65,35 @@ data class NormalCommand(val range: Range, val modifier: CommandModifier, val ar
     for (line in lines.startLine..lines.endLine) {
       // The keys can delete lines, so the end of the buffer is checked again for every line
       if (line > editor.lineCount()) break
-      executeOnLine(editor, context, line)
-      abandonUnfinishedCommand(editor, context)
+      val keySender = executeOnLine(editor, context, line)
+      abandonUnfinishedCommand(keySender.editor, keySender.context)
     }
   }
 
-  private fun executeOnLine(editor: VimEditor, context: ExecutionContext, line: Int) {
+  private fun executeOnLine(editor: VimEditor, context: ExecutionContext, line: Int): CurrentWindowKeySender {
     if (isRangeGiven) {
       editor.currentCaret().moveToOffset(injector.motion.moveCaretToLineStart(editor, line))
     }
-    typeKeys(editor, context)
+    return typeKeys(editor, context)
   }
 
   /**
    * The keys go through the key stack, so that a handler waiting for a character, such as the one of surround's `yss`,
    * takes the next key of the command instead of waiting for the user to type it
    */
-  private fun typeKeys(editor: VimEditor, context: ExecutionContext) {
+  private fun typeKeys(editor: VimEditor, context: ExecutionContext): CurrentWindowKeySender {
     val keyHandler = KeyHandler.getInstance()
     keyHandler.reset(editor)
     keyHandler.keyStack.addKeys(injector.parser.stringToKeys(argument))
+    val keySender = CurrentWindowKeySender(editor, context)
     try {
       while (keyHandler.keyStack.hasStroke()) {
-        keyHandler.handleKey(editor, keyHandler.keyStack.feedStroke(), keySource, context, keyHandler.keyHandlerState)
+        if (!keySender.handleKey(keyHandler.keyStack.feedStroke(), keySource)) break
       }
     } finally {
       keyHandler.keyStack.removeFirst()
     }
+    return keySender
   }
 
   /** Keys that end in Insert or Command-line mode leave a command unfinished, and it is abandoned */
