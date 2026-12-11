@@ -8,7 +8,9 @@
 
 package org.jetbrains.plugins.ideavim.command
 
+import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.newapi.vim
+import com.maddyhome.idea.vim.ui.widgets.mode.ModeWidgetFactory
 import com.maddyhome.idea.vim.ui.widgets.mode.VimModeWidget
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
@@ -16,6 +18,7 @@ import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 import java.awt.image.BufferedImage
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @TestWithoutNeovim(reason = SkipNeovimReason.NOT_VIM_TESTING)
@@ -243,5 +246,30 @@ class VimShowModeTest : VimTestCase() {
     typeText("<S-Right><C-O>")
     val statusString = VimModeWidget.getModeText(fixture.editor.vim.mode)
     assertEquals("(select) VISUAL", statusString)
+  }
+
+  @Test
+  fun `test mode widget is not available with noshowmode`() {
+    configureByText("123")
+    val factory = ModeWidgetFactory()
+    assertTrue(factory.isAvailable(fixture.project))
+
+    enterCommand("set noshowmode")
+
+    assertFalse(factory.isAvailable(fixture.project))
+  }
+
+  @Test
+  fun `test mode widget stays unavailable with noshowmode after toggling the plugin`() {
+    configureByText("123")
+    enterCommand("set noshowmode")
+    val factory = ModeWidgetFactory()
+
+    repeat(3) {
+      VimPlugin.setEnabled(false)
+      VimPlugin.setEnabled(true)
+    }
+
+    assertFalse(factory.isAvailable(fixture.project))
   }
 }
