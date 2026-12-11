@@ -13,6 +13,7 @@ import com.intellij.openapi.actionSystem.PlatformDataKeys;
 import com.intellij.openapi.editor.Caret;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileEditorWithTextEditors;
+import com.intellij.openapi.fileEditor.TextEditor;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorComposite;
 import com.intellij.openapi.fileEditor.impl.EditorTabbedContainer;
@@ -29,10 +30,12 @@ import com.intellij.util.concurrency.annotations.RequiresReadLock;
 import com.maddyhome.idea.vim.VimPlugin;
 import com.maddyhome.idea.vim.api.ExecutionContext;
 import com.maddyhome.idea.vim.api.VimCaret;
+import com.maddyhome.idea.vim.api.VimEditor;
 import com.maddyhome.idea.vim.helper.MessageHelper;
 import com.maddyhome.idea.vim.helper.VimLockLabel;
 import com.maddyhome.idea.vim.newapi.IjEditorExecutionContext;
 import com.maddyhome.idea.vim.newapi.IjVimCaret;
+import com.maddyhome.idea.vim.newapi.IjVimEditor;
 import com.maddyhome.idea.vim.options.OptionAccessScope;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -287,6 +290,23 @@ public class WindowGroup extends WindowGroupBase {
 
   public void closeAll(@NotNull ExecutionContext context) {
     getFileEditorManager(((IjEditorExecutionContext)context).getContext()).closeAllFiles();
+  }
+
+  @Override
+  public @Nullable VimEditor currentWindowEditorIfSwitchedFrom(@NotNull VimEditor editor) {
+    var ijEditor = ((IjVimEditor)editor).getEditor();
+    var project = ijEditor.getProject();
+    if (project == null) return null;
+
+    var currentEditor = selectedTextEditorOfCurrentWindow(project);
+    return currentEditor == null || currentEditor == ijEditor ? null : new IjVimEditor(currentEditor);
+  }
+
+  private static @Nullable Editor selectedTextEditorOfCurrentWindow(@NotNull Project project) {
+    var currentWindow = FileEditorManagerEx.getInstanceEx(project).getCurrentWindow();
+    var composite = currentWindow != null ? currentWindow.getSelectedComposite() : null;
+    if (composite == null || !(composite.getSelectedEditor() instanceof TextEditor textEditor)) return null;
+    return textEditor.getEditor();
   }
 
   @Override

@@ -63,12 +63,6 @@ sealed class MappingInfo(
     }
   }
 
-  protected fun editorForNextKey(editor: VimEditor, context: ExecutionContext): Pair<VimEditor, ExecutionContext>? {
-    if (!editor.isDisposed()) return editor to context
-    val selected = injector.editorGroup.getSelectedEditor(editor.projectId) ?: return null
-    return selected to injector.executionContextManager.getEditorExecutionContext(selected)
-  }
-
   private fun toggleSelectVisual(editor: VimEditor, keyState: KeyHandlerState) {
     injector.visualMotionGroup.toggleSelectVisual(editor)
     // The command builder caches the key stroke trie of the mode it was reset for, and changing the mode does not
@@ -125,9 +119,9 @@ class ToKeysMappingInfo(
     keyHandler.keyStack.addKeys(toKeys)
     try {
       withSelectModeAsVisual(editor, keyState) {
+        val keySender = CurrentWindowKeySender(editor, context)
         var first = true
         while (keyHandler.keyStack.hasStroke()) {
-          val (currentEditor, currentContext) = editorForNextKey(editor, context) ?: break
           val keySource = if (!isRecursive || (first && lhsIsPrefixOfRhs)) {
             KeySource.MAPPED_NON_RECURSIVE
           }
@@ -135,7 +129,7 @@ class ToKeysMappingInfo(
             KeySource.MAPPED
           }
           val keyStroke = keyHandler.keyStack.feedStroke()
-          keyHandler.handleKey(currentEditor, keyStroke, keySource, currentContext, keyState)
+          if (!keySender.handleKey(keyStroke, keySource, keyState)) break
           first = false
           if (keyHandler.maxMapDepthReached) break
         }
@@ -175,17 +169,16 @@ class ToExpressionMappingInfo(
     // E.g. `:map ab abcd`. When typing `ab`, Vim will process `abcd`, executing `a` and inserting `bcd`.
     // See `:help recursive_mapping`
     val lhsIsPrefixOfRhs = KeyHandler.isPrefix(fromKeys, toKeys)
+    val keySender = CurrentWindowKeySender(editor, context)
     var first = true
     for (keyStroke in toKeys) {
-      val (currentEditor, currentContext) = editorForNextKey(editor, context) ?: break
       val keySource = if (!isRecursive || (first && lhsIsPrefixOfRhs)) {
         KeySource.MAPPED_NON_RECURSIVE
       }
       else {
         KeySource.MAPPED
       }
-      val keyHandler = KeyHandler.getInstance()
-      keyHandler.handleKey(currentEditor, keyStroke, keySource, currentContext, keyState)
+      if (!keySender.handleKey(keyStroke, keySource, keyState)) break
       first = false
     }
   }

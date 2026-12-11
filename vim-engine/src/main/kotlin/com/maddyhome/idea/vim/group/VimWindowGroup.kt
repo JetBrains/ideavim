@@ -9,6 +9,7 @@ package com.maddyhome.idea.vim.group
 
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
+import com.maddyhome.idea.vim.api.VimEditor
 
 interface VimWindowGroup {
   fun selectWindowInRow(caret: VimCaret, context: ExecutionContext, relativePosition: Int, vertical: Boolean)
@@ -26,4 +27,7 @@ interface VimWindowGroup {
   fun splitWindowHorizontal(context: ExecutionContext, filename: String, focusNew: Boolean = true)
   fun closeCurrentWindow(context: ExecutionContext)
   fun closeAll(context: ExecutionContext)
+
+  /** Null when the current window shows [editor] */
+  fun currentWindowEditorIfSwitchedFrom(editor: VimEditor): VimEditor?
 }
