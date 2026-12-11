@@ -188,4 +188,11 @@ class MotionPercentOrMatchActionJavaTest : VimJavaTestCase() {
    */
       """.trimIndent())
   }
+
+  @Test
+  fun `test percent on unmatched paren in string inside comment stays`() {
+    configureByJavaText("// \"$c(\" x\nfoo(a)")
+    typeText("%")
+    assertState("// \"$c(\" x\nfoo(a)")
+  }
 }
