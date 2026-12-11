@@ -20,6 +20,9 @@ import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import com.intellij.testFramework.replaceService
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.newapi.vim
+import com.maddyhome.idea.vim.state.mode.Mode
+import com.maddyhome.idea.vim.vimscript.model.CommandLineVimLContext
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -101,5 +104,24 @@ class WindowSwitchInReplayedKeysTest : VimTestCase() {
 
     assertEquals("fooleft", leftEditor.document.text)
     assertEquals("right", rightEditor.document.text)
+  }
+
+  @Test
+  fun `test keys after a window command in normal command go to the new window`() {
+    ApplicationManager.getApplication().invokeAndWait {
+      val context = injector.executionContextManager.getEditorExecutionContext(rightEditor.vim)
+      injector.vimscriptExecutor.execute(
+        """execute "normal \<C-W>wifoo"""",
+        rightEditor.vim,
+        context,
+        skipHistory = true,
+        indicateErrors = true,
+        CommandLineVimLContext,
+      )
+    }
+
+    assertEquals("fooleft", leftEditor.document.text)
+    assertEquals("right", rightEditor.document.text)
+    assertEquals(Mode.NORMAL(), leftEditor.vim.mode)
   }
 }
