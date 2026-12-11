@@ -10,7 +10,6 @@ package com.maddyhome.idea.vim.group
 import com.intellij.codeInsight.completion.CompletionPhase
 import com.intellij.codeInsight.completion.impl.CompletionServiceImpl
 import com.intellij.openapi.diagnostic.logger
-import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.util.PotemkinProgress
 import com.maddyhome.idea.vim.KeyHandler.Companion.getInstance
@@ -18,10 +17,10 @@ import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.helper.MessageHelper
+import com.maddyhome.idea.vim.key.CurrentWindowKeySender
 import com.maddyhome.idea.vim.key.KeySource
 import com.maddyhome.idea.vim.macro.VimMacroBase
 import com.maddyhome.idea.vim.newapi.ij
-import com.maddyhome.idea.vim.newapi.vim
 
 /**
  * Used to handle playback of macros
@@ -61,8 +60,7 @@ class MacroGroup : VimMacroBase() {
     myPotemkinProgress.fraction = 0.0
     try {
       myPotemkinProgress.text2 = if (isInternalMacro) "Executing internal macro" else ""
-      val fileEditorManager = FileEditorManager.getInstance(project)
-      val initialSelectedEditor = fileEditorManager.selectedTextEditor
+      val keySender = CurrentWindowKeySender(editor, context)
       val runnable = runnable@{
         try {
           // Handle one keystroke then queue up the next key
@@ -72,26 +70,14 @@ class MacroGroup : VimMacroBase() {
               while (keyStack.hasStroke()) {
                 val key = keyStack.feedStroke()
                 myPotemkinProgress.checkCanceled()
-                val keyHandler = getInstance()
-                val nowSelected = fileEditorManager.selectedTextEditor
-                val currentEditor = if (nowSelected != null && nowSelected != initialSelectedEditor) {
-                  nowSelected.vim
-                } else {
-                  editor
-                }
+                var hasEditor = true
                 ProgressManager.getInstance().executeNonCancelableSection {
                   // Prevent autocompletion during macros.
                   // See https://github.com/JetBrains/ideavim/pull/772 for details
                   CompletionServiceImpl.setCompletionPhase(CompletionPhase.NoCompletion)
-                  keyHandler.handleKey(
-                    currentEditor,
-                    key,
-                    KeySource.MACRO_PLAYBACK,
-                    context,
-                    keyHandler.keyHandlerState
-                  )
+                  hasEditor = keySender.handleKey(key, KeySource.MACRO_PLAYBACK)
                 }
-                if (injector.messages.isError()) return@runnable
+                if (!hasEditor || injector.messages.isError()) return@runnable
               }
             } finally {
               keyStack.resetFirst()

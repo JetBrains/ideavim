@@ -92,4 +92,14 @@ class WindowSwitchInReplayedKeysTest : VimTestCase() {
     assertEquals("fooleft", leftEditor.document.text)
     assertEquals("right", rightEditor.document.text)
   }
+
+  @Test
+  fun `test keys after a window command in a macro go to the new window`() {
+    enterCommand("""let @a = "\<C-W>wifoo\<Esc>"""")
+
+    typeText(injector.parser.parseKeys("@a"), rightEditor, fixture.project)
+
+    assertEquals("fooleft", leftEditor.document.text)
+    assertEquals("right", rightEditor.document.text)
+  }
 }
