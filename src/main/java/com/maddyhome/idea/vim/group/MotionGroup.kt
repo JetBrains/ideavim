@@ -291,6 +291,7 @@ class MotionGroup : VimMotionGroupBase() {
           val range = action.getRange(caret.vim) ?: return null
           start = range.startOffset
           end = range.endOffset
+          if (argument.isLinewiseMotion()) end--
         }
 
         else -> throw RuntimeException("Commands doesn't take " + action.javaClass.simpleName + " as an operator")
