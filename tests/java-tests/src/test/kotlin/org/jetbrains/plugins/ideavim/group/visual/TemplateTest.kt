@@ -20,6 +20,7 @@ import com.intellij.injected.editor.EditorWindow
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
+import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.refactoring.introduceVariable.IntroduceVariableHandler
 import com.intellij.refactoring.rename.inplace.VariableInplaceRenameHandler
@@ -1349,15 +1350,7 @@ class TemplateTest : VimJavaTestCase() {
     )
     enterCommand("set idearefactormode=keep")
 
-    ApplicationManager.getApplication().invokeAndWait {
-      var expression: PsiExpression? = null
-      ApplicationManager.getApplication().runReadAction {
-        val element = fixture.file.findElementAt(fixture.editor.caretModel.offset)
-        expression = PsiTreeUtil.getParentOfType(element, PsiExpression::class.java, false)
-      }
-      IntroduceVariableHandler().invoke(fixture.project, fixture.editor, expression!!)
-      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-    }
+    introduceVariable()
 
     assertModeDoesNotChange(fixture.editor, Mode.NORMAL())
     assertTemplateActive()
@@ -1383,15 +1376,7 @@ class TemplateTest : VimJavaTestCase() {
       """.trimMargin()
     )
 
-    ApplicationManager.getApplication().invokeAndWait {
-      var expression: PsiExpression? = null
-      ApplicationManager.getApplication().runReadAction {
-        val element = fixture.file.findElementAt(fixture.editor.caretModel.offset)
-        expression = PsiTreeUtil.getParentOfType(element, PsiExpression::class.java, false)
-      }
-      IntroduceVariableHandler().invoke(fixture.project, fixture.editor, expression!!)
-      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-    }
+    introduceVariable()
     waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
 
     ApplicationManager.getApplication().invokeAndWait {
@@ -1407,6 +1392,32 @@ class TemplateTest : VimJavaTestCase() {
     }
   }
 
+  @Test
+  fun `test typing in Select mode keeps introduce variable name suggestions open`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    ${c}getProductByIdAndName();
+        |  }
+        |  static String getProductByIdAndName() { return null; }
+        |}
+      """.trimMargin()
+    )
+
+    introduceVariable(PsiMethodCallExpression::class.java)
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    assertNotNull(LookupManager.getActiveLookup(fixture.editor))
+
+    typeText("na")
+
+    assertMode(Mode.INSERT)
+    assertTemplateActive()
+    val suggestions = fixture.lookupElementStrings ?: fail("Name suggestions were closed")
+    assertTrue("name" in suggestions)
+    assertFalse("product" in suggestions)
+  }
+
   private fun startRenaming(handler: VariableInplaceRenameHandler) {
     val editor = if (fixture.editor is EditorWindow) (fixture.editor as EditorWindow).delegate else fixture.editor
 
@@ -1418,6 +1429,17 @@ class TemplateTest : VimJavaTestCase() {
       ApplicationManager.getApplication().runWriteAction {
         handler.doRename(elementToRename!!, editor, dataContext)
       }
+    }
+  }
+
+  private fun introduceVariable(expressionClass: Class<out PsiExpression> = PsiExpression::class.java) {
+    ApplicationManager.getApplication().invokeAndWait {
+      val expression = ApplicationManager.getApplication().runReadAction<PsiExpression?> {
+        val element = fixture.file.findElementAt(fixture.editor.caretModel.offset)
+        PsiTreeUtil.getParentOfType(element, expressionClass, false)
+      }
+      IntroduceVariableHandler().invoke(fixture.project, fixture.editor, expression!!)
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
     }
   }
 

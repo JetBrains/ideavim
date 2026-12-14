@@ -291,7 +291,7 @@ interface VimEditor {
   val projectId: String
 
   fun exitInsertMode(context: ExecutionContext)
-  fun exitSelectModeNative(adjustCaret: Boolean)
+  fun exitSelectModeNative(adjustCaret: Boolean, nextMode: Mode = mode.returnTo)
 
   var vimLastSelectionType: SelectionType?
 

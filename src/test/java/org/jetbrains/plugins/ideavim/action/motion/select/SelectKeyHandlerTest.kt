@@ -343,4 +343,16 @@ class SelectKeyHandlerTest : VimTestCase() {
     assertCaretsVisualAttributes()
     assertMode(Mode.NORMAL())
   }
+
+  @TestWithoutNeovim(SkipNeovimReason.SELECT_MODE)
+  @Test
+  fun `test typing in select mode in read-only file returns to normal mode`() {
+    configureByText("${c}I found it in a legendary land")
+    fixture.editor.document.setReadOnly(true)
+
+    typeText("gh<S-Right>x")
+
+    assertMode(Mode.NORMAL())
+    assertState("I ${c}found it in a legendary land")
+  }
 }
