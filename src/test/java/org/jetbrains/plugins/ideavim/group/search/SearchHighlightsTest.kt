@@ -680,6 +680,22 @@ class SearchHighlightsTest : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
   @Test
+  fun `test star search highlights do not cover matches far off screen`() {
+    configureByLines(200, "lorem ipsum dolor sit amet,")
+    enterCommand("set hlsearch")
+
+    typeText("*")
+
+    val highlightedLines = highlightedLines()
+    assertTrue(0 in highlightedLines, "The top of the file is on screen, so its match should be highlighted")
+    assertFalse(
+      199 in highlightedLines,
+      "The last line is several screens away and should not be highlighted, but lines $highlightedLines are",
+    )
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
   fun `test scrolling highlights the matches that come into view`() {
     configureByLines(200, "lorem ipsum dolor sit amet,")
     enterCommand("set hlsearch")
