@@ -25,6 +25,7 @@ import com.maddyhome.idea.vim.handler.Motion
 import com.maddyhome.idea.vim.handler.MotionActionHandler
 import com.maddyhome.idea.vim.handler.toMotionOrError
 import com.maddyhome.idea.vim.vimscript.model.CommandLineVimLContext
+import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
 import java.util.*
 
 @CommandOrMotion(
@@ -170,17 +171,19 @@ class ProcessExCommandEntryAction : MotionActionHandler.SingleExecution() {
 
       logger.debug("processing command")
 
-      val text = argument.string
-      val keyState = KeyHandler.getInstance().keyHandlerState
-      val shouldSkipHistory = keyState.mappingState.isExecutingMap() || injector.macro.isExecutingMacro
-      injector.vimscriptExecutor.execute(text, editor, context, shouldSkipHistory, true, CommandLineVimLContext)
+      executeCommandLine(editor, context, argument.string)
     } catch (e: ExException) {
       injector.messages.showErrorMessage(editor, e.message)
     } catch (bad: Exception) {
       logger.error("Error during command execution", bad)
       injector.messages.indicateError()
     }
-    // TODO support motions for commands
     return Motion.NoMotion
   }
+}
+
+internal fun executeCommandLine(editor: VimEditor, context: ExecutionContext, text: String): ExecutionResult {
+  val keyState = KeyHandler.getInstance().keyHandlerState
+  val shouldSkipHistory = keyState.mappingState.isExecutingMap() || injector.macro.isExecutingMacro
+  return injector.vimscriptExecutor.execute(text, editor, context, shouldSkipHistory, true, CommandLineVimLContext)
 }

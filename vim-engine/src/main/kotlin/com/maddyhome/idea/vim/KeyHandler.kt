@@ -8,6 +8,7 @@
 package com.maddyhome.idea.vim
 
 import com.maddyhome.idea.vim.action.change.VimRedoBuffer
+import com.maddyhome.idea.vim.action.ex.ExCommandMotion
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.getLineEndOffset
@@ -457,11 +458,16 @@ class KeyHandler {
     override fun run() {
       val editorState = injector.vimState
 
+      // Nested commands of an Ex command motion (`:normal`) replace the executing command and reset the register
+      val resolvedCmd = ExCommandMotion.resolve(editor, context, cmd)
       val register = cmd.register
       if (register != null) {
         injector.registerGroup.selectRegister(register)
       }
-      injector.actionExecutor.executeVimAction(editor, cmd.action, context, operatorArguments)
+      if (resolvedCmd != null) {
+        editorState.executingCommand = resolvedCmd
+        injector.actionExecutor.executeVimAction(editor, resolvedCmd.action, context, operatorArguments)
+      }
 
       if (isSingleCommandFromInsert && editorState.mode is Mode.INSERT) {
         restoreCursorAfterInsertNormal(editor, editorState)

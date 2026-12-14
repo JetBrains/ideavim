@@ -93,8 +93,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
   @JvmField
   protected var vimDocument: VimDocument? = null
 
-  @JvmField
-  protected var lastInsert: Command? = null
+  private var lastInsertRepeatCount0 = 0
 
   @JvmField
   protected var processingEscape = false
@@ -679,7 +678,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       }
       editor.mode = Mode.NORMAL()
     } else {
-      lastInsert = cmd
+      lastInsertRepeatCount0 = cmd?.let(::insertRepeatCount0) ?: 0
       clearRecordedStrokes()
       val myVimDocument = vimDocument
       if (myVimDocument != null && vimDocumentListener != null) {
@@ -846,17 +845,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       if (editor.mode is Mode.REPLACE) {
         editor.insertMode = true
       }
-      val repeatCount0 = lastInsert?.let {
-        // How many times do we want to *repeat* the insert? For a simple insert or change action, this is count-1. But if
-        // the command is an operator+motion, then the count applies to the motion, not the insert/change. I.e., `2cw`
-        // changes two words, rather than inserting the change twice. This is the only place where we need to know who the
-        // count applies to
-        if (CommandFlags.FLAG_NO_REPEAT_INSERT in it.flags || it.action.argumentType == Argument.Type.MOTION) {
-          0
-        } else {
-          it.count - 1
-        }
-      } ?: 0
+      val repeatCount0 = lastInsertRepeatCount0
       if (vimDocument != null && vimDocumentListener != null) {
         vimDocument!!.removeChangeListener(vimDocumentListener!!)
         vimDocumentListener = null
@@ -881,6 +870,17 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       pendingAutoIndent = false
     }
   }
+
+  /**
+   * Count-1, or 0 when the count belongs to the operator's motion (`2cw` changes two words, it doesn't insert twice) or
+   * the command doesn't repeat its insert
+   */
+  private fun insertRepeatCount0(cmd: Command): Int =
+    if (CommandFlags.FLAG_NO_REPEAT_INSERT in cmd.flags || cmd.action.argumentType == Argument.Type.MOTION) {
+      0
+    } else {
+      cmd.count - 1
+    }
 
   /**
    * Removes the indent that was inserted automatically for `cc`, `S`, `o`, `O` or Enter, as `stop_insert()` (edit.c)
