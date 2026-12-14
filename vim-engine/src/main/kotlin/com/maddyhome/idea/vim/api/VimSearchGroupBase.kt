@@ -439,11 +439,17 @@ abstract class VimSearchGroupBase : VimSearchGroup {
   ): Int {
     val range = injector.searchHelper.findWordAtOrFollowingCursor(editor, caret, isBigWord = false) ?: return -1
 
-    val start = range.startOffset
-    val end = range.endOffset
-    val pattern: String = if (whole) "\\<${editor.getText(start, end)}\\>" else editor.getText(start, end)
+    val escapedWord = escapeMagicChars(editor.getText(range.startOffset, range.endOffset))
+    val pattern = if (whole) "\\<$escapedWord\\>" else escapedWord
 
     return searchWord(pattern, dir, editor, range, count)
+  }
+
+  private fun escapeMagicChars(text: String): String = buildString {
+    for (ch in text) {
+      if (ch in MAGIC_CHARS) append('\\')
+      append(ch)
+    }
   }
 
   override fun searchWord(
@@ -1586,3 +1592,5 @@ private data class SubstituteCommandArguments(
   val substituteString: String,
   val range: LineRange,
 )
+
+private const val MAGIC_CHARS = ".*~[^$\\"

@@ -9,7 +9,6 @@
 package org.jetbrains.plugins.ideavim.action.motion.search
 
 import com.maddyhome.idea.vim.state.mode.Mode
-import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 
@@ -36,15 +35,6 @@ class SearchWholeWordForwardActionTest : VimTestCase() {
     assertPluginError(false)
   }
 
-  @VimBehaviorDiffers(
-    originalVimAfter =
-      """
-          I found it in a legendary land
-          all rocks and lavender and tufted grass,
-          where it was settled on some sodden sand
-          hard by the torrent of a mountain pass$c.
-        """,
-  )
   @Test
   fun `test last dot`() {
     doTest(
@@ -56,10 +46,10 @@ class SearchWholeWordForwardActionTest : VimTestCase() {
           hard by the torrent of a mountain pass$c.
       """.trimIndent(),
       """
-          ${c}I found it in a legendary land
+          I found it in a legendary land
           all rocks and lavender and tufted grass,
           where it was settled on some sodden sand
-          hard by the torrent of a mountain pass.
+          hard by the torrent of a mountain pass$c.
       """.trimIndent(),
       Mode.NORMAL(),
     )
@@ -106,6 +96,64 @@ class SearchWholeWordForwardActionTest : VimTestCase() {
 
     typeText("*")
     assertPosition(5, 0)
+  }
+
+  @Test
+  fun `test word with asterisk in iskeyword`() {
+    configureByText(
+      """
+      foo
+      foo$c*
+      foo.
+      foo*
+      """.trimIndent(),
+    )
+    enterCommand("set iskeyword+=*,.")
+    typeText("*")
+    assertPosition(3, 0)
+  }
+
+  @Test
+  fun `test word with dot in iskeyword`() {
+    configureByText(
+      """
+      foo$c.
+      foo
+      foo*
+      foo.
+      """.trimIndent(),
+    )
+    enterCommand("set iskeyword+=*,.")
+    typeText("*")
+    assertPosition(3, 0)
+  }
+
+  @Test
+  fun `test word with tilde in iskeyword`() {
+    configureByText(
+      """
+      ${c}a~b
+      ab
+      a~b
+      """.trimIndent(),
+    )
+    enterCommand("set iskeyword+=~")
+    typeText("*")
+    assertPosition(2, 0)
+  }
+
+  @Test
+  fun `test word with backslash and brackets in iskeyword`() {
+    configureByText(
+      """
+      ${c}a\[b]
+      ab
+      a\[b]
+      """.trimIndent(),
+    )
+    enterCommand("set iskeyword+=\\,[,]")
+    typeText("*")
+    assertPosition(2, 0)
   }
 
   @Test
