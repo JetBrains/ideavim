@@ -68,4 +68,29 @@ class ExCommandMotionTest : VimTestCase() {
     typeText("\"ayin\"")
     assertRegister('a', "123")
   }
+
+  @Test
+  fun `test repeat change with operator-pending mapping that selects text with normal command`() {
+    configureByText(
+      """
+        |${c}first("123")
+        |second("456")
+      """.trimMargin()
+    )
+    enterCommand("onoremap in\" :<C-U>normal! f\"vi\"<CR>")
+    typeText("cin\"new<Esc>j0.")
+    assertState(
+      """
+        |first("new")
+        |second("ne${c}w")
+      """.trimMargin()
+    )
+  }
+
+  @Test
+  fun `test repeat delete with ex command motion`() {
+    configureByText("${c}alpha bravo charlie")
+    typeText("d:normal! 6l<CR>.")
+    assertState("${c}charlie")
+  }
 }
