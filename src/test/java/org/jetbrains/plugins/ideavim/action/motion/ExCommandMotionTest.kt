@@ -93,4 +93,52 @@ class ExCommandMotionTest : VimTestCase() {
     typeText("d:normal! 6l<CR>.")
     assertState("${c}charlie")
   }
+
+  // VIM-3509
+  @Test
+  fun `test delete lines with normal command as motion`() {
+    configureByText(
+      """
+        |${c}1
+        |2
+        |3
+        |4
+        |5
+        |6
+        |7
+      """.trimMargin()
+    )
+    typeText("d:normal5j<CR>")
+    assertState(
+      """
+        |${c}6
+        |7
+      """.trimMargin()
+    )
+  }
+
+  // VIM-3509
+  @Test
+  fun `test delete with operator-pending mapping that selects a paragraph linewise`() {
+    configureByText(
+      """
+        |one
+        |
+        |${c}two
+        |three
+        |
+        |four
+      """.trimMargin()
+    )
+    enterCommand("omap ap2 :normal Vip<CR>")
+    typeText("dap2")
+    assertState(
+      """
+        |one
+        |
+        |${c}
+        |four
+      """.trimMargin()
+    )
+  }
 }
