@@ -71,6 +71,7 @@ abstract class IdeaVimBuildType(init: BuildType.() -> Unit) : BuildType({
         +:tests/long-running-tests/build/reports => long-running-tests-reports.zip
         +:tests/property-tests/build/reports => property-tests-reports.zip
         +:/mnt/agent/temp/buildTmp/ => buildTmp.zip
+        -:/mnt/agent/temp/buildTmp/*.alive => buildTmp.zip
     """.trimIndent()
 
   params {
