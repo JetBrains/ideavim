@@ -502,4 +502,14 @@ $c("("")")
     typeText("%")
     assertState("""('^abc/(?P<user_id>\d+$c)/$',)""")
   }
+
+  @Test
+  @TestFor(issues = ["VIM-524"])
+  fun `test backtick backtick returns to position before percent`() {
+    configureByText("x.foreach$c(a, b)")
+    typeText("%")
+    assertState("x.foreach(a, b$c)")
+    typeText("``")
+    assertState("x.foreach$c(a, b)")
+  }
 }
