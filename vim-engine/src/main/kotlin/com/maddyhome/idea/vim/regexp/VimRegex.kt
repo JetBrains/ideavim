@@ -773,7 +773,7 @@ class VimRegex(
 
     override fun exitInsertMode(context: ExecutionContext) {}
 
-    override fun exitSelectModeNative(adjustCaret: Boolean) {}
+    override fun exitSelectModeNative(adjustCaret: Boolean, nextMode: Mode) {}
 
     override var vimLastSelectionType: SelectionType? = null
 

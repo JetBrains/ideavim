@@ -1178,11 +1178,12 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     SelectionVimListenerSuppressor.lock {
       res = processKey(editor, key, processResultBuilder)
       processResultBuilder.addExecutionStep { _, lambdaEditor, lambdaContext ->
-        lambdaEditor.exitSelectModeNative(false)
+        val continuesInInsert = isPrintableChar(key.keyChar) || activeTemplateWithLeftRightMotion(lambdaEditor, key)
+        // Passing through Normal mode would move the caret and close the IDE completion lookup
+        val nextMode = if (continuesInInsert && lambdaEditor.isWritable()) Mode.INSERT else lambdaEditor.mode.returnTo
+        lambdaEditor.exitSelectModeNative(false, nextMode)
         KeyHandler.getInstance().reset(lambdaEditor)
-        if (isPrintableChar(key.keyChar) || activeTemplateWithLeftRightMotion(lambdaEditor, key)) {
-          injector.changeGroup.insertBeforeCaret(lambdaEditor, lambdaContext)
-        }
+        if (continuesInInsert) injector.changeGroup.insertBeforeCaret(lambdaEditor, lambdaContext)
       }
     }
     return res

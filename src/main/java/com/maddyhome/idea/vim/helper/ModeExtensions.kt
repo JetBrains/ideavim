@@ -22,16 +22,17 @@ import com.maddyhome.idea.vim.listener.SelectionVimListenerSuppressor
 import com.maddyhome.idea.vim.newapi.IjEditorExecutionContext
 import com.maddyhome.idea.vim.newapi.IjVimCaret
 import com.maddyhome.idea.vim.newapi.vim
+import com.maddyhome.idea.vim.state.mode.Mode
 import com.maddyhome.idea.vim.state.mode.inSelectMode
 
 /** [adjustCaretPosition] - if true, caret will be moved one char left if it's on the line end */
-fun VimEditor.exitSelectMode(adjustCaretPosition: Boolean) {
+fun VimEditor.exitSelectMode(adjustCaretPosition: Boolean, nextMode: Mode = mode.returnTo) {
   if (!this.inSelectMode) return
 
   // Cancel any pending visual timer mode change. When the user explicitly exits SELECT mode,
   // we don't want a delayed selection change handler to override their intent.
   VimVisualTimer.drop()
-  mode = mode.returnTo
+  mode = nextMode
   SelectionVimListenerSuppressor.lock {
     carets().forEach { vimCaret ->
       val caret = (vimCaret as IjVimCaret).caret

@@ -454,8 +454,8 @@ open class IjVimEditor(editor: Editor) : MutableLinearEditor, VimEditorBase() {
     editor.exitInsertMode(context.ij)
   }
 
-  override fun exitSelectModeNative(adjustCaret: Boolean) {
-    this.exitSelectMode(adjustCaret)
+  override fun exitSelectModeNative(adjustCaret: Boolean, nextMode: Mode) {
+    this.exitSelectMode(adjustCaret, nextMode)
   }
 
   override fun startGuardedBlockChecking() {
