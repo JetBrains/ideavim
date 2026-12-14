@@ -27,6 +27,16 @@ class InsertSingleCommandActionTest : SingleCommandActionTest() {
   }
 
   @Test
+  fun `test ctrl-o db at end of file`() {
+    doTest(
+      listOf(command, "<C-O>", "db"),
+      "first line\nsecond line${c}",
+      "first line\nsecond ${c}e",
+      mode,
+    )
+  }
+
+  @Test
   fun `test ctrl-o x at end of line`() {
     doTest(
       listOf(command, "<C-O>", "x"),
