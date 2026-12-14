@@ -21,4 +21,19 @@ class SearchWholeWordBackwardActionTest : VimTestCase() {
     doTest("#", "", "", Mode.NORMAL())
     assertPluginError(false)
   }
+
+  @Test
+  fun `test word with asterisk in iskeyword`() {
+    configureByText(
+      """
+      foo*
+      foo.
+      foo
+      foo$c*
+      """.trimIndent(),
+    )
+    enterCommand("set iskeyword+=*,.")
+    typeText("#")
+    assertPosition(0, 0)
+  }
 }
