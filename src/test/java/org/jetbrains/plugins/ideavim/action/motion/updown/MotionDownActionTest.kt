@@ -13,12 +13,19 @@ package org.jetbrains.plugins.ideavim.action.motion.updown
 import com.intellij.codeInsight.daemon.impl.HintRenderer
 import com.intellij.idea.TestFor
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.CustomFoldRegion
+import com.intellij.openapi.editor.CustomFoldRegionRenderer
+import com.intellij.openapi.editor.markup.TextAttributes
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.state.mode.Mode
 import com.maddyhome.idea.vim.state.mode.SelectionType
+import org.jetbrains.plugins.ideavim.SkipNeovimReason
+import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
+import java.awt.Graphics2D
+import java.awt.geom.Rectangle2D
 
 /**
  * @author Alex Plate
@@ -474,5 +481,81 @@ class MotionDownActionTest : VimTestCase() {
       linel${c}ong
     """.trimIndent()
     )
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.FOLDING)
+  @Test
+  fun `test count motion down counts rendered doc comment as one line`() {
+    configureByText(
+      """
+        |${c}class Foo {
+        |    /**
+        |     * Alpha doc.
+        |     */
+        |    int alpha;
+        |
+        |    /**
+        |     * Beta doc.
+        |     */
+        |    int beta;
+        |
+        |    /**
+        |     * Gamma doc.
+        |     */
+        |    int gamma;
+        |    int delta;
+        |}
+      """.trimMargin(),
+    )
+    renderDocComment(1, 3)
+    renderDocComment(6, 8)
+    renderDocComment(11, 13)
+
+    typeText("8j")
+
+    assertState(
+      """
+        |class Foo {
+        |    /**
+        |     * Alpha doc.
+        |     */
+        |    int alpha;
+        |
+        |    /**
+        |     * Beta doc.
+        |     */
+        |    int beta;
+        |
+        |    /**
+        |     * Gamma doc.
+        |     */
+        |${c}    int gamma;
+        |    int delta;
+        |}
+      """.trimMargin(),
+    )
+  }
+
+  private fun renderDocComment(startLine: Int, endLine: Int) {
+    ApplicationManager.getApplication().invokeAndWait {
+      val editor = fixture.editor
+      editor.foldingModel.runBatchFoldingOperation {
+        editor.foldingModel.addCustomLinesFolding(
+          startLine,
+          endLine,
+          object : CustomFoldRegionRenderer {
+            override fun calcWidthInPixels(region: CustomFoldRegion) = 100
+            override fun calcHeightInPixels(region: CustomFoldRegion) = editor.lineHeight
+            override fun paint(
+              region: CustomFoldRegion,
+              g: Graphics2D,
+              targetRegion: Rectangle2D,
+              textAttributes: TextAttributes,
+            ) {
+            }
+          },
+        )
+      }
+    }
   }
 }
