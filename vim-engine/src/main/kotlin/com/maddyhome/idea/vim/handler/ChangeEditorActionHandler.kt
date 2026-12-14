@@ -56,30 +56,6 @@ sealed class ChangeEditorActionHandler(runForEachCaret: Boolean) : EditorActionH
     ): Boolean
   }
 
-  abstract class ConditionalSingleExecution : ChangeEditorActionHandler(true) {
-    abstract fun runAsMulticaret(
-      editor: VimEditor,
-      context: ExecutionContext,
-      cmd: Command,
-      operatorArguments: OperatorArguments,
-    ): Boolean
-
-    abstract fun execute(
-      editor: VimEditor,
-      caret: VimCaret,
-      context: ExecutionContext,
-      argument: Argument?,
-      operatorArguments: OperatorArguments,
-    ): Boolean
-
-    abstract fun execute(
-      editor: VimEditor,
-      context: ExecutionContext,
-      argument: Argument?,
-      operatorArguments: OperatorArguments,
-    ): Boolean
-  }
-
   private val worked = arrayOf(true)
 
   final override fun baseExecute(
@@ -109,21 +85,6 @@ sealed class ChangeEditorActionHandler(runForEachCaret: Boolean) : EditorActionH
 
         is SingleExecution -> {
           worked[0] = execute(editor, context, cmd.argument, operatorArguments)
-        }
-
-        is ConditionalSingleExecution -> {
-          // The handler is registered as multicaret run. So, if we want to execute the handler once, we call
-          //   it only on main caret iteration.
-          val runAsMulticaret = this.runAsMulticaret(editor, context, cmd, operatorArguments)
-          if (runAsMulticaret) {
-            if (!execute(editor, caret, context, cmd.argument, operatorArguments)) {
-              worked[0] = false
-            }
-          } else {
-            if (caret == editor.currentCaret()) {
-              worked[0] = execute(editor, context, cmd.argument, operatorArguments)
-            }
-          }
         }
       }
     } catch (e: java.lang.Exception) {

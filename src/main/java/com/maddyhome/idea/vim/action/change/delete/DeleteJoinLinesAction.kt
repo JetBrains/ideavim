@@ -10,7 +10,6 @@ package com.maddyhome.idea.vim.action.change.delete
 import com.intellij.vim.annotations.CommandOrMotion
 import com.intellij.vim.annotations.Mode
 import com.maddyhome.idea.vim.api.ExecutionContext
-import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.command.Argument
@@ -24,28 +23,8 @@ import com.maddyhome.idea.vim.newapi.ijOptions
   modes = [Mode.NORMAL],
   description = "Join [count] lines (at least two) without inserting or removing any spaces."
 )
-class DeleteJoinLinesAction : ChangeEditorActionHandler.ConditionalSingleExecution() {
+class DeleteJoinLinesAction : ChangeEditorActionHandler.SingleExecution() {
   override val type: Command.Type = Command.Type.DELETE
-  override fun runAsMulticaret(
-    editor: VimEditor,
-    context: ExecutionContext,
-    cmd: Command,
-    operatorArguments: OperatorArguments,
-  ): Boolean {
-    return !injector.ijOptions(editor).ideajoin
-  }
-
-  override fun execute(
-    editor: VimEditor,
-    caret: VimCaret,
-    context: ExecutionContext,
-    argument: Argument?,
-    operatorArguments: OperatorArguments,
-  ): Boolean {
-    injector.editorGroup.notifyIdeaJoin(editor)
-
-    return injector.changeGroup.deleteJoinLines(editor, context, caret, operatorArguments.count1, false)
-  }
 
   override fun execute(
     editor: VimEditor,
@@ -54,6 +33,16 @@ class DeleteJoinLinesAction : ChangeEditorActionHandler.ConditionalSingleExecuti
     operatorArguments: OperatorArguments,
   ): Boolean {
     if (editor.isOneLineMode()) return false
-    return injector.changeGroup.joinViaIdeaByCount(editor, context, operatorArguments.count1)
+    if (injector.ijOptions(editor).ideajoin) {
+      return injector.changeGroup.joinViaIdeaByCount(editor, context, operatorArguments.count1)
+    }
+    injector.editorGroup.notifyIdeaJoin(editor)
+    var res = true
+    editor.nativeCarets().sortedByDescending { it.offset }.forEach { caret ->
+      if (!injector.changeGroup.deleteJoinLines(editor, context, caret, operatorArguments.count1, false)) {
+        res = false
+      }
+    }
+    return res
   }
 }
