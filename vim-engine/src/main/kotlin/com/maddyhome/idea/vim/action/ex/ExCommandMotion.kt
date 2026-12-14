@@ -8,6 +8,7 @@
 
 package com.maddyhome.idea.vim.action.ex
 
+import com.maddyhome.idea.vim.action.change.VimRedoBuffer
 import com.maddyhome.idea.vim.api.CommandLineType
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.ImmutableVimCaret
@@ -44,7 +45,9 @@ object ExCommandMotion {
     if (!exString.isExCommand) return command
 
     val startOffsets = editor.carets().associateWith { it.offset }
-    if (executeCommandLine(editor, context, exString.string) is ExecutionResult.Error) return null
+    // `.` repeats the operator with its motion, not the commands the motion ran
+    val result = VimRedoBuffer.replaying { executeCommandLine(editor, context, exString.string) }
+    if (result is ExecutionResult.Error) return null
 
     // A blockwise Visual area is applied charwise
     val isLinewise = editor.mode.selectionType == SelectionType.LINE_WISE
