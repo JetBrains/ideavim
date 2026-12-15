@@ -184,4 +184,21 @@ class MotionLastColumnActionTest : VimTestCase() {
     """.trimIndent()
     doTest(keys, before, after, Mode.INSERT)
   }
+
+  @Test
+  fun `test delete selection made with dollar motion joins next line`() {
+    doTest(
+      "v\$x",
+      """
+            alpha ${c}bravo charlie
+            second line
+            third line
+      """.trimIndent(),
+      """
+            alpha ${c}second line
+            third line
+      """.trimIndent(),
+      Mode.NORMAL(),
+    )
+  }
 }
