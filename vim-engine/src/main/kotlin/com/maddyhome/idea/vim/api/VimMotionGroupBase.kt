@@ -171,27 +171,28 @@ abstract class VimMotionGroupBase : VimMotionGroup {
   override fun getHorizontalMotion(
     editor: VimEditor,
     caret: ImmutableVimCaret,
-    count: Int,
+    charactersToMove: Int,
     allowPastEnd: Boolean,
     allowWrap: Boolean,
   ): Motion {
     if (editor.isVirtualEditActive()) {
-      getVirtualHorizontalMotion(editor, caret, count)?.let { return it }
+      getVirtualHorizontalMotion(editor, caret, charactersToMove)?.let { return it }
     }
 
     val text = editor.text()
+    val forward = isMoveForward(charactersToMove)
     val oldOffset = caret.offset
     var current = oldOffset
-    repeat(count.absoluteValue) {
-      val newOffset = if (count > 0) Graphemes.next(text, current) else Graphemes.prev(text, current)
-      current = newOffset ?: return@repeat
+    repeat(charactersToMove.absoluteValue) {
+      val newOffset = (if (forward) Graphemes.next(text, current) else Graphemes.prev(text, current)) ?: return@repeat
+      current = if (forward) editor.skipPastSingleLineFold(newOffset) else editor.moveToSingleLineFoldStart(newOffset)
     }
 
     val offset = if (allowWrap) {
       var newOffset = current
       val oldLine = editor.offsetToBufferPosition(oldOffset).line
       val newLine = editor.offsetToBufferPosition(newOffset).line
-      if (!allowPastEnd && count > 0 && oldLine == newLine && newOffset == editor.getLineEndForOffset(newOffset)) {
+      if (!allowPastEnd && forward && oldLine == newLine && newOffset == editor.getLineEndForOffset(newOffset)) {
         ++newOffset // here we skip the /n char and move caret one char forward
       }
       editor.normalizeOffset(newOffset, allowPastEnd)
@@ -199,8 +200,16 @@ abstract class VimMotionGroupBase : VimMotionGroup {
       editor.normalizeOffset(caret.getLine(), current, allowPastEnd)
     }
 
-    return offset.toMotionOrError()
+    return editor.moveToSingleLineFoldStart(offset).toMotionOrError()
   }
+
+  private fun isMoveForward(charactersToMove: Int): Boolean = charactersToMove > 0
+
+  private fun VimEditor.skipPastSingleLineFold(offset: Int): Int =
+    getCollapsedSingleLineFoldHiding(offset)?.endOffset ?: offset
+
+  private fun VimEditor.moveToSingleLineFoldStart(offset: Int): Int =
+    getCollapsedSingleLineFoldHiding(offset)?.startOffset ?: offset
 
   /**
    * Returns the horizontal motion that ends past the end of the line, or null if it ends inside the text

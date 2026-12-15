@@ -14,6 +14,7 @@ import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimCaretListener
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.api.isSingleLine
 import com.maddyhome.idea.vim.api.normalizeOffset
 import com.maddyhome.idea.vim.command.Argument
 import com.maddyhome.idea.vim.command.Command
@@ -292,6 +293,7 @@ sealed class MotionActionHandler : EditorActionHandlerBase(false) {
     }
 
     val foldRegion = editor.getCollapsedFoldRegionAtOffset(resultOffset)
+      ?.takeUnless { it.startOffset == resultOffset && it.isSingleLine(editor) }
     if (foldRegion != null && !foldRegion.isExpanded) {
       if (keepFold) {
         resultOffset = foldRegion.startOffset
