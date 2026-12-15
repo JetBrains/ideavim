@@ -20,7 +20,7 @@ interface VimMotionGroup {
   fun getHorizontalMotion(
     editor: VimEditor,
     caret: ImmutableVimCaret,
-    count: Int,
+    charactersToMove: Int,
     allowPastEnd: Boolean,
     allowWrap: Boolean = false,
   ): Motion
