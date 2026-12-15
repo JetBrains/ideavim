@@ -131,15 +131,15 @@ class MotionGroup_scrolloff_softWrap_Test : ScrollGeometryTestCase() {
     configureByWrappedLines()
     enterCommand("set scrolloff=5")
 
-    typeText("j".repeat(29))
+    typeText("gj".repeat(29))
     assertCaretVisualLine(29)
     assertTopVisualLine(0)
 
-    typeText("j")
+    typeText("gj")
     assertCaretVisualLine(30)
     assertTopVisualLine(1)
 
-    typeText("j")
+    typeText("gj")
     assertTopVisualLine(2)
   }
 
@@ -151,11 +151,11 @@ class MotionGroup_scrolloff_softWrap_Test : ScrollGeometryTestCase() {
     assertTopVisualLine(13)
     assertCaretScreenRow(29)
 
-    typeText("k".repeat(24))
+    typeText("gk".repeat(24))
     assertTopVisualLine(13)
     assertCaretScreenRow(5)
 
-    typeText("k")
+    typeText("gk")
     assertTopVisualLine(12)
     assertCaretScreenRow(5)
   }
@@ -168,11 +168,11 @@ class MotionGroup_scrolloff_softWrap_Test : ScrollGeometryTestCase() {
     assertTopVisualLine(100)
     assertCaretScreenRow(17)
 
-    typeText("k".repeat(12))
+    typeText("gk".repeat(12))
     assertTopVisualLine(100)
     assertCaretScreenRow(5)
 
-    typeText("k")
+    typeText("gk")
     assertTopVisualLine(99)
     assertCaretScreenRow(5)
   }
@@ -189,7 +189,7 @@ class MotionGroup_scrolloff_softWrap_Test : ScrollGeometryTestCase() {
       typeText("j")
       assertCaretScreenRow(17)
     }
-    assertTopVisualLine(133)
+    assertTopVisualLine(139)
   }
 
   @Test
