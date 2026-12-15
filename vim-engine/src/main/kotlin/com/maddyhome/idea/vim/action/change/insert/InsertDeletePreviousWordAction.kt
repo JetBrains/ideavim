@@ -13,6 +13,7 @@ import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.api.moveToSingleLineFoldStart
 import com.maddyhome.idea.vim.command.Argument
 import com.maddyhome.idea.vim.command.Command
 import com.maddyhome.idea.vim.command.CommandFlags
@@ -62,7 +63,7 @@ private fun insertDeletePreviousWord(editor: VimEditor, context: ExecutionContex
     } else {
       val motion = injector.motion.findOffsetOfNextWord(editor, pointer + 1, -1, false)
       if (motion is AbsoluteOffset) {
-        motion.offset
+        editor.moveToSingleLineFoldStart(motion.offset)
       } else {
         return false
       }
