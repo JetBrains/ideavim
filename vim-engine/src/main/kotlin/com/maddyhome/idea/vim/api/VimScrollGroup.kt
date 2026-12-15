@@ -28,6 +28,12 @@ interface VimScrollGroup {
   fun scrollCaretColumnToDisplayRightEdge(editor: VimEditor): Boolean
 
   /**
+   * Runs [action] and scrolls so the buffer line that was at the top of the window is still there, or the closed fold
+   * that now contains it
+   */
+  fun withTopLineKept(editor: VimEditor, action: () -> Unit)
+
+  /**
    * Called when scroll-related options (e.g. 'scrolloff') change for an editor.
    * Implementations should ensure the caret is still visible with the new option values.
    */
