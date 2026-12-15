@@ -10,6 +10,7 @@ package com.maddyhome.idea.vim.api
 
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.helper.VimLockLabel
+import com.maddyhome.idea.vim.mark.DeletedMarkChange
 import com.maddyhome.idea.vim.mark.Mark
 
 interface VimMarkService {
@@ -134,8 +135,9 @@ interface VimMarkService {
    * @param editor          The modified editor
    * @param delStartOffset  The offset within the editor where the deletion occurred
    * @param delLength       The length of the deleted text
+   * @return The marks inside the deleted text that were removed or moved, with their lines before the deletion
    */
-  fun updateMarksFromDelete(editor: VimEditor, delStartOffset: Int, delLength: Int)
+  fun updateMarksFromDelete(editor: VimEditor, delStartOffset: Int, delLength: Int): List<DeletedMarkChange>
 
   fun updateVisualSelectionMarks(editor: VimEditor, changeOffset: Int, oldLength: Int, newFragment: CharSequence)
 

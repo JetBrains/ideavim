@@ -45,7 +45,8 @@ object MarkUpdater : DocumentListener {
     val anEditor = getAnyEditorForDocument(doc) ?: return
     injector.markService.updateVisualSelectionMarks(anEditor, event.offset, event.oldLength, event.newFragment)
     if (event.oldLength == 0) return
-    injector.markService.updateMarksFromDelete(anEditor, event.offset, event.oldLength)
+    val changedMarks = injector.markService.updateMarksFromDelete(anEditor, event.offset, event.oldLength)
+    MarkUndoRecorder.registerUndo(anEditor, changedMarks)
   }
 
   /**
@@ -74,6 +75,6 @@ object MarkUpdater : DocumentListener {
    * all return the same results. However, we cannot use [com.maddyhome.idea.vim.api.VimEditorGroup.getEditors] because
    * the change might have come from a remote guest and there might not be an open local editor.
    */
-  private fun getAnyEditorForDocument(doc: Document) =
+  internal fun getAnyEditorForDocument(doc: Document) =
     EditorFactory.getInstance().getEditors(doc).firstOrNull()?.let { IjVimEditor(it) }
 }
