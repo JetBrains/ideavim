@@ -40,6 +40,10 @@ usual beta standards.
 * [VIM-4375](https://youtrack.jetbrains.com/issue/VIM-4375) Fixed the mode widget painting an opaque rectangle over the status bar when a terminal or agent tab is selected in the editor area
 * Fixed mappings being applied to the character inserted with [`CTRL-V`](https://vimhelp.org/insert.txt.html#i_CTRL-V) or [`CTRL-K`](https://vimhelp.org/insert.txt.html#i_CTRL-K) in Insert mode. With `inoremap a b`, typing `<C-V>a` now inserts `a`
 * [VIM-2852](https://youtrack.jetbrains.com/issue/VIM-2852) Fixed `}` and `{` skipping a line opened with `o`, `O` or Enter and left with `<Esc>` right away. The untouched indent of such a line is deleted again, unless "Keep indents on empty lines" is enabled in the code style
+* [VIM-3383](https://youtrack.jetbrains.com/issue/VIM-3383) Fixed operators followed by an Ex command motion doing nothing. With `onoremap in( :<C-U>normal! f(vi(<CR>`, `cin(` now changes the text inside the next parentheses, and `d:normal! 6l<CR>` deletes the six characters the caret moves over. `.` repeats the whole operator with its motion
+* [VIM-3398](https://youtrack.jetbrains.com/issue/VIM-3398) Fixed `gJ` failing with an error when [`'ideajoin'`](https://github.com/JetBrains/ideavim/wiki/ideajoin-examples) is enabled
+* [VIM-3444](https://youtrack.jetbrains.com/issue/VIM-3444) Fixed the name suggestions of refactorings such as Introduce Variable closing after the first character is typed over the selected name in Select mode
+* [VIM-3605](https://youtrack.jetbrains.com/issue/VIM-3605) Fixed `*` and `#` jumping to the wrong words when the word under the caret contains characters such as `.` or `*` added to [`'iskeyword'`](https://vimhelp.org/options.txt.html#%27iskeyword%27). The word is now searched literally
 
 ### Merged PRs:
 * [2166](https://github.com/JetBrains/ideavim/pull/2166) by [1grzyb1](https://github.com/1grzyb1): VIM-4351 support C-O jump list in diff view
