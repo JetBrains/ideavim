@@ -14,7 +14,10 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vcs.ui.CommitMessage
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * @author Alex Plate
@@ -82,5 +86,38 @@ class ActionCommandTest : VimTestCase() {
       ActionManager.getInstance().unregisterAction(actionId)
     }
     assertSame(fixture.editor, contextEditor)
+  }
+
+  // VIM-998
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `action command is performed in the commit message field`() {
+    configureByText("<caret>foo\n")
+    val commitMessage = CommitMessage(fixture.project)
+    lateinit var commitEditor: Editor
+    ApplicationManager.getApplication().invokeAndWait {
+      commitMessage.editorField.addNotify()
+      commitEditor = checkNotNull(commitMessage.editorField.getEditor(true))
+    }
+    var performed = false
+    val action = object : AnAction() {
+      override fun actionPerformed(e: AnActionEvent) {
+        performed = true
+      }
+    }
+    val actionId = "VimTestCommitMessageAction"
+    ActionManager.getInstance().registerAction(actionId, action)
+    try {
+      ApplicationManager.getApplication().invokeAndWait {
+        typeText(commitEditor, commandToKeys("action $actionId"))
+      }
+      assertTrue(performed)
+    } finally {
+      ActionManager.getInstance().unregisterAction(actionId)
+      ApplicationManager.getApplication().invokeAndWait {
+        commitMessage.editorField.removeNotify()
+        Disposer.dispose(commitMessage)
+      }
+    }
   }
 }
