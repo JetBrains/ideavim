@@ -39,7 +39,7 @@ class VimCollapseAllRegions : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    FoldState.closeAllFolds(editor)
+    injector.scroll.withTopLineKept(editor) { FoldState.closeAllFolds(editor) }
     return true
   }
 }
@@ -59,11 +59,7 @@ class VimExpandCollapseToggleRegion : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    injector.actionExecutor.executeAction(
-      editor,
-      name = injector.actionExecutor.ACTION_EXPAND_COLLAPSE_TOGGLE,
-      context = context
-    )
+    executeWithTopLineKept(editor, injector.actionExecutor.ACTION_EXPAND_COLLAPSE_TOGGLE, context)
     return true
   }
 }
@@ -83,11 +79,7 @@ class VimCollapseRegion : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    injector.actionExecutor.executeAction(
-      editor,
-      name = injector.actionExecutor.ACTION_COLLAPSE_REGION,
-      context = context
-    )
+    executeWithTopLineKept(editor, injector.actionExecutor.ACTION_COLLAPSE_REGION, context)
     return true
   }
 }
@@ -106,11 +98,7 @@ class VimCollapseRegionRecursively : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    injector.actionExecutor.executeAction(
-      editor,
-      name = injector.actionExecutor.ACTION_COLLAPSE_REGION_RECURSIVELY,
-      context = context
-    )
+    executeWithTopLineKept(editor, injector.actionExecutor.ACTION_COLLAPSE_REGION_RECURSIVELY, context)
     return true
   }
 }
@@ -126,7 +114,7 @@ class VimExpandAllRegions : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    FoldState.openAllFolds(editor)
+    injector.scroll.withTopLineKept(editor) { FoldState.openAllFolds(editor) }
     return true
   }
 }
@@ -146,11 +134,7 @@ class VimExpandRegion : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    injector.actionExecutor.executeAction(
-      editor,
-      name = injector.actionExecutor.ACTION_EXPAND_REGION,
-      context = context
-    )
+    executeWithTopLineKept(editor, injector.actionExecutor.ACTION_EXPAND_REGION, context)
     return true
   }
 }
@@ -170,11 +154,7 @@ class VimExpandRegionRecursively : VimActionHandler.SingleExecution() {
     cmd: Command,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    injector.actionExecutor.executeAction(
-      editor,
-      name = injector.actionExecutor.ACTION_EXPAND_REGION_RECURSIVELY,
-      context = context
-    )
+    executeWithTopLineKept(editor, injector.actionExecutor.ACTION_EXPAND_REGION_RECURSIVELY, context)
     return true
   }
 }
@@ -197,11 +177,7 @@ class VimToggleRegionRecursively : VimActionHandler.SingleExecution() {
     val caret = editor.currentCaret()
     val foldRegion = findFoldRegionAtLine(editor, caret.offset) ?: return true
     val actionName = getToggleAction(foldRegion)
-    injector.actionExecutor.executeAction(
-      editor,
-      name = actionName,
-      context = context
-    )
+    executeWithTopLineKept(editor, actionName, context)
 
     return true
   }
@@ -224,7 +200,7 @@ class VimIncrementFoldLevel : VimActionHandler.SingleExecution() {
   ): Boolean {
     val count = cmd.count.coerceAtLeast(1)
     val currentLevel = FoldState.getFoldLevel(editor)
-    FoldState.setFoldLevel(editor, currentLevel + count)
+    injector.scroll.withTopLineKept(editor) { FoldState.setFoldLevel(editor, currentLevel + count) }
     return true
   }
 }
@@ -246,7 +222,7 @@ class VimDecrementFoldLevel : VimActionHandler.SingleExecution() {
   ): Boolean {
     val currentLevel = FoldState.getFoldLevel(editor)
     val newLevel = (currentLevel - cmd.count).coerceAtLeast(0)
-    FoldState.setFoldLevel(editor, newLevel)
+    injector.scroll.withTopLineKept(editor) { FoldState.setFoldLevel(editor, newLevel) }
     return true
   }
 }
@@ -358,6 +334,12 @@ class VimDeleteFoldsRecursivelyAtCursor : VimActionHandler.SingleExecution() {
     operatorArguments: OperatorArguments,
   ): Boolean {
     return editor.deleteFoldRegionsRecursivelyAtOffset(editor.currentCaret().offset)
+  }
+}
+
+private fun executeWithTopLineKept(editor: VimEditor, actionName: String, context: ExecutionContext) {
+  injector.scroll.withTopLineKept(editor) {
+    injector.actionExecutor.executeAction(editor, name = actionName, context = context)
   }
 }
 

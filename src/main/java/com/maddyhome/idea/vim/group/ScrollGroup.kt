@@ -150,6 +150,27 @@ internal class ScrollGroup : VimScrollGroup {
     }
   }
 
+  override fun withTopLineKept(editor: VimEditor, action: () -> Unit) {
+    val ijEditor = editor.ij
+    val topVisualLine = EditorHelper.getVisualLineAtTopOfScreen(ijEditor)
+    val bottomVisualLine = EditorHelper.getVisualLineAtBottomOfScreen(ijEditor)
+    val caretWasVisible = ijEditor.caretModel.visualPosition.line in topVisualLine..bottomVisualLine
+    val topBufferLine = editor.visualLineToBufferLine(topVisualLine)
+    fun topBufferLineY() = ijEditor.visualLineToY(editor.bufferLineToVisualLine(topBufferLine))
+
+    val scrollingModel = ijEditor.scrollingModel
+    val viewportY = scrollingModel.visibleAreaOnScrollingFinished.y
+    val topBufferLineYBefore = topBufferLineY()
+    ijEditor.foldingModel.runBatchFoldingOperation(action, true, false)
+    scrollingModel.disableAnimation()
+    try {
+      EditorHelper.scrollVertically(ijEditor, viewportY + topBufferLineY() - topBufferLineYBefore)
+      if (caretWasVisible) scrollCaretIntoView(editor)
+    } finally {
+      scrollingModel.enableAnimation()
+    }
+  }
+
   override fun scrollCurrentLineToDisplayTop(editor: VimEditor, rawCount: Int, start: Boolean): Boolean {
     scrollLineToScreenLocation(editor, ScreenLocation.TOP, rawCount, start)
     return true
