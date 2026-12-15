@@ -360,7 +360,7 @@ interface VimEditor {
   fun getFoldRegionAtLine(line: Int): VimFoldRegion?
 
   /**
-   * Returns the collapsed fold region whose visual start line is [line], if any.
+   * Returns the collapsed fold region spanning several lines whose visual start line is [line], if any.
    *
    * IDE fold regions may start after the visual header line (e.g. the newline after `{`), so
    * [getFoldRegionAtLine] and [getFoldRegionsAtOffset] are not sufficient for this lookup.

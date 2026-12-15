@@ -687,13 +687,26 @@ abstract class VimMotionGroupBase : VimMotionGroup {
   }
 
   /**
-   * Expands operator range to include a collapsed fold when appropriate.
+   * Expands operator range to include collapsed folds when appropriate.
    *
-   * Linewise operators on the fold header line (e.g. `dd`) expand to the whole fold.
-   * Character-wise operators expand only when the range reaches the fold boundary
+   * A range that reaches into the hidden text of a collapsed single-line fold expands to the whole fold.
+   * Linewise operators on the header line of a fold spanning several lines (e.g. `dd`) expand to the whole fold.
+   * Character-wise operators expand to such a fold only when the range reaches the fold boundary
    * ([VimFoldRegion.startOffset], often the newline after `{` on the header line).
    */
   private fun expandRangeForCollapsedFolds(
+    editor: VimEditor,
+    caret: ImmutableVimCaret,
+    start: Int,
+    end: Int,
+    linewise: Boolean,
+  ): TextRange {
+    val startOutsideFold = editor.getCollapsedSingleLineFoldHiding(start)?.startOffset ?: start
+    val endOutsideFold = editor.getCollapsedSingleLineFoldHiding(end)?.endOffset ?: end
+    return expandRangeForCollapsedMultiLineFold(editor, caret, startOutsideFold, endOutsideFold, linewise)
+  }
+
+  private fun expandRangeForCollapsedMultiLineFold(
     editor: VimEditor,
     caret: ImmutableVimCaret,
     start: Int,
