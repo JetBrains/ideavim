@@ -315,6 +315,9 @@ fun VimFoldRegion.isSingleLine(editor: VimEditor): Boolean =
 fun VimEditor.getCollapsedSingleLineFoldHiding(offset: Int): VimFoldRegion? =
   getCollapsedFoldRegionAtOffset(offset)?.takeIf { offset > it.startOffset && it.isSingleLine(this) }
 
+fun VimEditor.getCollapsedSingleLineFoldStartingAt(offset: Int): VimFoldRegion? =
+  getCollapsedFoldRegionAtOffset(offset)?.takeIf { offset == it.startOffset && it.isSingleLine(this) }
+
 /**
  * The buffer line where a fold visually starts when collapsed.
  *
