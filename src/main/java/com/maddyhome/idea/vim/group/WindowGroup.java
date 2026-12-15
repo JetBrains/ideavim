@@ -440,6 +440,10 @@ public class WindowGroup extends WindowGroupBase {
         VimPlugin.showMessage(MessageHelper.message("error.split.window.could.not.find.file.0", filename));
         return;
       }
+      if (virtualFile.isDirectory()) {
+        VimPlugin.showMessage(MessageHelper.message("error.split.window.is.a.directory.0", filename));
+        return;
+      }
     }
 
     final EditorWindow editorWindow = fileEditorManager.getSplitters().getCurrentWindow();
