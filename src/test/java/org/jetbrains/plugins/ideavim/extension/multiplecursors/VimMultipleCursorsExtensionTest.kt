@@ -917,4 +917,102 @@ fun getCellType(${s}pos$se: VisualPosition): CellType {
     assertState("foo qw${c}e bar")
     assertMode(Mode.NORMAL())
   }
+
+  // 'wrapscan'
+
+  @Test
+  fun `test ctrl-n wraps around to the start of the file`() {
+    val before = """qwe
+      |asd
+      |q${c}we
+      |asd
+    """.trimMargin()
+    configureByText(before)
+
+    typeText(injector.parser.parseKeys("<C-n><C-n>"))
+
+    val after = """${s}qwe$se
+      |asd
+      |${s}qwe$se
+      |asd
+    """.trimMargin()
+    assertState(after)
+  }
+
+  @Test
+  fun `test ctrl-n does not wrap around with nowrapscan`() {
+    val before = """qwe
+      |asd
+      |q${c}we
+      |asd
+    """.trimMargin()
+    configureByText(before)
+    enterCommand("set nowrapscan")
+
+    typeText(injector.parser.parseKeys("<C-n><C-n>"))
+
+    val after = """qwe
+      |asd
+      |${s}qwe$se
+      |asd
+    """.trimMargin()
+    assertState(after)
+  }
+
+  @Test
+  fun `test ctrl-n stops when all occurrences are selected`() {
+    val before = """q${c}we
+      |asd
+      |qwe
+    """.trimMargin()
+    configureByText(before)
+
+    // The third <C-n> wraps around to the first occurrence, which is already selected, so no caret is added
+    typeText(injector.parser.parseKeys("<C-n>".repeat(3)))
+
+    val after = """${s}qwe$se
+      |asd
+      |${s}qwe$se
+    """.trimMargin()
+    assertState(after)
+  }
+
+  @Test
+  fun `test ctrl-x wraps around to the start of the file`() {
+    val before = """qwe
+      |asd
+      |q${c}we
+      |asd
+    """.trimMargin()
+    configureByText(before)
+
+    typeText(injector.parser.parseKeys("<C-n><C-x>"))
+
+    val after = """${s}qwe$se
+      |asd
+      |qwe
+      |asd
+    """.trimMargin()
+    assertState(after)
+  }
+
+  @Test
+  fun `test ctrl-x does not wrap around with nowrapscan`() {
+    val before = """qwe
+      |asd
+      |q${c}we
+      |asd
+    """.trimMargin()
+    configureByText(before)
+    enterCommand("set nowrapscan")
+
+    typeText(injector.parser.parseKeys("<C-n><C-x>"))
+
+    val after = """qwe
+      |asd
+      |${s}qwe$se
+      |asd
+    """.trimMargin()
+    assertState(after)
+  }
 }
