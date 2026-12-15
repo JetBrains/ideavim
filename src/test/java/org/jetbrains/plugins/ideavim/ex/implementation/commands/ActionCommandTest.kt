@@ -12,7 +12,9 @@ import com.intellij.ide.macro.MacroManager
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.editor.Editor
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
@@ -20,6 +22,7 @@ import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 
 /**
  * @author Alex Plate
@@ -58,5 +61,26 @@ class ActionCommandTest : VimTestCase() {
     val expected = MacroManager.getInstance().expandMacrosInString("\$ProjectFileDir\$", true, projectContext)
     assertFalse(expected.isNullOrEmpty())
     assertEquals(expected, expanded)
+  }
+
+  // VIM-966
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun testActionContextHasEditorToAnchorPopup() {
+    configureByText("<caret>foo\n")
+    var contextEditor: Editor? = null
+    val action = object : AnAction() {
+      override fun actionPerformed(e: AnActionEvent) {
+        contextEditor = e.getData(CommonDataKeys.EDITOR)
+      }
+    }
+    val actionId = "VimTestPopupAnchorAction"
+    ActionManager.getInstance().registerAction(actionId, action)
+    try {
+      enterCommand("action $actionId")
+    } finally {
+      ActionManager.getInstance().unregisterAction(actionId)
+    }
+    assertSame(fixture.editor, contextEditor)
   }
 }
