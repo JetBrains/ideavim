@@ -882,5 +882,41 @@ class MarkTest : VimTestCase() {
     kotlin.test.assertEquals(0, mark.line)
   }
 
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test deleting the line of a global mark keeps the mark`() {
+    configureByText("a\n${c}b\nc")
+    typeText("mA" + "dd")
+
+    val mark = globalMarkA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(1, mark.line)
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test deleting the last line keeps the global mark`() {
+    configureByText("a\nb\n${c}c")
+    typeText("mA" + "dd")
+
+    val mark = globalMarkA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(1, mark.line)
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test deleting the line of a global mark keeps the bookmark`() {
+    configureByText("a\n${c}b\nc")
+    enterCommand("set ideamarks")
+    typeText("mA" + "dd")
+
+    val mark = globalMarkA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(1, mark.line)
+  }
+
   private fun markA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'a')
+
+  private fun globalMarkA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'A')
 }
