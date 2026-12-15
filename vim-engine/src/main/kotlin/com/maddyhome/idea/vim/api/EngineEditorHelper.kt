@@ -321,6 +321,12 @@ fun VimEditor.getCollapsedSingleLineFoldStartingAt(offset: Int): VimFoldRegion? 
 fun VimEditor.offsetAfterCharacterAt(offset: Int): Int =
   getCollapsedSingleLineFoldStartingAt(offset)?.endOffset ?: (offset + 1)
 
+fun VimEditor.moveToSingleLineFoldStart(offset: Int): Int =
+  getCollapsedSingleLineFoldHiding(offset)?.startOffset ?: offset
+
+fun VimEditor.skipPastSingleLineFold(offset: Int): Int =
+  getCollapsedSingleLineFoldHiding(offset)?.endOffset ?: offset
+
 /**
  * The buffer line where a fold visually starts when collapsed.
  *

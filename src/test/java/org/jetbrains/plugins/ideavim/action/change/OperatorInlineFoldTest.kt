@@ -69,6 +69,15 @@ class OperatorInlineFoldTest : VimTestCase() {
     assertState("aa$c bb")
   }
 
+  @Test
+  fun `test insert mode CTRL-W after a collapsed inline fold deletes the whole fold`() {
+    configureWithCollapsedFold("aa $fold${c} bb")
+
+    typeText("i<C-W><Esc>")
+
+    assertState("aa$c  bb")
+  }
+
   private fun configureWithCollapsedFold(text: String) {
     configureByText(text)
     val foldStart = fixture.editor.document.text.indexOf(fold)

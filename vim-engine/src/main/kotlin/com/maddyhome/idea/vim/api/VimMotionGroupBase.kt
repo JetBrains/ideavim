@@ -205,12 +205,6 @@ abstract class VimMotionGroupBase : VimMotionGroup {
 
   private fun isMoveForward(charactersToMove: Int): Boolean = charactersToMove > 0
 
-  private fun VimEditor.skipPastSingleLineFold(offset: Int): Int =
-    getCollapsedSingleLineFoldHiding(offset)?.endOffset ?: offset
-
-  private fun VimEditor.moveToSingleLineFoldStart(offset: Int): Int =
-    getCollapsedSingleLineFoldHiding(offset)?.startOffset ?: offset
-
   /**
    * Returns the horizontal motion that ends past the end of the line, or null if it ends inside the text
    */
@@ -701,8 +695,8 @@ abstract class VimMotionGroupBase : VimMotionGroup {
     end: Int,
     linewise: Boolean,
   ): TextRange {
-    val startOutsideFold = editor.getCollapsedSingleLineFoldHiding(start)?.startOffset ?: start
-    val endOutsideFold = editor.getCollapsedSingleLineFoldHiding(end)?.endOffset ?: end
+    val startOutsideFold = editor.moveToSingleLineFoldStart(start)
+    val endOutsideFold = editor.skipPastSingleLineFold(end)
     return expandRangeForCollapsedMultiLineFold(editor, caret, startOutsideFold, endOutsideFold, linewise)
   }
 
