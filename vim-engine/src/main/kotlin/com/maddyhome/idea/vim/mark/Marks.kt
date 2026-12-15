@@ -9,7 +9,9 @@
 package com.maddyhome.idea.vim.mark
 
 import com.maddyhome.idea.vim.api.BufferPosition
+import com.maddyhome.idea.vim.api.ImmutableVimCaret
 import com.maddyhome.idea.vim.api.VimEditor
+import com.maddyhome.idea.vim.api.VimMarkService.Companion.LOWERCASE_MARKS
 import com.maddyhome.idea.vim.mark.Mark.KeySorter.ORDER
 import org.jetbrains.annotations.NonNls
 
@@ -39,6 +41,8 @@ interface Mark {
   }
 }
 
+data class DeletedMarkChange(val caret: ImmutableVimCaret?, val mark: VimMark, val lineBefore: Int)
+
 data class VimMark(
   override val key: Char,
   override var line: Int,
@@ -46,6 +50,9 @@ data class VimMark(
   override val filepath: String,
   override val protocol: String,
 ) : Mark {
+
+  fun isLowerCase(): Boolean = key in LOWERCASE_MARKS
+
   companion object {
     @JvmStatic
     fun create(key: Char?, line: Int?, col: Int?, filename: String?, protocol: String?): VimMark? {

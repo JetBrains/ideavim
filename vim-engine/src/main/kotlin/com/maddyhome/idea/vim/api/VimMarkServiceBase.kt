@@ -27,6 +27,7 @@ import com.maddyhome.idea.vim.command.Command
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.diagnostic.debug
 import com.maddyhome.idea.vim.diagnostic.vimLogger
+import com.maddyhome.idea.vim.mark.DeletedMarkChange
 import com.maddyhome.idea.vim.mark.Jump
 import com.maddyhome.idea.vim.mark.JumpSource
 import com.maddyhome.idea.vim.mark.Mark
@@ -398,15 +399,16 @@ abstract class VimMarkServiceBase : VimMarkService {
     // anything anchored to the document shifts with it.
   }
 
-  override fun updateMarksFromDelete(editor: VimEditor, delStartOffset: Int, delLength: Int) {
+  override fun updateMarksFromDelete(editor: VimEditor, delStartOffset: Int, delLength: Int): List<DeletedMarkChange> {
     val caretToMarks = getAllMarksForFile(editor)
-    if (caretToMarks.isEmpty()) return
+    if (caretToMarks.isEmpty()) return emptyList()
 
     val delEndOffset = delStartOffset + delLength - 1
     val delStart = editor.offsetToBufferPosition(delStartOffset)
     val delEnd = editor.offsetToBufferPosition(delEndOffset + 1)
     logger.debug { "mark delete. delStart = $delStart, delEnd = $delEnd" }
 
+    val changes = mutableListOf<DeletedMarkChange>()
     for ((caret, marks) in caretToMarks) {
       for (mark in marks.filterIsInstance<VimMark>()) {
         if (isVisualMark(mark)) continue
@@ -425,6 +427,7 @@ abstract class VimMarkServiceBase : VimMarkService {
             (command != null && command.type === Command.Type.CHANGE && delStartOffset == markLineStartOffset)
           // If the marked line is completely within the deleted text, remove the mark (except the special case)
           if (delStartOffset <= markLineStartOffset && delEndOffset >= markLineEndOffset && !changeFromMarkLineStart) {
+            changes.add(DeletedMarkChange(caret, mark, mark.line))
             if (caret == null) {
               removeGlobalMark(mark.key)
             } else {
@@ -433,6 +436,7 @@ abstract class VimMarkServiceBase : VimMarkService {
             logger.debug("Removed mark")
           } else if (delStart.line < mark.line) {
             // shift mark
+            changes.add(DeletedMarkChange(caret, mark, mark.line))
             mark.line = delStart.line
             logger.debug { "Shifting mark to line " + delStart.line }
           } // The deletion only covers part of the marked line so shift the mark only if the deletion begins
@@ -442,6 +446,7 @@ abstract class VimMarkServiceBase : VimMarkService {
     }
 
     // See the note in updateMarksFromInsert on why nothing is notified here.
+    return changes
   }
 
   override fun updateVisualSelectionMarks(

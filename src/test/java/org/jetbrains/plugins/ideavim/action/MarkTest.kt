@@ -810,4 +810,77 @@ class MarkTest : VimTestCase() {
     // Vim/Neovim behavior: marks are updated to undo position (column 0)
     kotlin.test.assertEquals(8, changeMark.col)
   }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test undo restores mark removed by deleting its line`() {
+    doTest(
+      "magg" + "d'a" + "u" + "gg'a",
+      """
+        a
+        b
+        ${c}c
+      """.trimIndent(),
+      """
+        a
+        b
+        ${c}c
+      """.trimIndent(),
+    )
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test undo restores mark removed by dd`() {
+    configureByText("a\n${c}b\nc")
+    typeText("ma" + "dd" + "u")
+
+    val mark = markA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(1, mark.line)
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test undo restores mark that the deletion moved`() {
+    configureByText("a\nb\nc\n${c}")
+    typeText("magg" + "d'a" + "u")
+
+    val mark = markA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(3, mark.line)
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test undo moves mark below the deleted lines back`() {
+    configureByText("a\nb\nc\n${c}d")
+    typeText("ma" + "gg" + "2dd" + "u")
+
+    val mark = markA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(3, mark.line)
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test redo removes the restored mark again`() {
+    configureByText("a\n${c}b\nc")
+    typeText("ma" + "dd" + "u" + "<C-R>")
+
+    kotlin.test.assertNull(markA())
+  }
+
+  @TestFor(issues = ["VIM-735"])
+  @Test
+  fun `test undo keeps mark set again after the delete`() {
+    configureByText("a\nb\n${c}c\nd")
+    typeText("ma" + "dd" + "gg" + "ma" + "u")
+
+    val mark = markA()
+    assertNotNull(mark)
+    kotlin.test.assertEquals(0, mark.line)
+  }
+
+  private fun markA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'a')
 }
