@@ -425,14 +425,12 @@ abstract class VimMarkServiceBase : VimMarkService {
           // If text is being changed from the start of the mark line (a special case for mark deletion)
           val changeFromMarkLineStart =
             (command != null && command.type === Command.Type.CHANGE && delStartOffset == markLineStartOffset)
-          // If the marked line is completely within the deleted text, remove the mark (except the special case)
-          if (delStartOffset <= markLineStartOffset && delEndOffset >= markLineEndOffset && !changeFromMarkLineStart) {
+          // If the marked line is completely within the deleted text, remove the mark (except the special case).
+          // Global marks are kept and shifted instead.
+          val markLineDeleted = delStartOffset <= markLineStartOffset && delEndOffset >= markLineEndOffset
+          if (caret != null && markLineDeleted && !changeFromMarkLineStart) {
             changes.add(DeletedMarkChange(caret, mark, mark.line))
-            if (caret == null) {
-              removeGlobalMark(mark.key)
-            } else {
-              injector.markService.removeLocalMark(caret, mark.key)
-            }
+            injector.markService.removeLocalMark(caret, mark.key)
             logger.debug("Removed mark")
           } else if (delStart.line < mark.line) {
             // shift mark
