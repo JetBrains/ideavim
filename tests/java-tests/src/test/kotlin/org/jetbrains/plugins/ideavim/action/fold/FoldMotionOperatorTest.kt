@@ -8,12 +8,14 @@
 
 package org.jetbrains.plugins.ideavim.action.fold
 
+import com.intellij.openapi.application.ApplicationManager
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -682,5 +684,41 @@ class FoldMotionOperatorTest : FoldActionTestBase() {
       ).joinToString("\n"),
     )
     assertMode(Mode.INSERT)
+  }
+
+  // ============== Character-wise operators below a line with a collapsed fold ==============
+
+  @TestWithoutNeovim(SkipNeovimReason.FOLDING)
+  @Test
+  fun `yiw on the line below a collapsed single-line fold yanks only the word`() {
+    configureByText("f( <#x#> );\n${c}buf\n")
+    addCollapsedFold("<#x#>")
+
+    typeText("yiw")
+
+    assertState("f( <#x#> );\n${c}buf\n")
+    val context = injector.executionContextManager.getEditorExecutionContext(fixture.editor.vim)
+    assertEquals("buf", injector.registerGroup.getRegister(fixture.editor.vim, context, '0')!!.text)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.FOLDING)
+  @Test
+  fun `dw on the line below a collapsed single-line fold deletes only the word`() {
+    configureByText("f( <#x#> );\n${c}buf foo\n")
+    addCollapsedFold("<#x#>")
+
+    typeText("dw")
+
+    assertState("f( <#x#> );\n${c}foo\n")
+  }
+
+  private fun addCollapsedFold(foldedText: String) {
+    val startOffset = fixture.editor.document.text.indexOf(foldedText)
+    ApplicationManager.getApplication().invokeAndWait {
+      val foldingModel = fixture.editor.foldingModel
+      foldingModel.runBatchFoldingOperation {
+        foldingModel.addFoldRegion(startOffset, startOffset + foldedText.length, "x")!!.isExpanded = false
+      }
+    }
   }
 }

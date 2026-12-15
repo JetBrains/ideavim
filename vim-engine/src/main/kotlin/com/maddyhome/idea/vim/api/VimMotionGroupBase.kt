@@ -701,7 +701,7 @@ abstract class VimMotionGroupBase : VimMotionGroup {
     linewise: Boolean,
   ): TextRange {
     val rangeStartLine = editor.offsetToBufferPosition(start).line
-    val rangeEndLine = editor.offsetToBufferPosition(end).line - 1
+    val rangeEndLine = editor.offsetToBufferPosition(max(start, end - 1)).line
     val collapsedFold =
       editor.getCollapsedFoldRegionAtVisualStartLine(rangeStartLine) ?: editor.getCollapsedFoldRegionAtVisualStartLine(
         rangeEndLine
