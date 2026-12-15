@@ -22,6 +22,7 @@ import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.isLineEmpty
 import com.maddyhome.idea.vim.api.lineLength
 import com.maddyhome.idea.vim.api.moveToMotion
+import com.maddyhome.idea.vim.api.offsetAfterCharacterAt
 import com.maddyhome.idea.vim.api.setChangeMarks
 import com.maddyhome.idea.vim.api.setVisualSelectionMarks
 import com.maddyhome.idea.vim.common.TextRange
@@ -504,9 +505,10 @@ abstract class VimPutBase : VimPut {
         }
 
         else -> {
-          startOffset = vimCaret.offset
-          if (!vimEditor.isLineEmpty(line, false)) {
-            startOffset++
+          startOffset = if (vimEditor.isLineEmpty(line, false)) {
+            vimCaret.offset
+          } else {
+            vimEditor.offsetAfterCharacterAt(vimCaret.offset)
           }
         }
       }

@@ -12,10 +12,10 @@ import com.intellij.vim.annotations.Mode
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
-import com.maddyhome.idea.vim.api.getCollapsedSingleLineFoldStartingAt
 import com.maddyhome.idea.vim.api.getLeadingWhitespace
 import com.maddyhome.idea.vim.api.getLineEndForOffset
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.api.offsetAfterCharacterAt
 import com.maddyhome.idea.vim.command.Argument
 import com.maddyhome.idea.vim.command.Command
 import com.maddyhome.idea.vim.command.OperatorArguments
@@ -97,6 +97,6 @@ private fun VimEditor.replaceCharacters(caret: VimCaret, range: TextRange, count
 
 private fun VimEditor.offsetAfterCharacters(offset: Int, count: Int): Int {
   var endOffset = offset
-  repeat(count) { endOffset = getCollapsedSingleLineFoldStartingAt(endOffset)?.endOffset ?: (endOffset + 1) }
+  repeat(count) { endOffset = offsetAfterCharacterAt(endOffset) }
   return endOffset
 }
