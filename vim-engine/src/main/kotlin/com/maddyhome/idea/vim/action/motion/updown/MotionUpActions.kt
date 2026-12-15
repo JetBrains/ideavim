@@ -37,7 +37,7 @@ open class MotionUpAction : MotionActionHandler.ForEachCaret() {
     argument: Argument?,
     operatorArguments: OperatorArguments,
   ): Motion {
-    return injector.motion.getVerticalMotionOffset(editor, caret, -operatorArguments.count1)
+    return injector.motion.getBufferLineMotionOffset(editor, caret, -operatorArguments.count1)
   }
 }
 

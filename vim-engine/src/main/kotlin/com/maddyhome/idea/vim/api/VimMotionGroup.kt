@@ -26,6 +26,7 @@ interface VimMotionGroup {
   ): Motion
 
   fun getVerticalMotionOffset(editor: VimEditor, caret: ImmutableVimCaret, count: Int): Motion
+  fun getBufferLineMotionOffset(editor: VimEditor, caret: ImmutableVimCaret, count: Int): Motion
 
 // TODO: Consider naming. These don't move the caret, but calculate offsets. Also consider returning Motion
 

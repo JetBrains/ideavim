@@ -38,6 +38,7 @@ import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sign
 
 abstract class VimMotionGroupBase : VimMotionGroup {
   override var lastFTCmd: TillCharacterMotionType = TillCharacterMotionType.LAST_SMALL_T
@@ -49,8 +50,40 @@ abstract class VimMotionGroupBase : VimMotionGroup {
       return Motion.Error
     }
 
+    return getMotionToVisualLine(editor, caret, editor.normalizeVisualLine(pos.line + count))
+  }
+
+  override fun getBufferLineMotionOffset(editor: VimEditor, caret: ImmutableVimCaret, count: Int): Motion {
+    val currentLine = caret.getBufferPosition().line
+    val targetLine = findBufferLineSkippingFolds(editor, currentLine, count)
+    if (targetLine == currentLine) return Motion.Error
+
+    val targetVisualLine = if (caret.vimLastColumn == LAST_COLUMN) {
+      editor.offsetToVisualPosition(editor.getLineEndOffset(targetLine)).line
+    } else {
+      editor.bufferLineToVisualLine(targetLine)
+    }
+    return getMotionToVisualLine(editor, caret, targetVisualLine)
+  }
+
+  private fun findBufferLineSkippingFolds(editor: VimEditor, startLine: Int, count: Int): Int {
+    val step = count.sign
+    var line = startLine
+    for (i in 1..count.absoluteValue) {
+      line = nextLineOnAnotherVisualLine(editor, line, step) ?: break
+    }
+    return line
+  }
+
+  private fun nextLineOnAnotherVisualLine(editor: VimEditor, line: Int, step: Int): Int? {
+    val visualLine = editor.bufferLineToVisualLine(line)
+    return generateSequence(line + step) { it + step }
+      .takeWhile { it in 0 until editor.lineCount() }
+      .firstOrNull { editor.bufferLineToVisualLine(it) != visualLine }
+  }
+
+  private fun getMotionToVisualLine(editor: VimEditor, caret: ImmutableVimCaret, line: Int): Motion {
     val intendedColumn = caret.vimLastColumn
-    val line = editor.normalizeVisualLine(pos.line + count)
 
     if (intendedColumn == LAST_COLUMN) {
       val normalisedColumn = injector.engineEditorHelper.normalizeVisualColumn(
@@ -68,7 +101,7 @@ abstract class VimMotionGroupBase : VimMotionGroup {
     if (line < 0) {
       // https://web.ea.pages.jetbrains.team/#/issue/266279
       // There is a weird exception for line < 0, but I don't understand how this may happen
-      throw RuntimeException("Line is " + line + " , pos.line=" + pos.line + ", count=" + count)
+      throw RuntimeException("Line is $line")
     }
 
     val additionalVisualColumns = injector.engineEditorHelper.amountOfInlaysBeforeVisualPosition(
