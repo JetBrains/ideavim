@@ -44,6 +44,7 @@ import com.maddyhome.idea.vim.api.VirtualBufferKind
 import com.maddyhome.idea.vim.api.getVisualStartLine
 import com.maddyhome.idea.vim.api.globalOptions
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.api.isSingleLine
 import com.maddyhome.idea.vim.common.IndentConfig
 import com.maddyhome.idea.vim.common.LiveRange
 import com.maddyhome.idea.vim.common.TextRange
@@ -554,7 +555,7 @@ open class IjVimEditor(editor: Editor) : MutableLinearEditor, VimEditorBase() {
   override fun getCollapsedFoldRegionAtVisualStartLine(line: Int): VimFoldRegion? {
     return editor.foldingModel.allFoldRegions
       .map { toVimFoldRegion(it) }
-      .firstOrNull { !it.isExpanded && it.getVisualStartLine(this) == line }
+      .firstOrNull { !it.isExpanded && !it.isSingleLine(this) && it.getVisualStartLine(this) == line }
   }
 
   override fun getAllFoldRegions(): List<VimFoldRegion> {
