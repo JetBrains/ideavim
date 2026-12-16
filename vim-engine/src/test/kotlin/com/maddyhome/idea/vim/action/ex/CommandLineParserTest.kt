@@ -146,6 +146,39 @@ class CommandLineParserTest {
   }
 
   @Test
+  fun `test parse shell command without program returns program context`() {
+    assertEquals(ShellCommandCompletionContext("", true, 1), parseCommandLineForCompletion("!"))
+  }
+
+  @Test
+  fun `test parse shell command program name`() {
+    assertEquals(ShellCommandCompletionContext("gi", true, 1), parseCommandLineForCompletion("!gi"))
+  }
+
+  @Test
+  fun `test parse shell command program name after spaces`() {
+    assertEquals(ShellCommandCompletionContext("gi", true, 4), parseCommandLineForCompletion(" !  gi"))
+  }
+
+  @Test
+  fun `test parse shell command argument`() {
+    assertEquals(ShellCommandCompletionContext("fo", false, 5), parseCommandLineForCompletion("!cat fo"))
+  }
+
+  @Test
+  fun `test parse shell command completes only the last argument`() {
+    assertEquals(
+      ShellCommandCompletionContext("/tmp/b", false, 14),
+      parseCommandLineForCompletion("!diff /tmp/a  /tmp/b"),
+    )
+  }
+
+  @Test
+  fun `test parse shell command with empty argument`() {
+    assertEquals(ShellCommandCompletionContext("", false, 5), parseCommandLineForCompletion("!cat "))
+  }
+
+  @Test
   fun `test parse returns null for bang form without space`() {
     assertNull(parseCommandLineForCompletion("vs!"))
     assertNull(parseCommandLineForCompletion("edit!"))

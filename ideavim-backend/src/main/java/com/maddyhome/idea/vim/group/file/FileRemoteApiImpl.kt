@@ -8,6 +8,7 @@
 
 package com.maddyhome.idea.vim.group.file
 
+import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.ide.scratch.ScratchRootType
 import com.intellij.ide.vfs.VirtualFileId
 import com.intellij.ide.vfs.virtualFile
@@ -36,10 +37,13 @@ import com.intellij.platform.project.ProjectId
 import com.intellij.platform.project.findProjectOrNull
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.ProjectScope
+import com.maddyhome.idea.vim.api.ShellCommandCompletion
 import com.maddyhome.idea.vim.api.VimFile
 import com.maddyhome.idea.vim.group.findVirtualFile
 import com.maddyhome.idea.vim.group.onEdt
 import com.maddyhome.idea.vim.helper.EngineMessageHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 import kotlin.io.path.Path
 
@@ -204,6 +208,23 @@ internal class FileRemoteApiImpl : FileRemoteApi {
     val basePath = projectId?.findProjectOrNull()?.basePath
     FileCompletionHelper.listMatchingFiles(pathPrefix, basePath)
   }
+
+  override suspend fun listShellCommandsForCompletion(commandPrefix: String, projectId: ProjectId?): List<String> {
+    val executables = withContext(Dispatchers.IO) {
+      ShellCommandCompletion.findExecutables(
+        commandPrefix,
+        pathDirectories(),
+        PathEnvironmentVariableUtil.getWindowsExecutableFileExtensions(),
+      )
+    }
+    return (executables + listProjectDirectories(commandPrefix, projectId)).sortedWith(String.CASE_INSENSITIVE_ORDER)
+  }
+
+  private fun pathDirectories(): List<String> =
+    PathEnvironmentVariableUtil.getPathVariableValue()?.let { PathEnvironmentVariableUtil.getPathDirs(it) }.orEmpty()
+
+  private suspend fun listProjectDirectories(prefix: String, projectId: ProjectId?): List<String> =
+    listFilesForCompletion(prefix, projectId).filter { it.endsWith('/') && ShellCommandCompletion.isVisible(it, prefix) }
 
   override suspend fun createFile(
     filename: String,

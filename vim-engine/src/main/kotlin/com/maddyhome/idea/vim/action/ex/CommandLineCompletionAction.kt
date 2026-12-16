@@ -133,6 +133,7 @@ private fun findMatches(
     is CommandNameCompletionContext -> findCommandNameMatches(parsed)
     is ArgumentCompletionContext -> findArgumentMatches(parsed, editor, context)
     is ActionIdCompletionContext -> completeActionId(parsed.prefix)
+    is ShellCommandCompletionContext -> findShellCommandMatches(parsed, editor, context)
   }
 }
 
@@ -147,21 +148,30 @@ private fun findArgumentMatches(
 ): List<String>? {
   val fullCommandName = injector.vimscriptParser.exCommands.getFullCommandName(parsed.commandName) ?: return null
   return when (CommandCompletionTypes.getCompletionType(fullCommandName)) {
-    CommandLineCompletionType.FILE -> completeFileName(parsed, editor, context)
+    CommandLineCompletionType.FILE -> completeFileName(parsed.argumentPrefix, editor, context)
     CommandLineCompletionType.NONE -> null
   }
 }
 
-private fun completeFileName(
-  parsed: ArgumentCompletionContext,
+private fun findShellCommandMatches(
+  parsed: ShellCommandCompletionContext,
   editor: VimEditor,
   context: ExecutionContext,
 ): List<String> {
-  var argument = parsed.argumentPrefix
-  if (argument.startsWith("%")) {
-    argument = expandPercent(parsed.argumentPrefix, editor)
+  return if (parsed.isProgramOnPath) {
+    injector.file.listShellCommandsForCompletion(parsed.prefix, context)
+  } else {
+    completeFileName(parsed.prefix, editor, context)
   }
-  return injector.file.listFilesForCompletion(argument, context)
+}
+
+private fun completeFileName(
+  prefix: String,
+  editor: VimEditor,
+  context: ExecutionContext,
+): List<String> {
+  val path = if (prefix.startsWith("%")) expandPercent(prefix, editor) else prefix
+  return injector.file.listFilesForCompletion(path, context)
 }
 
 private fun completeActionId(prefix: String): List<String> {

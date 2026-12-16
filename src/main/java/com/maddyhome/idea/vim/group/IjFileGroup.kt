@@ -211,6 +211,10 @@ class IjFileGroup : VimFileBase() {
     return rpc { FileRemoteApi.getInstance().listFilesForCompletion(pathPrefix, extractProjectId(context)) }
   }
 
+  override fun listShellCommandsForCompletion(commandPrefix: String, context: ExecutionContext): List<String> {
+    return rpc { FileRemoteApi.getInstance().listShellCommandsForCompletion(commandPrefix, extractProjectId(context)) }
+  }
+
   override fun getProjectId(project: Any): String {
     require(project is Project)
     return project.projectId().serializeToString()
