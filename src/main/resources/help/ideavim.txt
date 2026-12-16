@@ -2133,7 +2133,8 @@ zf                      Create a closed fold over the Visual selection.
                                                                  *:w* *:write*
 :w[rite]                Save the current file. With {file}, write [range]
                         lines (default all lines) to {file}; use [!] to
-                        overwrite an existing file.
+                        overwrite an existing file. With !{cmd}, pass those
+                        lines to {cmd} as its input and show its output.
 
                                                                  *:wa* *:wall*
 :wa[ll]                 Save all modified files.
