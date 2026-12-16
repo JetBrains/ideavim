@@ -102,6 +102,16 @@ class ChangeLineJavaTest : VimJavaTestCase() {
     assertState(listOf("class Main {", "    void f() {", "        ${c}y", "    }", "}").joinToString("\n"))
   }
 
+  // VIM-1104
+  @Test
+  fun `test s on a selected line keeps the indent of the code`() {
+    configureByJavaText(
+      listOf("class Main {", "    void f() {", "        ${c}int a = 1;", "    }", "}").joinToString("\n"),
+    )
+    typeText("Vsy<Esc>")
+    assertState(listOf("class Main {", "    void f() {", "        ${c}y", "    }", "}").joinToString("\n"))
+  }
+
   @Test
   fun `test repeating cc indents every line by its own context`() {
     configureByJavaText(code(fieldGap = "$c", bodyGap = ""))
