@@ -152,4 +152,34 @@ class MotionUnmatchedBraceCloseActionTest : VimTestCase() {
       Mode.NORMAL(),
     )
   }
+
+  @Test
+  fun `test great count stops at outermost enclosing bracket before next block`() {
+    doTest(
+      "99]}",
+      """
+      int a() {
+        if (x) {
+          ${c}y();
+        }
+      }
+
+      int b() {
+        return 1;
+      }
+      """.trimIndent(),
+      """
+      int a() {
+        if (x) {
+          y();
+        }
+      $c}
+
+      int b() {
+        return 1;
+      }
+      """.trimIndent(),
+      Mode.NORMAL(),
+    )
+  }
 }

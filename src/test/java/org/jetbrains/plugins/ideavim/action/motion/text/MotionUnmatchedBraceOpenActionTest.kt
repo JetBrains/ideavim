@@ -118,4 +118,54 @@ class MotionUnmatchedBraceOpenActionTest : VimTestCase() {
       Mode.NORMAL(),
     )
   }
+
+  @Test
+  fun `test great count stops at outermost enclosing bracket after previous block`() {
+    doTest(
+      "99[{",
+      """
+      int a() {
+        return 1;
+      }
+
+      int b() {
+        if (x) {
+          ${c}y();
+        }
+      }
+      """.trimIndent(),
+      """
+      int a() {
+        return 1;
+      }
+
+      int b() $c{
+        if (x) {
+          y();
+        }
+      }
+      """.trimIndent(),
+      Mode.NORMAL(),
+    )
+  }
+
+  @Test
+  fun `test no unmatched bracket before caret`() {
+    doTest(
+      "[{",
+      """
+      int a() {
+        return 1;
+      }
+      ${c}int b;
+      """.trimIndent(),
+      """
+      int a() {
+        return 1;
+      }
+      ${c}int b;
+      """.trimIndent(),
+      Mode.NORMAL(),
+    )
+  }
 }

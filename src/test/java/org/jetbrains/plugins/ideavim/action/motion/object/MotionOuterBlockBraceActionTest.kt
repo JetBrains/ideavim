@@ -100,4 +100,26 @@ class MotionOuterBlockBraceActionTest : VimTestCase() {
       Mode.VISUAL(SelectionType.CHARACTER_WISE),
     )
   }
+
+  @Test
+  fun `test inner brace with count greater than nesting depth does nothing`() {
+    doTest(
+      "3di{",
+      """
+      int b() {
+        if (y) {
+          ${c}z;
+        }
+      }
+      """.trimIndent(),
+      """
+      int b() {
+        if (y) {
+          ${c}z;
+        }
+      }
+      """.trimIndent(),
+      Mode.NORMAL(),
+    )
+  }
 }
