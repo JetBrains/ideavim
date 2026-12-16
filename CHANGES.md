@@ -40,6 +40,16 @@ usual beta standards.
 * [VIM-4375](https://youtrack.jetbrains.com/issue/VIM-4375) Fixed the mode widget painting an opaque rectangle over the status bar when a terminal or agent tab is selected in the editor area
 * Fixed mappings being applied to the character inserted with [`CTRL-V`](https://vimhelp.org/insert.txt.html#i_CTRL-V) or [`CTRL-K`](https://vimhelp.org/insert.txt.html#i_CTRL-K) in Insert mode. With `inoremap a b`, typing `<C-V>a` now inserts `a`
 * [VIM-2852](https://youtrack.jetbrains.com/issue/VIM-2852) Fixed `}` and `{` skipping a line opened with `o`, `O` or Enter and left with `<Esc>` right away. The untouched indent of such a line is deleted again, unless "Keep indents on empty lines" is enabled in the code style
+* [VIM-777](https://youtrack.jetbrains.com/issue/VIM-777) Fixed editing around collapsed folds inside a line, such as CLion's argument placeholders. `h`, `l` and other horizontal motions, `r`, `p` and Insert mode `<C-W>` now treat the placeholder as one character instead of expanding it or breaking it, and `dl` or `diw` next to a placeholder no longer delete the placeholder too
+* [VIM-777](https://youtrack.jetbrains.com/issue/VIM-777) Fixed `yiw` or `dw` yanking or deleting everything from a collapsed fold on the line above
+* [VIM-735](https://youtrack.jetbrains.com/issue/VIM-735) Fixed `u` not restoring a lowercase mark removed or moved by deleting its line, and fixed deleting the line of an uppercase or numbered mark removing the mark (and its bookmark with `ideamarks`). Like in Vim, the mark now moves to the next line
+* [VIM-531](https://youtrack.jetbrains.com/issue/VIM-531) Fixed `j`, `k`, `<Down>` and `<Up>` moving by display rows with soft wrap enabled. They now move by buffer lines like in Vim, so `3j` in Visual block mode selects a rectangle over three lines; `gj` and `gk` still move by display rows
+* [VIM-593](https://youtrack.jetbrains.com/issue/VIM-593) Fixed the text jumping on screen when opening and closing folds with `zo` and `zc`. The top line of the window now stays in place
+* [VIM-914](https://youtrack.jetbrains.com/issue/VIM-914) Fixed `:split` and `:vsplit` with a directory opening a split that couldn't be closed. They now show `"name" is a directory`
+* [VIM-3605](https://youtrack.jetbrains.com/issue/VIM-3605) Fixed `*` and `#` jumping to the wrong words when the word under the cursor contains characters such as `.` or `*` added to `'iskeyword'`
+* [VIM-3398](https://youtrack.jetbrains.com/issue/VIM-3398) Fixed `gJ` failing with `ideajoin` enabled
+* [VIM-3383](https://youtrack.jetbrains.com/issue/VIM-3383) Fixed operators followed by an Ex command motion doing nothing, e.g. `cin(` with `onoremap in( :<C-U>normal! f(vi(<CR>` or `d:normal! 6l<CR>`. Such changes can also be repeated with `.`
+* [VIM-3444](https://youtrack.jetbrains.com/issue/VIM-3444) Fixed the name suggestions of a live template, such as Introduce Variable, closing after the first character typed in Select mode
 
 ### Merged PRs:
 * [2166](https://github.com/JetBrains/ideavim/pull/2166) by [1grzyb1](https://github.com/1grzyb1): VIM-4351 support C-O jump list in diff view
