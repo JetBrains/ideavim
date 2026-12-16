@@ -21,6 +21,7 @@ import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
  */
 @ExCommand(
   command = "sp[lit],vs[plit]",
+  fileArgument = true,
   description = "Split the current editor window in two, horizontally for :split and vertically for :vsplit. With [file], open it in the new split."
 )
 data class SplitCommand(val range: Range, val argument: String, val splitType: SplitType) :

@@ -63,7 +63,8 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.PreviousFileCommand"
   },
   "bro[wse]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.EditFileCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.EditFileCommand",
+    "fileArgument": true
   },
   "cN[ext]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.quickfix.CpreviousCommand"
@@ -160,7 +161,8 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.RegistersCommand"
   },
   "e[dit]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.EditFileCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.EditFileCommand",
+    "fileArgument": true
   },
   "ec[ho]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.EchoCommand"
@@ -178,7 +180,8 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.FileCommand"
   },
   "fin[d]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.FindFileCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.FindFileCommand",
+    "fileArgument": true
   },
   "fir[st]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.SelectFirstFileCommand"
@@ -277,7 +280,8 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.NextFileCommand"
   },
   "new": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.NewCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.NewCommand",
+    "fileArgument": true
   },
   "nm[ap]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.mapping.MapCommand"
@@ -384,14 +388,16 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.mapping.MapCommand"
   },
   "so[urce]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SourceCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SourceCommand",
+    "fileArgument": true
   },
   "sor[t]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.SortCommand",
     "delimitedSections": 1
   },
   "sp[lit]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SplitCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SplitCommand",
+    "fileArgument": true
   },
   "star[tinsert]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.StartInsertCommand"
@@ -462,10 +468,12 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.mapping.MapCommand"
   },
   "vne[w]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.VnewCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.VnewCommand",
+    "fileArgument": true
   },
   "vs[plit]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SplitCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.SplitCommand",
+    "fileArgument": true
   },
   "vu[nmap]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.mapping.UnMapCommand"
@@ -474,7 +482,8 @@
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WritePreviousFileCommand"
   },
   "w[rite]": {
-    "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteCommand"
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteCommand",
+    "fileArgument": true
   },
   "wa[ll]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteAllCommand"

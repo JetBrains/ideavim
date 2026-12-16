@@ -21,6 +21,7 @@ import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
  */
 @ExCommand(
   command = "e[dit],bro[wse]",
+  fileArgument = true,
   description = "Open {file} in the editor. With # as the argument, go back to the previous file. Without an argument, open the IDE's Open File dialog."
 )
 data class EditFileCommand(val range: Range, val modifier: CommandModifier, val argument: String) :

@@ -10,237 +10,211 @@ package com.maddyhome.idea.vim.action.ex
 
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class CommandLineParserTest {
 
+  private val fileArgumentCommands = setOf("e", "edit", "w", "r", "read", "source")
+
+  private fun parse(text: String) = parseCommandLineForCompletion(text, fileArgumentCommands::contains)
+
   @Test
   fun `test parse simple command with argument`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit foo.txt"))
-    assertEquals("edit", result.commandName)
-    assertEquals("foo.txt", result.argumentPrefix)
-    assertEquals(5, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "foo.txt", 5), parse("edit foo.txt"))
   }
 
   @Test
   fun `test parse abbreviated command`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("e foo.txt"))
-    assertEquals("e", result.commandName)
-    assertEquals("foo.txt", result.argumentPrefix)
-    assertEquals(2, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "foo.txt", 2), parse("e foo.txt"))
   }
 
   @Test
   fun `test parse command with path argument`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit src/main/"))
-    assertEquals("edit", result.commandName)
-    assertEquals("src/main/", result.argumentPrefix)
-    assertEquals(5, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "src/main/", 5), parse("edit src/main/"))
   }
 
   @Test
   fun `test parse command with home path`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("e ~/.vim"))
-    assertEquals("e", result.commandName)
-    assertEquals("~/.vim", result.argumentPrefix)
-    assertEquals(2, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "~/.vim", 2), parse("e ~/.vim"))
   }
 
   @Test
   fun `test parse command with empty argument`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit "))
-    assertEquals("edit", result.commandName)
-    assertEquals("", result.argumentPrefix)
-    assertEquals(5, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "", 5), parse("edit "))
   }
 
   @Test
   fun `test parse command with multiple spaces before argument`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit   foo"))
-    assertEquals("edit", result.commandName)
-    assertEquals("foo", result.argumentPrefix)
-    assertEquals(7, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "foo", 7), parse("edit   foo"))
   }
 
   @Test
   fun `test parse with leading whitespace`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("  edit foo"))
-    assertEquals("edit", result.commandName)
-    assertEquals("foo", result.argumentPrefix)
-    assertEquals(7, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "foo", 7), parse("  edit foo"))
   }
 
   @Test
   fun `test parse bang command`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit! foo.txt"))
-    assertEquals("edit!", result.commandName)
-    assertEquals("foo.txt", result.argumentPrefix)
-    assertEquals(6, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "foo.txt", 6), parse("edit! foo.txt"))
   }
 
   @Test
   fun `test parse write command`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("w output.txt"))
-    assertEquals("w", result.commandName)
-    assertEquals("output.txt", result.argumentPrefix)
-    assertEquals(2, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "output.txt", 2), parse("w output.txt"))
   }
 
   @Test
   fun `test parse source command with path`() {
-    val result = assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("source ~/.ideavimrc"))
-    assertEquals("source", result.commandName)
-    assertEquals("~/.ideavimrc", result.argumentPrefix)
-    assertEquals(7, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.FILE, "~/.ideavimrc", 7), parse("source ~/.ideavimrc"))
   }
 
   @Test
-  fun `test parse command name only returns command-name context`() {
-    val result = assertIs<CommandNameCompletionContext>(parseCommandLineForCompletion("edit"))
-    assertEquals("edit", result.prefix)
-    assertEquals(0, result.completionStart)
+  fun `test parse read file argument`() {
+    assertEquals(CompletionRequest(CompletionKind.FILE, "fo", 2), parse("r fo"))
   }
 
   @Test
-  fun `test parse single letter abbreviation returns command-name context`() {
-    val result = assertIs<CommandNameCompletionContext>(parseCommandLineForCompletion("e"))
-    assertEquals("e", result.prefix)
-    assertEquals(0, result.completionStart)
+  fun `test parse returns null for argument of command without file completion`() {
+    assertNull(parse("nmap x y"))
   }
 
   @Test
-  fun `test parse partial abbreviation returns command-name context`() {
-    val result = assertIs<CommandNameCompletionContext>(parseCommandLineForCompletion("vs"))
-    assertEquals("vs", result.prefix)
-    assertEquals(0, result.completionStart)
+  fun `test parse returns null for argument of unknown command`() {
+    assertNull(parse("foo bar"))
+  }
+
+  @Test
+  fun `test parse command name only`() {
+    assertEquals(CompletionRequest(CompletionKind.COMMAND_NAME, "edit", 0), parse("edit"))
+  }
+
+  @Test
+  fun `test parse single letter abbreviation`() {
+    assertEquals(CompletionRequest(CompletionKind.COMMAND_NAME, "e", 0), parse("e"))
+  }
+
+  @Test
+  fun `test parse partial abbreviation`() {
+    assertEquals(CompletionRequest(CompletionKind.COMMAND_NAME, "vs", 0), parse("vs"))
   }
 
   @Test
   fun `test parse command name with leading whitespace`() {
-    val result = assertIs<CommandNameCompletionContext>(parseCommandLineForCompletion("  vs"))
-    assertEquals("vs", result.prefix)
-    assertEquals(2, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.COMMAND_NAME, "vs", 2), parse("  vs"))
   }
 
   @Test
   fun `test parse mixed case command name preserved`() {
-    val result = assertIs<CommandNameCompletionContext>(parseCommandLineForCompletion("tabN"))
-    assertEquals("tabN", result.prefix)
-    assertEquals(0, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.COMMAND_NAME, "tabN", 0), parse("tabN"))
   }
 
   @Test
   fun `test parse returns null for empty text`() {
-    assertNull(parseCommandLineForCompletion(""))
+    assertNull(parse(""))
   }
 
   @Test
   fun `test parse returns null for whitespace only`() {
-    assertNull(parseCommandLineForCompletion("   "))
+    assertNull(parse("   "))
   }
 
   @Test
   fun `test parse returns null for non-letter start`() {
-    assertNull(parseCommandLineForCompletion("123"))
+    assertNull(parse("123"))
   }
 
   @Test
-  fun `test parse shell command without program returns program context`() {
-    assertEquals(ShellCommandCompletionContext("", true, 1), parseCommandLineForCompletion("!"))
+  fun `test parse shell command without program`() {
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "", 1), parse("!"))
   }
 
   @Test
   fun `test parse shell command program name`() {
-    assertEquals(ShellCommandCompletionContext("gi", true, 1), parseCommandLineForCompletion("!gi"))
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "gi", 1), parse("!gi"))
   }
 
   @Test
   fun `test parse shell command program name after spaces`() {
-    assertEquals(ShellCommandCompletionContext("gi", true, 4), parseCommandLineForCompletion(" !  gi"))
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "gi", 4), parse(" !  gi"))
+  }
+
+  @Test
+  fun `test parse shell command program given as a path`() {
+    assertEquals(CompletionRequest(CompletionKind.FILE, "/usr/bin/gi", 2), parse("! /usr/bin/gi"))
   }
 
   @Test
   fun `test parse shell command argument`() {
-    assertEquals(ShellCommandCompletionContext("fo", false, 5), parseCommandLineForCompletion("!cat fo"))
+    assertEquals(CompletionRequest(CompletionKind.FILE, "fo", 5), parse("!cat fo"))
   }
 
   @Test
   fun `test parse shell command completes only the last argument`() {
-    assertEquals(
-      ShellCommandCompletionContext("/tmp/b", false, 14),
-      parseCommandLineForCompletion("!diff /tmp/a  /tmp/b"),
-    )
+    assertEquals(CompletionRequest(CompletionKind.FILE, "/tmp/b", 14), parse("!diff /tmp/a  /tmp/b"))
   }
 
   @Test
   fun `test parse shell command with empty argument`() {
-    assertEquals(ShellCommandCompletionContext("", false, 5), parseCommandLineForCompletion("!cat "))
+    assertEquals(CompletionRequest(CompletionKind.FILE, "", 5), parse("!cat "))
   }
 
   @Test
   fun `test parse read shell command program name`() {
-    assertEquals(ShellCommandCompletionContext("gi", true, 3), parseCommandLineForCompletion("r !gi"))
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "gi", 3), parse("r !gi"))
   }
 
   @Test
   fun `test parse read shell command with bang attached`() {
-    assertEquals(ShellCommandCompletionContext("gi", true, 2), parseCommandLineForCompletion("r!gi"))
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "gi", 2), parse("r!gi"))
   }
 
   @Test
   fun `test parse read shell command argument`() {
-    assertEquals(ShellCommandCompletionContext("fo", false, 10), parseCommandLineForCompletion("read !cat fo"))
-  }
-
-  @Test
-  fun `test parse read file argument is not a shell command`() {
-    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("r fo"))
+    assertEquals(CompletionRequest(CompletionKind.FILE, "fo", 10), parse("read !cat fo"))
   }
 
   @Test
   fun `test parse other command with bang argument is not a shell command`() {
-    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit !fo"))
+    assertEquals(CompletionRequest(CompletionKind.FILE, "!fo", 5), parse("edit !fo"))
   }
 
   @Test
   fun `test parse returns null for bang form without space`() {
-    assertNull(parseCommandLineForCompletion("vs!"))
-    assertNull(parseCommandLineForCompletion("edit!"))
+    assertNull(parse("vs!"))
   }
 
   @Test
   fun `test parse returns null for command followed by non-space chars`() {
-    assertNull(parseCommandLineForCompletion("foo123"))
+    assertNull(parse("foo123"))
   }
 
   @Test
-  fun `test parse unclosed action notation returns action id context`() {
-    val result = assertIs<ActionIdCompletionContext>(parseCommandLineForCompletion("nmap x <Action>(Ref"))
-    assertEquals("Ref", result.prefix)
-    assertEquals(16, result.completionStart)
+  fun `test parse unclosed action notation`() {
+    assertEquals(CompletionRequest(CompletionKind.ACTION_ID, "Ref", 16), parse("nmap x <Action>(Ref"))
   }
 
   @Test
   fun `test parse action notation with empty prefix`() {
-    val result = assertIs<ActionIdCompletionContext>(parseCommandLineForCompletion("nmap x <Action>("))
-    assertEquals("", result.prefix)
-    assertEquals(16, result.completionStart)
+    assertEquals(CompletionRequest(CompletionKind.ACTION_ID, "", 16), parse("nmap x <Action>("))
   }
 
   @Test
   fun `test parse action notation is case insensitive`() {
-    val result = assertIs<ActionIdCompletionContext>(parseCommandLineForCompletion("nmap x <action>(Ref"))
-    assertEquals("Ref", result.prefix)
+    assertEquals(CompletionRequest(CompletionKind.ACTION_ID, "Ref", 16), parse("nmap x <action>(Ref"))
   }
 
   @Test
-  fun `test parse closed action notation falls back to argument context`() {
-    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("nmap x <Action>(ReformatCode)"))
+  fun `test parse action command argument`() {
+    assertEquals(CompletionRequest(CompletionKind.ACTION_ID, "Ref", 7), parse("action Ref"))
   }
 
   @Test
-  fun `test parse action notation followed by space falls back to argument context`() {
-    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("nmap x <Action>(Ref oo"))
+  fun `test parse closed action notation is not an action id`() {
+    assertNull(parse("nmap x <Action>(ReformatCode)"))
+  }
+
+  @Test
+  fun `test parse action notation followed by space is not an action id`() {
+    assertNull(parse("nmap x <Action>(Ref oo"))
   }
 }
