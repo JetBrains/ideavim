@@ -29,4 +29,6 @@ annotation class ExCommand(
   val barSeparates: Boolean = true,
   /** The number of delimiter-wrapped sections the argument holds, like the pattern and replacement of `:s/pat/sub/` */
   val delimitedSections: Int = 0,
+  /** `true` when the argument is a file name, so Tab on the command line completes it as a path */
+  val fileArgument: Boolean = false,
 )

@@ -542,6 +542,12 @@ class CommandLineCompletionTest : VimExTestCase() {
   }
 
   @Test
+  fun `test tab completes file argument of bang command`() {
+    typeText(":e! $tempPath/a<Tab>")
+    assertExText("e! $tempPath/alpha.txt")
+  }
+
+  @Test
   fun `test tab completes file argument of shell command`() {
     typeText(":!cat $tempPath/a<Tab>")
     assertExText("!cat $tempPath/alpha.txt")

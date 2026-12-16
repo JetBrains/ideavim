@@ -37,6 +37,7 @@ import kotlin.io.path.readText
 @ExCommand(
   command = "r[ead]",
   barSeparates = false,
+  fileArgument = true,
   description = "Insert {file} below the cursor or line [range]; with :read !{cmd}, insert the output of {cmd} instead."
 )
 data class ReadCommand(val range: Range, val modifier: CommandModifier, val argument: String) :

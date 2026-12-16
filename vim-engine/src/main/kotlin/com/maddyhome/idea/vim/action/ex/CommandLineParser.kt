@@ -10,85 +10,77 @@ package com.maddyhome.idea.vim.action.ex
 
 import com.maddyhome.idea.vim.api.ActionIdCompletion
 
+internal enum class CompletionKind {
+  COMMAND_NAME,
+  FILE,
+  SHELL_COMMAND,
+  ACTION_ID,
+}
+
 /**
- * Parsed completion context for a partially-typed ex command line. Used for Tab completion
- * context detection.
+ * What Tab should complete on a partially-typed ex command line: the [prefix] of the word before the caret,
+ * which starts at [completionStart], and the [kind] of the candidates for it.
  *
- *  - [CommandNameCompletionContext]: the user is still typing the command name
- *    (e.g. `:vs` -> complete to `:vsplit`).
- *  - [ArgumentCompletionContext]: a command name plus a separator has been typed,
- *    so completion targets the argument (e.g. `:edit foo` -> complete file paths).
- *  - [ActionIdCompletionContext]: the caret is on an IDE action ID, see [ActionIdCompletion]
- *    (e.g. `:action Ref` or `:nmap x <Action>(Ref` -> `ReformatCode`).
- *  - [ShellCommandCompletionContext]: the last word of a `:!` or `:read !` shell command, either the program
- *    (e.g. `:!gi` -> `:!git`) or one of its arguments (e.g. `:!cat fo` -> `:!cat foo.txt`).
+ *  - [CompletionKind.COMMAND_NAME]: the command name, e.g. `:vs` -> `:vsplit`.
+ *  - [CompletionKind.FILE]: a file argument, e.g. `:edit fo` -> `:edit foo.txt` or `:!cat fo` -> `:!cat foo.txt`.
+ *  - [CompletionKind.SHELL_COMMAND]: the program of a `:!` or `:read !` shell command, e.g. `:!gi` -> `:!git`.
+ *  - [CompletionKind.ACTION_ID]: an IDE action ID, see [ActionIdCompletion],
+ *    e.g. `:action Ref` or `:nmap x <Action>(Ref` -> `ReformatCode`.
  */
-internal sealed interface CommandLineCompletionContext {
-  val completionStart: Int
-}
-
-internal data class CommandNameCompletionContext(
+internal data class CompletionRequest(
+  val kind: CompletionKind,
   val prefix: String,
-  override val completionStart: Int,
-) : CommandLineCompletionContext
+  val completionStart: Int,
+)
 
-internal data class ArgumentCompletionContext(
-  val commandName: String,
-  val argumentPrefix: String,
-  override val completionStart: Int,
-) : CommandLineCompletionContext
-
-internal data class ActionIdCompletionContext(
-  val prefix: String,
-  override val completionStart: Int,
-) : CommandLineCompletionContext
-
-internal data class ShellCommandCompletionContext(
-  val prefix: String,
-  val isProgramName: Boolean,
-  override val completionStart: Int,
-) : CommandLineCompletionContext {
-  val isProgramOnPath: Boolean
-    get() = isProgramName && '/' !in prefix
-}
-
-internal fun parseCommandLineForCompletion(text: String): CommandLineCompletionContext? {
-  ActionIdCompletion.findPrefix(text)?.let { return ActionIdCompletionContext(it.prefix, it.startOffset) }
+/**
+ * Returns what to complete at the end of [text], or null when there is nothing to complete.
+ *
+ * [takesFileArgument] tells whether the argument of a command, e.g. `e`, is a file name.
+ */
+internal fun parseCommandLineForCompletion(
+  text: String,
+  takesFileArgument: (String) -> Boolean,
+): CompletionRequest? {
+  ActionIdCompletion.findPrefix(text)?.let {
+    return CompletionRequest(CompletionKind.ACTION_ID, it.prefix, it.startOffset)
+  }
 
   val trimmed = text.trimStart()
   if (trimmed.isEmpty()) return null
 
   val leadingSpacesLength = text.length - trimmed.length
-  findShellCommandBang(trimmed)?.let { return parseShellCommandContext(trimmed, it, leadingSpacesLength) }
+  findShellCommandBang(trimmed)?.let { return parseShellCommand(trimmed, it, leadingSpacesLength) }
 
   val commandName = extractCommandName(trimmed) ?: return null
 
   return if (isCommandNameOnly(trimmed, commandName)) {
-    parseCommandNameContext(commandName, leadingSpacesLength)
+    parseCommandName(commandName, leadingSpacesLength)
   } else {
-    parseArgumentContext(trimmed, commandName, leadingSpacesLength)
+    parseArgument(trimmed, commandName, leadingSpacesLength, takesFileArgument)
   }
 }
 
 private fun isCommandNameOnly(trimmed: String, commandName: String): Boolean =
   commandName.length == trimmed.length
 
-private fun parseCommandNameContext(commandName: String, leadingSpacesLength: Int): CommandNameCompletionContext? {
+private fun parseCommandName(commandName: String, leadingSpacesLength: Int): CompletionRequest? {
   if (isExplicitBangForm(commandName)) return null
-  return CommandNameCompletionContext(commandName, leadingSpacesLength)
+  return CompletionRequest(CompletionKind.COMMAND_NAME, commandName, leadingSpacesLength)
 }
 
-private fun parseArgumentContext(
+private fun parseArgument(
   trimmed: String,
   commandName: String,
   leadingSpacesLength: Int,
-): ArgumentCompletionContext? {
+  takesFileArgument: (String) -> Boolean,
+): CompletionRequest? {
   val commandLength = commandName.length
   if (!hasArgumentSeparator(trimmed, commandLength)) return null
+  if (!takesFileArgument(commandName.removeSuffix("!"))) return null
 
   val argStart = skipSpaces(trimmed, commandLength)
-  val argPrefix = trimmed.substring(argStart)
-  return ArgumentCompletionContext(commandName, argPrefix, leadingSpacesLength + argStart)
+  return CompletionRequest(CompletionKind.FILE, trimmed.substring(argStart), leadingSpacesLength + argStart)
 }
 
 private fun findShellCommandBang(trimmed: String): Int? {
@@ -99,18 +91,15 @@ private fun findShellCommandBang(trimmed: String): Int? {
   return bang.takeIf { bang < trimmed.length && trimmed[bang] == '!' }
 }
 
-private fun parseShellCommandContext(
-  trimmed: String,
-  bang: Int,
-  leadingSpacesLength: Int,
-): ShellCommandCompletionContext {
+/**
+ * The program name is looked up on `PATH`, unless it is a path. Its arguments are files.
+ */
+private fun parseShellCommand(trimmed: String, bang: Int, leadingSpacesLength: Int): CompletionRequest {
   val programStart = skipSpaces(trimmed, bang + 1)
   val wordStart = maxOf(trimmed.lastIndexOf(' ') + 1, programStart)
-  return ShellCommandCompletionContext(
-    prefix = trimmed.substring(wordStart),
-    isProgramName = wordStart == programStart,
-    completionStart = leadingSpacesLength + wordStart,
-  )
+  val word = trimmed.substring(wordStart)
+  val kind = if (wordStart == programStart && '/' !in word) CompletionKind.SHELL_COMMAND else CompletionKind.FILE
+  return CompletionRequest(kind, word, leadingSpacesLength + wordStart)
 }
 
 /**

@@ -26,6 +26,7 @@ internal data class ExCommandEntry(
   val className: String,
   val barSeparates: Boolean = true,
   val delimitedSections: Int = 0,
+  val fileArgument: Boolean = false,
 )
 
 class ExCommandProcessor(private val environment: SymbolProcessorEnvironment) : SymbolProcessor {
@@ -55,6 +56,7 @@ class ExCommandProcessor(private val environment: SymbolProcessorEnvironment) : 
             classDeclaration.qualifiedName!!.asString(),
             exCommandAnnotation.barSeparates,
             exCommandAnnotation.delimitedSections,
+            exCommandAnnotation.fileArgument,
           )
         }
       }

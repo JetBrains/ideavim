@@ -21,6 +21,7 @@ import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
  */
 @ExCommand(
   command = "fin[d]",
+  fileArgument = true,
   description = "Find {file} in the project and open it. Without an argument, open the IDE's Go to File popup."
 )
 data class FindFileCommand(val range: Range, val modifier: CommandModifier, val argument: String) :

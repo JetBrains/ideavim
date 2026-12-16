@@ -12,9 +12,7 @@ import com.intellij.vim.annotations.CommandOrMotion
 import com.intellij.vim.annotations.Mode
 import com.maddyhome.idea.vim.action.ex.PathCompletionArgumentParser.expandPercent
 import com.maddyhome.idea.vim.api.ActionIdCompletion
-import com.maddyhome.idea.vim.api.CommandCompletionTypes
 import com.maddyhome.idea.vim.api.CommandLineCompletion
-import com.maddyhome.idea.vim.api.CommandLineCompletionType
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCommandLine
 import com.maddyhome.idea.vim.api.VimEditor
@@ -102,8 +100,9 @@ private fun startNewCompletion(
   commandLine.hideCompletionBar()
 
   val text = commandLine.text
-  val parsed = parseCommandLineForCompletion(text) ?: return false
-  val matches = findMatches(parsed, editor, context) ?: return false
+  val exCommands = injector.vimscriptParser.exCommands
+  val request = parseCommandLineForCompletion(text) { exCommands.getCommand(it)?.fileArgument == true } ?: return false
+  val matches = findMatches(request, editor, context)
 
   if (matches.isEmpty()) {
     injector.messages.indicateError()
@@ -111,11 +110,11 @@ private fun startNewCompletion(
   }
 
   if (matches.size == 1) {
-    applySingleMatch(commandLine, text, parsed.completionStart, matches[0])
+    applySingleMatch(commandLine, text, request.completionStart, matches[0])
     return true
   }
 
-  val completion = CommandLineCompletion(text, parsed.completionStart, matches)
+  val completion = CommandLineCompletion(text, request.completionStart, matches)
   commandLine.activeCompletion = completion
   commandLine.showCompletionBar(completion)
 
@@ -124,60 +123,20 @@ private fun startNewCompletion(
   return true
 }
 
-private fun findMatches(
-  parsed: CommandLineCompletionContext,
-  editor: VimEditor,
-  context: ExecutionContext,
-): List<String>? {
-  return when (parsed) {
-    is CommandNameCompletionContext -> findCommandNameMatches(parsed)
-    is ArgumentCompletionContext -> findArgumentMatches(parsed, editor, context)
-    is ActionIdCompletionContext -> completeActionId(parsed.prefix)
-    is ShellCommandCompletionContext -> findShellCommandMatches(parsed, editor, context)
+private fun findMatches(request: CompletionRequest, editor: VimEditor, context: ExecutionContext): List<String> {
+  return when (request.kind) {
+    CompletionKind.COMMAND_NAME -> injector.vimscriptParser.exCommands.findFullCommandsByPrefix(request.prefix)
+    CompletionKind.FILE -> completeFileName(request.prefix, editor, context)
+    CompletionKind.SHELL_COMMAND -> injector.file.listShellCommandsForCompletion(request.prefix, context)
+    CompletionKind.ACTION_ID ->
+      ActionIdCompletion.findMatches(injector.actionExecutor.getActionIdList(""), request.prefix)
   }
 }
 
-private fun findCommandNameMatches(parsed: CommandNameCompletionContext): List<String> {
-  return injector.vimscriptParser.exCommands.findFullCommandsByPrefix(parsed.prefix)
-}
-
-private fun findArgumentMatches(
-  parsed: ArgumentCompletionContext,
-  editor: VimEditor,
-  context: ExecutionContext,
-): List<String>? {
-  val fullCommandName = injector.vimscriptParser.exCommands.getFullCommandName(parsed.commandName) ?: return null
-  return when (CommandCompletionTypes.getCompletionType(fullCommandName)) {
-    CommandLineCompletionType.FILE -> completeFileName(parsed.argumentPrefix, editor, context)
-    CommandLineCompletionType.NONE -> null
-  }
-}
-
-private fun findShellCommandMatches(
-  parsed: ShellCommandCompletionContext,
-  editor: VimEditor,
-  context: ExecutionContext,
-): List<String> {
-  return if (parsed.isProgramOnPath) {
-    injector.file.listShellCommandsForCompletion(parsed.prefix, context)
-  } else {
-    completeFileName(parsed.prefix, editor, context)
-  }
-}
-
-private fun completeFileName(
-  prefix: String,
-  editor: VimEditor,
-  context: ExecutionContext,
-): List<String> {
+private fun completeFileName(prefix: String, editor: VimEditor, context: ExecutionContext): List<String> {
   val path = if (prefix.startsWith("%")) expandPercent(prefix, editor) else prefix
   return injector.file.listFilesForCompletion(path, context)
 }
-
-private fun completeActionId(prefix: String): List<String> {
-  return ActionIdCompletion.findMatches(injector.actionExecutor.getActionIdList(""), prefix)
-}
-
 
 internal fun selectMatch(completion: CommandLineCompletion, forward: Boolean): String? {
   return if (forward) completion.nextMatch() else completion.previousMatch()

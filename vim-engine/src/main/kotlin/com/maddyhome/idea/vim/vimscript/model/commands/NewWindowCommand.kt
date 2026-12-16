@@ -21,6 +21,7 @@ import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
  */
 @ExCommand(
   command = "new",
+  fileArgument = true,
   description = "Split the current editor window horizontally and open a new scratch file in the new split. With [file], open it instead."
 )
 data class NewCommand(val range: Range, val modifier: CommandModifier, val argument: String) :
@@ -31,6 +32,7 @@ data class NewCommand(val range: Range, val modifier: CommandModifier, val argum
  */
 @ExCommand(
   command = "vne[w]",
+  fileArgument = true,
   description = "Split the current editor window vertically and open a new scratch file in the new split. With [file], open it instead."
 )
 data class VnewCommand(val range: Range, val modifier: CommandModifier, val argument: String) :

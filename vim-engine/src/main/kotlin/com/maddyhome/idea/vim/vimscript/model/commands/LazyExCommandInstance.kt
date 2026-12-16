@@ -16,6 +16,7 @@ class LazyExCommandInstance(
   private val classLoader: ClassLoader,
   val barSeparates: Boolean = true,
   val delimitedSections: Int = 0,
+  val fileArgument: Boolean = false,
 ) {
   fun getKClass(): KClass<out Command> {
     @Suppress("UNCHECKED_CAST")

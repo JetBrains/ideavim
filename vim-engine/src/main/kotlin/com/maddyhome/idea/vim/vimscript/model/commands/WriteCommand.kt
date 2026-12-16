@@ -23,6 +23,7 @@ import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
  */
 @ExCommand(
   command = "w[rite]",
+  fileArgument = true,
   description = "Save the current file. With {file}, write [range] lines (default all lines) to {file}; use [!] to overwrite an existing file."
 )
 data class WriteCommand(val range: Range, val modifier: CommandModifier, val argument: String) :

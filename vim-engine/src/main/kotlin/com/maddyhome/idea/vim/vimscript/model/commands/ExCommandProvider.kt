@@ -20,6 +20,7 @@ private data class ExCommandEntry(
   val className: String,
   val barSeparates: Boolean = true,
   val delimitedSections: Int = 0,
+  val fileArgument: Boolean = false,
 )
 
 interface ExCommandProvider {
@@ -30,7 +31,13 @@ interface ExCommandProvider {
     val classLoader = this.javaClass.classLoader
     val commandToEntry: Map<String, ExCommandEntry> = Json.decodeFromStream(getFile())
     return commandToEntry.entries.associate { (command, entry) ->
-      command to LazyExCommandInstance(entry.className, classLoader, entry.barSeparates, entry.delimitedSections)
+      command to LazyExCommandInstance(
+        entry.className,
+        classLoader,
+        entry.barSeparates,
+        entry.delimitedSections,
+        entry.fileArgument,
+      )
     }
   }
 
