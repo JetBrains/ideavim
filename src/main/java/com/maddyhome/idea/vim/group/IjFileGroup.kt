@@ -129,16 +129,12 @@ class IjFileGroup : VimFileBase() {
 
   override fun selectNextFile(count: Int, context: ExecutionContext) {
     val project = PlatformDataKeys.PROJECT.getData((context as IjEditorExecutionContext).context) ?: return
-    val fem = FileEditorManager.getInstance(project)
-    val editors = fem.openFiles
-    val current = fem.selectedFiles[0]
-    for (i in editors.indices) {
-      if (editors[i] == current) {
-        val pos = (i + (count % editors.size) + editors.size) % editors.size
-
-        fem.openFile(editors[pos], true)
-      }
-    }
+    val window = FileEditorManagerEx.getInstanceEx(project).currentWindow ?: return
+    val files = window.fileList
+    val index = files.indexOf(window.selectedFile)
+    if (index == -1) return
+    val pos = (index + (count % files.size) + files.size) % files.size
+    window.setSelectedComposite(files[pos], true)
   }
 
   override fun createFile(
