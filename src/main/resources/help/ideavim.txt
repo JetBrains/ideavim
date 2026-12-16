@@ -124,6 +124,11 @@ Contents:
                         With = as the register, evaluate an expression and
                         insert the result.
 
+                         *i_CTRL-R_CTRL-R* *i_CTRL-R_CTRL-O* *i_CTRL-R_CTRL-P*
+<C-R><C-R> <C-R><C-O> <C-R><C-P>
+                        In Insert mode, insert the contents of {register}
+                        literally.
+
                                                   *i_<C-Right>* *i_<C-kRight>*
 <C-Right> <C-kRight>    In Insert mode, move the cursor [count] words forward.
 
