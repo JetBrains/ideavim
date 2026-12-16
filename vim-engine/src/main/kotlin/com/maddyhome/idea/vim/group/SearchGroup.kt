@@ -166,13 +166,13 @@ private fun findMatchingCharWithQuotesPairedFromStart(
 
   val startLine = editor.offsetToBufferPosition(start).line
   val quotedRanges = doubleQuotedRangesFrom(editor, start, startLine, direction) ?: return null
-  return findBlockLocation(editor, start, charToMatch, pairChar, direction, delta = 0) { offset ->
+  return BracketScanner(editor, charToMatch, pairChar, direction).inCode(start) { offset ->
     if (editor.offsetToBufferPosition(offset).line == startLine) {
       quotedRanges.firstOrNull { offset in it }
     } else {
       getStringAtPos(editor, offset, false)
     }
-  }
+  }.findAtDepth(0)
 }
 
 private fun doubleQuotedRangesFrom(editor: VimEditor, start: Int, line: Int, direction: Direction): List<TextRange>? {
@@ -213,10 +213,12 @@ private fun parsMatchPairsOption(editor: VimEditor): Map<Char, Char> {
  * If the first brace is inside string or comment, then the second one should be also in the same string or comment; otherwise there is no match.
  */
 fun findMatchingChar(editor: VimEditor, start: Int, charToMatch: Char, pairChar: Char, direction: Direction): Int? {
+  val scanner = BracketScanner(editor, charToMatch, pairChar, direction)
+
   // If we are inside string, we search for the pair inside the string only
   val stringRange = getStringAtPos(editor, start, true)
   if (stringRange != null && start in stringRange) {
-    return findBlockLocation(editor, stringRange, start, charToMatch, pairChar, direction)
+    return scanner.inRange(start, stringRange).findAtDepth(0)
   }
 
   val comment = injector.psiService.getCommentAtPos(editor, start)
@@ -224,16 +226,16 @@ fun findMatchingChar(editor: VimEditor, start: Int, charToMatch: Char, pairChar:
     val prefixToSuffix = comment.second
     return if (prefixToSuffix != null) {
       // If it is a block comment (has prefix & suffix), we search for the pair inside the block only
-      findBlockLocation(editor, comment.first, start, charToMatch, pairChar, direction)
+      scanner.inRange(start, comment.first).findAtDepth(0)
     } else {
       // If it is not a block comment, that there may be a sequence of single line comments, and we want to iterate over
       // all of them in an attempt to find a matching char
       val commentRange = getRangeOfNonBlockComments(editor, comment.first, direction)
-      findBlockLocation(editor, commentRange, start, charToMatch, pairChar, direction)
+      scanner.inRange(start, commentRange).findAtDepth(0)
     }
   }
 
-  return findBlockLocation(editor, start, charToMatch, pairChar, direction, 0)
+  return scanner.inCode(start).findAtDepth(0)
 }
 
 private fun getRangeOfNonBlockComments(editor: VimEditor, startComment: TextRange, direction: Direction): TextRange {
@@ -293,101 +295,69 @@ fun findUnmatchedBlock(editor: VimEditor, pos: Int, type: Char, count: Int): Int
   val pairChar = BLOCK_CHARS[loc - direction.toInt()]
 
   val start = if (pos < chars.length && (chars[pos] == type || chars[pos] == pairChar)) pos + direction.toInt() else pos
-  return findBlockLocation(editor, start, charToMatch, pairChar, direction, count, acceptOutermostMatch = true)
+  return BracketScanner(editor, charToMatch, pairChar, direction).inCode(start).findOutermostUnclosed(count)
 }
 
-// TODO support delta & refactor me (mb use method below)
-private fun findBlockLocation(
-  editor: VimEditor,
-  range: TextRange,
-  start: Int,
-  charToMatch: Char,
-  pairChar: Char,
-  direction: Direction,
-  delta: Int = 0,
-): Int? {
-  val strictEscapeMatching = true // Vim's default behavior, see `help cpoptions`
-  val chars = editor.text()
+private data class Bracket(val offset: Int, val depthChange: Int)
 
-  var depth = 0
-  val escapedRestriction = if (strictEscapeMatching) isEscaped(chars, start) else null
-  var i: Int? = start
-  while (i != null && i in range) {
-    val c = chars[i]
-    when (c) {
-      charToMatch -> depth++
-      pairChar -> depth--
+private class BracketScanner(
+  private val editor: VimEditor,
+  private val charToMatch: Char,
+  private val pairChar: Char,
+  private val direction: Direction,
+) {
+  private val chars = editor.text()
+
+  fun inRange(start: Int, range: TextRange): Sequence<Bracket> =
+    offsetsFrom(start) { null }.takeWhile { it in range }.toBrackets()
+
+  fun inCode(start: Int, stringRangeAt: (Int) -> TextRange? = { getStringAtPos(editor, it, false) }): Sequence<Bracket> =
+    offsetsFrom(start) { stringRangeAt(it) ?: injector.psiService.getCommentAtPos(editor, it)?.first }.toBrackets()
+
+  private fun offsetsFrom(start: Int, skippedRangeAt: (Int) -> TextRange?): Sequence<Int> = sequence {
+    val brackets = charArrayOf(charToMatch, pairChar)
+    val escapedRestriction = isEscaped(chars, start)
+    var i: Int? = start
+    while (i != null) {
+      val skipped = skippedRangeAt(i)
+      val searchStart = when {
+        skipped == null -> i + direction.toInt()
+        direction == Direction.FORWARDS -> skipped.endOffset
+        else -> skipped.startOffset - 1
+      }
+      if (skipped == null) yield(i)
+      i = chars.indexOfAnyOrNullInDirection(brackets, searchStart, escapedRestriction, direction)
     }
-    if (depth == delta && (c == charToMatch || c == pairChar)) return i
-    // TODO what should we do inside strings?
-    i = chars.indexOfAnyOrNullInDirection(
-      charArrayOf(charToMatch, pairChar),
-      i + direction.toInt(),
-      escapedRestriction,
-      direction
-    )
   }
-  return null
+
+  private fun Sequence<Int>.toBrackets(): Sequence<Bracket> = mapNotNull {
+    when (chars[it]) {
+      charToMatch -> Bracket(it, 1)
+      pairChar -> Bracket(it, -1)
+      else -> null
+    }
+  }
 }
 
-private fun findBlockLocation(
-  editor: VimEditor,
-  start: Int,
-  charToMatch: Char,
-  pairChar: Char,
-  direction: Direction,
-  delta: Int,
-  rangeToSearch: TextRange? = null,
-  acceptOutermostMatch: Boolean = false,
-  stringRangeAt: (Int) -> TextRange? = { getStringAtPos(editor, it, false) },
-): Int? {
-  val strictEscapeMatching = true // Vim's default behavior, see `help cpoptions`
-  val chars = editor.text()
+private fun Sequence<Bracket>.findAtDepth(depth: Int): Int? {
+  var current = 0
+  return firstOrNull {
+    current += it.depthChange
+    current == depth
+  }?.offset
+}
 
-  var result: Int? = null
-
+private fun Sequence<Bracket>.findOutermostUnclosed(count: Int): Int? {
   var depth = 0
-  var deepestDepth = 0
-  val escapedRestriction = if (strictEscapeMatching) isEscaped(chars, start) else null
-  var i: Int? = start
-  while (i != null && (rangeToSearch == null || rangeToSearch.contains(i))) {
-    if (rangeToSearch == null) {
-      val rangeToSkip = stringRangeAt(i) ?: injector.psiService.getCommentAtPos(editor, i)?.first
-      if (rangeToSkip != null) {
-        val searchStart = if (direction == Direction.FORWARDS) rangeToSkip.endOffset else rangeToSkip.startOffset - 1
-        i = chars.indexOfAnyOrNullInDirection(
-          charArrayOf(charToMatch, pairChar),
-          searchStart,
-          escapedRestriction,
-          direction
-        )
-        continue
-      }
+  var deepest = 0
+  var result: Int? = null
+  for (bracket in this) {
+    depth += bracket.depthChange
+    if (depth > deepest) {
+      deepest = depth
+      result = bracket.offset
     }
-
-    when (chars[i]) {
-      charToMatch -> {
-        depth++
-        if (acceptOutermostMatch && depth > deepestDepth) {
-          deepestDepth = depth
-          result = i
-        }
-      }
-
-      pairChar -> depth--
-    }
-
-    if (depth == delta && (chars[i] == charToMatch || chars[i] == pairChar)) {
-      result = i // For standard `%` motion, which should return [result] only if we succeeded to match
-      break
-    }
-
-    i = chars.indexOfAnyOrNullInDirection(
-      charArrayOf(charToMatch, pairChar),
-      i + direction.toInt(),
-      escapedRestriction,
-      direction
-    )
+    if (depth == count) break
   }
   return result
 }
@@ -504,6 +474,7 @@ private fun findBlock(editor: VimEditor, pos: Int, charToMatch: Char, pairChar: 
   if (pos < 0 || pos >= editor.text().length) return null
   val blockAtPos = getStringAtPos(editor, pos, true) ?: injector.psiService.getCommentAtPos(editor, pos)?.first
 
+  val depth = if (editor.text()[pos] == pairChar) count - 1 else count
   var blockStart: Int?
   var blockEnd: Int?
 
@@ -512,33 +483,22 @@ private fun findBlock(editor: VimEditor, pos: Int, charToMatch: Char, pairChar: 
   //   and caret is located between them,
   //   In this case match is checked only inside the same string or comment
   if (blockAtPos != null) {
-    blockStart = findBlockLocation(
-      editor,
-      pos,
-      charToMatch,
-      pairChar,
-      Direction.BACKWARDS,
-      if (editor.text()[pos] == pairChar) count - 1 else count,
-      blockAtPos
-    )
+    blockStart = BracketScanner(editor, charToMatch, pairChar, Direction.BACKWARDS)
+      .inRange(pos, blockAtPos)
+      .findAtDepth(depth)
     if (blockStart != null) {
-      blockEnd = findBlockLocation(editor, blockStart, pairChar, charToMatch, Direction.FORWARDS, 0, blockAtPos)
+      blockEnd = BracketScanner(editor, pairChar, charToMatch, Direction.FORWARDS)
+        .inRange(blockStart, blockAtPos)
+        .findAtDepth(0)
       if (blockEnd != null && blockEnd >= pos) return blockStart to blockEnd
     }
   }
 
   //   2. Code contains [charToMatch] to [pairChar], and caret is located between them,
-  //   In this case, all comments and strings are skipped and not included in count (see [findBlockLocation] implementation)
-  blockStart = findBlockLocation(
-    editor,
-    pos,
-    charToMatch,
-    pairChar,
-    Direction.BACKWARDS,
-    if (editor.text()[pos] == pairChar) count - 1 else count
-  )
+  //   In this case, all comments and strings are skipped and not included in count (see [BracketScanner.inCode])
+  blockStart = BracketScanner(editor, charToMatch, pairChar, Direction.BACKWARDS).inCode(pos).findAtDepth(depth)
   if (blockStart != null) {
-    blockEnd = findBlockLocation(editor, blockStart, charToMatch, pairChar, Direction.FORWARDS, 0)
+    blockEnd = BracketScanner(editor, charToMatch, pairChar, Direction.FORWARDS).inCode(blockStart).findAtDepth(0)
     if (blockEnd != null && blockEnd >= pos) return blockStart to blockEnd
   }
 
