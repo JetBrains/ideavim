@@ -38,6 +38,7 @@ import kotlin.io.path.readText
   command = "r[ead]",
   barSeparates = false,
   fileArgument = true,
+  shellCommandArgument = true,
   description = "Insert {file} below the cursor or line [range]; with :read !{cmd}, insert the output of {cmd} instead."
 )
 data class ReadCommand(val range: Range, val modifier: CommandModifier, val argument: String) :
@@ -64,14 +65,16 @@ data class ReadCommand(val range: Range, val modifier: CommandModifier, val argu
     return if (injector.put.putText(editor, context, putData)) ExecutionResult.Success else ExecutionResult.Error
   }
 
-  private fun readContent(editor: VimEditor): String = if (commandModifier == CommandModifier.BANG) {
-    if (commandArgument.isEmpty()) {
+  private fun readContent(editor: VimEditor): String {
+    val shellCommand = when {
+      commandModifier == CommandModifier.BANG -> commandArgument
+      commandArgument.startsWith('!') -> commandArgument.drop(1)
+      else -> return readFileContent(injector.pathExpansion.expandPath(commandArgument, editor))
+    }
+    if (shellCommand.isEmpty()) {
       throw exExceptionMessage("E471")
     }
-    executeShellCommand(editor, commandArgument)
-  } else {
-    val filePath = injector.pathExpansion.expandPath(commandArgument, editor)
-    readFileContent(filePath)
+    return executeShellCommand(editor, shellCommand)
   }
 
   private fun executeShellCommand(editor: VimEditor, command: String): String {

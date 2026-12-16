@@ -31,4 +31,6 @@ annotation class ExCommand(
   val delimitedSections: Int = 0,
   /** `true` when the argument is a file name, so Tab on the command line completes it as a path */
   val fileArgument: Boolean = false,
+  /** `true` when an argument starting with `!` is a shell command, like `:read !ls`. A `|` in it is passed to the shell */
+  val shellCommandArgument: Boolean = false,
 )

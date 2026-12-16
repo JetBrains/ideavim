@@ -584,6 +584,12 @@ class CommandLineCompletionTest : VimExTestCase() {
   }
 
   @Test
+  fun `test tab completes file argument of write shell command`() {
+    typeText(":w !cat $tempPath/a<Tab>")
+    assertExText("w !cat $tempPath/alpha.txt")
+  }
+
+  @Test
   fun `test tab on empty read shell command completes a program`() {
     typeText(":r !<Tab>")
     assertNotEquals("r !", exEntryPanel.text)

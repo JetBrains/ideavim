@@ -9,6 +9,7 @@
 package com.maddyhome.idea.vim.action.ex
 
 import com.maddyhome.idea.vim.api.ActionIdCompletion
+import com.maddyhome.idea.vim.vimscript.model.commands.ExCommandTree
 
 internal enum class CompletionKind {
   COMMAND_NAME,
@@ -36,11 +37,11 @@ internal data class CompletionRequest(
 /**
  * Returns what to complete at the end of [text], or null when there is nothing to complete.
  *
- * [takesFileArgument] tells whether the argument of a command, e.g. `e`, is a file name.
+ * [exCommands] tell which commands take a file or a shell command as their argument.
  */
 internal fun parseCommandLineForCompletion(
   text: String,
-  takesFileArgument: (String) -> Boolean,
+  exCommands: ExCommandTree,
 ): CompletionRequest? {
   ActionIdCompletion.findPrefix(text)?.let {
     return CompletionRequest(CompletionKind.ACTION_ID, it.prefix, it.startOffset)
@@ -50,14 +51,14 @@ internal fun parseCommandLineForCompletion(
   if (trimmed.isEmpty()) return null
 
   val leadingSpacesLength = text.length - trimmed.length
-  findShellCommandBang(trimmed)?.let { return parseShellCommand(trimmed, it, leadingSpacesLength) }
+  findShellCommandBang(trimmed, exCommands)?.let { return parseShellCommand(trimmed, it, leadingSpacesLength) }
 
   val commandName = extractCommandName(trimmed) ?: return null
 
   return if (isCommandNameOnly(trimmed, commandName)) {
     parseCommandName(commandName, leadingSpacesLength)
   } else {
-    parseArgument(trimmed, commandName, leadingSpacesLength, takesFileArgument)
+    parseArgument(trimmed, commandName, leadingSpacesLength, exCommands)
   }
 }
 
@@ -73,20 +74,20 @@ private fun parseArgument(
   trimmed: String,
   commandName: String,
   leadingSpacesLength: Int,
-  takesFileArgument: (String) -> Boolean,
+  exCommands: ExCommandTree,
 ): CompletionRequest? {
   val commandLength = commandName.length
   if (!hasArgumentSeparator(trimmed, commandLength)) return null
-  if (!takesFileArgument(commandName.removeSuffix("!"))) return null
+  if (exCommands.getCommand(commandName.removeSuffix("!"))?.fileArgument != true) return null
 
   val argStart = skipSpaces(trimmed, commandLength)
   return CompletionRequest(CompletionKind.FILE, trimmed.substring(argStart), leadingSpacesLength + argStart)
 }
 
-private fun findShellCommandBang(trimmed: String): Int? {
+private fun findShellCommandBang(trimmed: String, exCommands: ExCommandTree): Int? {
   val commandEnd = trimmed.indexOfFirst { !it.isLetter() }.takeIf { it != -1 } ?: trimmed.length
   val commandName = trimmed.substring(0, commandEnd)
-  if (commandName.isNotEmpty() && !"read".startsWith(commandName)) return null
+  if (commandName.isNotEmpty() && exCommands.getCommand(commandName)?.shellCommandArgument != true) return null
   val bang = skipSpaces(trimmed, commandEnd)
   return bang.takeIf { bang < trimmed.length && trimmed[bang] == '!' }
 }

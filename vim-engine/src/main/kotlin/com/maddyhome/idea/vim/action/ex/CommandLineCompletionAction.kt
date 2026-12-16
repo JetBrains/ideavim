@@ -100,8 +100,7 @@ private fun startNewCompletion(
   commandLine.hideCompletionBar()
 
   val text = commandLine.text
-  val exCommands = injector.vimscriptParser.exCommands
-  val request = parseCommandLineForCompletion(text) { exCommands.getCommand(it)?.fileArgument == true } ?: return false
+  val request = parseCommandLineForCompletion(text, injector.vimscriptParser.exCommands) ?: return false
   val matches = findMatches(request, editor, context)
 
   if (matches.isEmpty()) {
