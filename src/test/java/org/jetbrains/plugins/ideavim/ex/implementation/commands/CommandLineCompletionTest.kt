@@ -566,6 +566,24 @@ class CommandLineCompletionTest : VimExTestCase() {
   }
 
   @Test
+  fun `test tab completes file argument of read shell command`() {
+    typeText(":r !cat $tempPath/a<Tab>")
+    assertExText("r !cat $tempPath/alpha.txt")
+  }
+
+  @Test
+  fun `test tab completes read shell command given as a path`() {
+    typeText(":read! $tempPath/s<Tab>")
+    assertExText("read! $tempPath/subdir/")
+  }
+
+  @Test
+  fun `test tab on empty read shell command completes a program`() {
+    typeText(":r !<Tab>")
+    assertNotEquals("r !", exEntryPanel.text)
+  }
+
+  @Test
   fun `test percent expands to current file path on tab`() {
     val currentFilePath = tempDir.resolve("current.txt")
     currentFilePath.createFile()

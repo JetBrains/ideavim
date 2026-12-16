@@ -179,6 +179,31 @@ class CommandLineParserTest {
   }
 
   @Test
+  fun `test parse read shell command program name`() {
+    assertEquals(ShellCommandCompletionContext("gi", true, 3), parseCommandLineForCompletion("r !gi"))
+  }
+
+  @Test
+  fun `test parse read shell command with bang attached`() {
+    assertEquals(ShellCommandCompletionContext("gi", true, 2), parseCommandLineForCompletion("r!gi"))
+  }
+
+  @Test
+  fun `test parse read shell command argument`() {
+    assertEquals(ShellCommandCompletionContext("fo", false, 10), parseCommandLineForCompletion("read !cat fo"))
+  }
+
+  @Test
+  fun `test parse read file argument is not a shell command`() {
+    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("r fo"))
+  }
+
+  @Test
+  fun `test parse other command with bang argument is not a shell command`() {
+    assertIs<ArgumentCompletionContext>(parseCommandLineForCompletion("edit !fo"))
+  }
+
+  @Test
   fun `test parse returns null for bang form without space`() {
     assertNull(parseCommandLineForCompletion("vs!"))
     assertNull(parseCommandLineForCompletion("edit!"))
