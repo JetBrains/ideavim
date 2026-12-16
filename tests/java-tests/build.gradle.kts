@@ -33,7 +33,7 @@ val ideaBranchNumber = ideaVersion.substringBefore('-').split('.').let { parts -
   if (isProductVersion) (head % 100) * 10 + (parts.getOrNull(1)?.toIntOrNull() ?: 1) else head
 }
 
-// In 2026.3 XML, the local process service and the test runner moved from the core to bundled plugins
+// In 2026.3, XML, Structure View, the local process service and the test runner moved from the core to bundled plugins
 val isAtLeast263 = ideaBranchNumber >= 263
 
 repositories {
@@ -63,7 +63,7 @@ dependencies {
     testFramework(TestFrameworkType.Platform)
     testFramework(TestFrameworkType.JUnit5)
     bundledPlugins("com.intellij.java", "org.jetbrains.plugins.yaml", "org.jetbrains.plugins.textmate")
-    if (isAtLeast263) bundledPlugin("com.intellij.xml")
+    if (isAtLeast263) bundledPlugins("com.intellij.xml", "com.intellij.structureView")
   }
 }
 
@@ -85,6 +85,7 @@ tasks {
         "org.jetbrains.plugins.yaml",
         "org.jetbrains.plugins.textmate",
         "com.intellij.xml".takeIf { isAtLeast263 },
+        "com.intellij.structureView".takeIf { isAtLeast263 },
         "com.intellij.modules.pty4j".takeIf { isAtLeast263 },
         "com.intellij.platform.testRunner".takeIf { isAtLeast263 },
         "IdeaVIM",
