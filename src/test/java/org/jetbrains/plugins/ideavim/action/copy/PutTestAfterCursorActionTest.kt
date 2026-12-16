@@ -53,6 +53,30 @@ class PutTestAfterCursorActionTest : VimTestCase() {
 
   @Test
   @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
+  fun `test linewise put on collapsed fold below another fold pastes after fold`() {
+    val before = """
+      [first fold
+      first fold end]
+      [${c}second fold
+      second fold end]
+      target
+    """.trimIndent()
+    val after = """
+      first fold
+      first fold end
+      second fold
+      second fold end
+      ${c}second fold
+      second fold end
+      target
+    """.trimIndent()
+
+    configureAndFold(before, "")
+    performTest("yyp", after, Mode.NORMAL())
+  }
+
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
   fun `test linewise put before collapsed fold pastes above fold`() {
     val before = """
       [folded line
