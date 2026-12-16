@@ -8,15 +8,31 @@
 
 package com.maddyhome.idea.vim.action.ex
 
+import com.maddyhome.idea.vim.vimscript.model.commands.ExCommandTree
+import com.maddyhome.idea.vim.vimscript.model.commands.LazyExCommandInstance
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class CommandLineParserTest {
 
-  private val fileArgumentCommands = setOf("e", "edit", "w", "r", "read", "source")
+  private val exCommands = ExCommandTree().apply {
+    addCommand("e[dit]", command(fileArgument = true))
+    addCommand("so[urce]", command(fileArgument = true))
+    addCommand("r[ead]", command(fileArgument = true, shellCommandArgument = true))
+    addCommand("w[rite]", command(fileArgument = true, shellCommandArgument = true))
+    addCommand("nm[ap]", command())
+  }
 
-  private fun parse(text: String) = parseCommandLineForCompletion(text, fileArgumentCommands::contains)
+  private fun command(fileArgument: Boolean = false, shellCommandArgument: Boolean = false) =
+    LazyExCommandInstance(
+      "",
+      javaClass.classLoader,
+      fileArgument = fileArgument,
+      shellCommandArgument = shellCommandArgument,
+    )
+
+  private fun parse(text: String) = parseCommandLineForCompletion(text, exCommands)
 
   @Test
   fun `test parse simple command with argument`() {
@@ -171,6 +187,16 @@ class CommandLineParserTest {
   @Test
   fun `test parse read shell command argument`() {
     assertEquals(CompletionRequest(CompletionKind.FILE, "fo", 10), parse("read !cat fo"))
+  }
+
+  @Test
+  fun `test parse write shell command program name`() {
+    assertEquals(CompletionRequest(CompletionKind.SHELL_COMMAND, "gi", 4), parse("w  !gi"))
+  }
+
+  @Test
+  fun `test parse write shell command argument`() {
+    assertEquals(CompletionRequest(CompletionKind.FILE, "fo", 7), parse("w !cat fo"))
   }
 
   @Test

@@ -316,6 +316,7 @@ object CommandVisitor : VimscriptBaseVisitor<Command>() {
     val delimitedSections = exCommand?.delimitedSections ?: 0
     
     val endOfArgument = when {
+      exCommand?.shellCommandArgument == true && commandLine.startsWith('!') -> commandLine.length
       delimitedSections > 0 -> findEndOfDelimitedSections(commandLine, delimitedSections)
       exCommand?.barSeparates == true -> 0
       else -> commandLine.length

@@ -483,7 +483,8 @@
   },
   "w[rite]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteCommand",
-    "fileArgument": true
+    "fileArgument": true,
+    "shellCommandArgument": true
   },
   "wa[ll]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteAllCommand"

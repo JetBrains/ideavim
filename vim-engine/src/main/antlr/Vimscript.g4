@@ -166,7 +166,7 @@ command:
         | T_LOWERCASE | TABCLOSE | TABMOVE | TABNEXT | TABONLY | TABPREVIOUS
         | U_LOWERCASE | UNDO
         | VSPLIT
-        | W_LOWERCASE | WRITE | WRITE_ALL | WRITE_NEXT | WRITE_PREVIOUS | WRITE_QUIT
+        | WRITE_ALL | WRITE_NEXT | WRITE_PREVIOUS | WRITE_QUIT
         | X_LOWERCASE
         | Y_LOWERCASE | YANK
       )
@@ -203,6 +203,7 @@ command:
         | V_LOWERCASE | VGLOBAL
         | S_LOWERCASE | SUBSTITUTE
         | TILDE
+        | W_LOWERCASE | WRITE
       )
       bangModifier = BANG?
     WS* commandArgumentWithBars? NEW_LINE+

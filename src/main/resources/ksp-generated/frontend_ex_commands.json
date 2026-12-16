@@ -25,7 +25,8 @@
   "r[ead]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.ReadCommand",
     "barSeparates": false,
-    "fileArgument": true
+    "fileArgument": true,
+    "shellCommandArgument": true
   },
   "res[ize]": {
     "className": "com.maddyhome.idea.vim.resize.ResizeCommand"

@@ -21,6 +21,7 @@ private data class ExCommandEntry(
   val barSeparates: Boolean = true,
   val delimitedSections: Int = 0,
   val fileArgument: Boolean = false,
+  val shellCommandArgument: Boolean = false,
 )
 
 interface ExCommandProvider {
@@ -37,6 +38,7 @@ interface ExCommandProvider {
         entry.barSeparates,
         entry.delimitedSections,
         entry.fileArgument,
+        entry.shellCommandArgument,
       )
     }
   }

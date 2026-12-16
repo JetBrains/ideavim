@@ -733,4 +733,22 @@ class ReadCommandTest : VimTestCase() {
     enterCommand("read! nonexistent_command_that_should_fail_12345")
     assertPluginError(true)
   }
+
+  @Test
+  fun `test read from shell command with space before bang`() {
+    configureByText(
+      """
+      line ${c}1
+      line 2
+    """.trimIndent()
+    )
+    enterCommand("read !echo hello")
+    assertState(
+      """
+      line 1
+      ${c}hello
+      line 2
+    """.trimIndent()
+    )
+  }
 }

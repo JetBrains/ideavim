@@ -19,6 +19,8 @@ import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.vimscript.model.commands.WriteCommand
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -38,6 +40,41 @@ class WriteCommandTest : VimTestCase() {
   fun `command parsing`() {
     val command = injector.vimscriptParser.parseCommand("write")
     assertTrue(command is WriteCommand)
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses POSIX shell commands")
+  fun `write to shell command passes buffer as its input`() {
+    configureByText("hello world\nsecond line\n")
+
+    assertCommandOutput("w !cat", "hello world\nsecond line")
+
+    assertState("hello world\nsecond line\n")
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses POSIX shell commands")
+  fun `write range to shell command passes only its lines`() {
+    configureByText("first\nsecond\nthird\n")
+
+    assertCommandOutput("2w !cat", "second")
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses POSIX shell commands")
+  fun `write to shell command keeps bar as part of the shell command`() {
+    configureByText("abc\n")
+
+    assertCommandOutput("w !cat | tr a x", "xbc")
+  }
+
+  @Test
+  fun `write to shell command does not create a file`() {
+    configureByText("content\n")
+
+    enterCommand("w !true")
+
+    assertNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(Path.of("!true").toAbsolutePath()))
   }
 
   @Test
