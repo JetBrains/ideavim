@@ -329,7 +329,8 @@ internal class VimEmulationConfigurable : Configurable {
   }
 
   class VimShortcutConflictsTable(model: Model) : StripeTable(model) {
-    private val renderer: ComboBoxTableRenderer<ShortcutOwner> = ShortcutOwnerRenderer()
+    private val ownerRenderer: ComboBoxTableRenderer<ShortcutOwner> = ShortcutOwnerRenderer()
+    private val ownerEditor: ComboBoxTableRenderer<ShortcutOwner> = ShortcutOwnerRenderer()
 
     init {
       getTableColumn(Column.KEYSTROKE).preferredWidth = 100
@@ -342,14 +343,14 @@ internal class VimEmulationConfigurable : Configurable {
       if (column != Column.OWNER.index) return super.getCellRenderer(row, column)
       val model = model as Model
       val owner: ShortcutOwnerInfo = model.rows[row].owner
-      return if (owner is PerMode) super.getCellRenderer(row, column) else renderer
+      return if (owner is PerMode) super.getCellRenderer(row, column) else ownerRenderer
     }
 
     override fun getCellEditor(row: Int, column: Int): TableCellEditor {
       if (column != Column.OWNER.index) return super.getCellEditor(row, column)
       val model = model as Model
       val owner: ShortcutOwnerInfo = model.rows[row].owner
-      return if (owner is PerMode) super.getCellEditor(row, column) else renderer
+      return if (owner is PerMode) super.getCellEditor(row, column) else ownerEditor
     }
 
     override fun getMinimumSize(): Dimension {
