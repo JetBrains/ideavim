@@ -30,7 +30,7 @@ import com.maddyhome.idea.vim.vimscript.model.Script
   modes = [Mode.INSERT],
   description = "In Insert mode, insert the contents of {register}. With = as the register, evaluate an expression and insert the result."
 )
-class InsertRegisterAction : VimActionHandler.SingleExecution() {
+open class InsertRegisterAction : VimActionHandler.SingleExecution() {
   override val type: Command.Type = Command.Type.OTHER_SELF_SYNCHRONIZED
   override val argumentType: Argument.Type = Argument.Type.REGISTER
 
@@ -62,6 +62,13 @@ class InsertRegisterAction : VimActionHandler.SingleExecution() {
     }
   }
 }
+
+@CommandOrMotion(
+  keys = ["<C-R><C-R>", "<C-R><C-O>", "<C-R><C-P>"],
+  modes = [Mode.INSERT],
+  description = "In Insert mode, insert the contents of {register} literally."
+)
+class InsertRegisterLiterallyAction : InsertRegisterAction()
 
 /**
  * Inserts the contents of the specified register
