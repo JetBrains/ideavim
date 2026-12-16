@@ -9,6 +9,8 @@
 package org.jetbrains.plugins.ideavim.action.motion.mark
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.vfs.VirtualFile
 import com.maddyhome.idea.vim.api.addJump
 import com.maddyhome.idea.vim.api.injector
@@ -80,6 +82,29 @@ class MotionJumpActionTest : VimSplitWindowTestCase() {
     var selected: VirtualFile? = null
     ApplicationManager.getApplication().invokeAndWait { selected = fileEditorManager.selectedEditor?.file }
     assertEquals(main.virtualFile, selected, "<C-O> should go to the other file")
+    assertPluginError(false)
+  }
+
+  @Test
+  fun `test control-O reopens a file whose editor was closed`() {
+    val main = configureByText(text)
+    enterCommand("set noideaunifyjumps")
+    typeText("4G")
+    recordJumpAtCaret()
+    val mainFile = main.virtualFile
+    val other = openNewBufferWindow("Other.txt", "other text")
+    closeWindow(main)
+    selectWindow(other)
+
+    typeText("<C-O>")
+
+    var selected: Editor? = null
+    ApplicationManager.getApplication().invokeAndWait {
+      selected = (fileEditorManager.selectedEditor as? TextEditor)?.editor
+    }
+    assertEquals(mainFile, selected?.virtualFile, "<C-O> should reopen the closed file")
+    assertEquals(false, selected?.isDisposed)
+    assertEquals(3, selected?.caretModel?.logicalPosition?.line)
     assertPluginError(false)
   }
 
