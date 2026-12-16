@@ -22,9 +22,9 @@ import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.options.OptionConstants
 import com.maddyhome.idea.vim.state.mode.Mode
 import com.maddyhome.idea.vim.state.mode.SelectionType
-import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
+import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.jetbrains.plugins.ideavim.rangeOf
 import org.junit.jupiter.api.Test
@@ -33,7 +33,7 @@ import java.awt.datatransfer.Transferable
 class PutTestAfterCursorActionTest : VimTestCase() {
   @Test
   @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
-  fun `test put after folded region keeps fold collapsed`() {
+  fun `test linewise put on collapsed fold pastes after fold`() {
     val before = """
       [${c}folded line
       second folded line]
@@ -43,11 +43,31 @@ class PutTestAfterCursorActionTest : VimTestCase() {
       folded line
       second folded line
       ${c}folded line
+      second folded line
       target
     """.trimIndent()
 
     configureAndFold(before, "")
     performTest("yyp", after, Mode.NORMAL())
+  }
+
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
+  fun `test linewise put before collapsed fold pastes above fold`() {
+    val before = """
+      [folded line
+      second folded line]
+      ${c}target
+    """.trimIndent()
+    val after = """
+      ${c}target
+      folded line
+      second folded line
+      target
+    """.trimIndent()
+
+    configureAndFold(before, "")
+    performTest("yykP", after, Mode.NORMAL())
   }
 
   @Test
