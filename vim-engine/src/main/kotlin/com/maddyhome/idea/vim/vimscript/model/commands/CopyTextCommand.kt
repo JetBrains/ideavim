@@ -67,7 +67,8 @@ data class CopyTextCommand(val range: Range, val modifier: CommandModifier, val 
           insertTextBeforeCaret = false,
           rawIndent = true,
           caretAfterInsertedText = false,
-          putToLine = address1 - 1
+          putToLine = address1 - 1,
+          putAfterClosedFold = false,
         )
       }
       injector.put.putTextForCaret(editor, mutableCaret, context, putData)

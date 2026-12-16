@@ -8,12 +8,36 @@
 
 package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
+import org.jetbrains.plugins.ideavim.SkipNeovimReason
+import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 
 @Suppress("SpellCheckingInspection")
 class CopyCommandTest : VimTestCase() {
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
+  fun `test copy to collapsed fold start does not skip fold`() {
+    configureAndFold(
+      """
+      [folded line
+      second folded line]
+      ${c}target
+      """.trimIndent(),
+      "",
+    )
+    enterCommand("3t1")
+    assertState(
+      """
+      folded line
+      ${c}target
+      second folded line
+      target
+      """.trimIndent()
+    )
+  }
+
   @Test
   fun `test duplicate line below`() {
     configureByText(

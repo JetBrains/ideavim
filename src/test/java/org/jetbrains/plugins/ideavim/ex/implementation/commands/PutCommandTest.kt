@@ -9,6 +9,8 @@
 package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
 import com.maddyhome.idea.vim.api.injector
+import org.jetbrains.plugins.ideavim.SkipNeovimReason
+import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 
@@ -16,6 +18,52 @@ import org.junit.jupiter.api.Test
  * @author Alex Plate
  */
 class PutCommandTest : VimTestCase() {
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
+  fun `test put on collapsed fold pastes after fold`() {
+    configureAndFold(
+      """
+      [folded line
+      second folded line]
+      ${c}target
+      """.trimIndent(),
+      "",
+    )
+    typeText(injector.parser.parseKeys("yy"))
+    enterCommand("1put")
+    assertState(
+      """
+      folded line
+      second folded line
+      ${c}target
+      target
+      """.trimIndent()
+    )
+  }
+
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.FOLDING, "Neovim doesn't support arbitrary folds")
+  fun `test put at line zero with collapsed fold pastes above fold`() {
+    configureAndFold(
+      """
+      [folded line
+      second folded line]
+      ${c}target
+      """.trimIndent(),
+      "",
+    )
+    typeText(injector.parser.parseKeys("yy"))
+    enterCommand("0put")
+    assertState(
+      """
+      ${c}target
+      folded line
+      second folded line
+      target
+      """.trimIndent()
+    )
+  }
+
   // VIM-550 |:put|
   @Test
   fun `test put creates new line`() {

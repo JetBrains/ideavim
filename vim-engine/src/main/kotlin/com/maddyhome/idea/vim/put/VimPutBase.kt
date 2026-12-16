@@ -485,12 +485,7 @@ abstract class VimPutBase : VimPut {
       }
 
       var startOffset: Int
-      var line = if (data.putToLine < 0) vimCaret.getBufferPosition().line else data.putToLine
-      val foldRegion = vimEditor.getCollapsedFoldRegionAtVisualStartLine(line)
-      if (foldRegion != null && typeInRegister.isLine) {
-        line = vimEditor.offsetToBufferPosition(foldRegion.endOffset - 1).line
-      }
-
+      val line = getLineToPutAt(vimEditor, vimCaret, data, typeInRegister)
       when (typeInRegister) {
         SelectionType.LINE_WISE -> {
           startOffset = if (data.putBeforeLine) {
@@ -525,6 +520,13 @@ abstract class VimPutBase : VimPut {
   private fun fillVirtualSpace(caret: VimCaret, data: PutData, text: ProcessedTextData): VimCaret {
     if (data.visualSelection != null || text.typeInRegister.isLine) return caret
     return caret.fillVirtualSpace(if (data.insertTextBeforeCaret) 0 else 1)
+  }
+
+  private fun getLineToPutAt(editor: VimEditor, caret: VimCaret, data: PutData, typeInRegister: SelectionType): Int {
+    val line = if (data.putToLine < 0) caret.getBufferPosition().line else data.putToLine
+    if (!typeInRegister.isLine || data.putBeforeLine || !data.putAfterClosedFold) return line
+    val foldRegion = editor.getCollapsedFoldRegionAtVisualStartLine(line) ?: return line
+    return editor.offsetToBufferPosition(foldRegion.endOffset - 1).line
   }
 
   @VimLockLabel.SelfSynchronized

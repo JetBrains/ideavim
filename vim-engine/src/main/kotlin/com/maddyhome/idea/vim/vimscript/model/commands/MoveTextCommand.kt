@@ -115,7 +115,8 @@ data class MoveTextCommand(val range: Range, val modifier: CommandModifier, val 
         insertTextBeforeCaret = false,
         rawIndent = true,
         caretAfterInsertedText = false,
-        putToLine = targetLineAfterDeletion
+        putToLine = targetLineAfterDeletion,
+        putAfterClosedFold = false,
       )
     }
     injector.put.putTextForCaret(editor, caret, context, putData)
