@@ -74,6 +74,14 @@ interface VimFile {
    */
   fun listFilesForCompletion(pathPrefix: String, context: ExecutionContext): List<String> = emptyList()
 
+  /**
+   * Lists the programs on `PATH` and the project directories matching a partial shell command name, for command-line
+   * completion of `:!`.
+   *
+   * @return Matching program names and directories (directories end with '/'), sorted alphabetically
+   */
+  fun listShellCommandsForCompletion(commandPrefix: String, context: ExecutionContext): List<String> = emptyList()
+
   fun getProjectId(project: Any): String
 
   /**

@@ -53,6 +53,7 @@ interface FileRemoteApi : RemoteApi<Unit> {
     column: Int?,
   ): Boolean
   suspend fun listFilesForCompletion(pathPrefix: String, projectId: ProjectId?): List<String>
+  suspend fun listShellCommandsForCompletion(commandPrefix: String, projectId: ProjectId?): List<String>
   suspend fun createFile(filename: String, projectId: ProjectId?, content: String?)
 
   /** @return the path of the new empty scratch file, or null when it could not be created */

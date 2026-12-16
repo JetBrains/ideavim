@@ -20,6 +20,7 @@ import kotlin.io.path.absolutePathString
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class CommandLineCompletionTest : VimExTestCase() {
 
@@ -538,6 +539,30 @@ class CommandLineCompletionTest : VimExTestCase() {
     // `set` has no argument completion type registered, so Tab in argument position is a no-op.
     typeText("<Tab>")
     assertExText("set foo")
+  }
+
+  @Test
+  fun `test tab completes file argument of shell command`() {
+    typeText(":!cat $tempPath/a<Tab>")
+    assertExText("!cat $tempPath/alpha.txt")
+  }
+
+  @Test
+  fun `test tab completes last argument of shell command`() {
+    typeText(":!diff $tempPath/alpha.txt $tempPath/br<Tab>")
+    assertExText("!diff $tempPath/alpha.txt $tempPath/bravo.kt")
+  }
+
+  @Test
+  fun `test tab completes shell command given as a path`() {
+    typeText(":! $tempPath/s<Tab>")
+    assertExText("! $tempPath/subdir/")
+  }
+
+  @Test
+  fun `test tab on empty shell command completes a program`() {
+    typeText(":!<Tab>")
+    assertNotEquals("!", exEntryPanel.text)
   }
 
   @Test

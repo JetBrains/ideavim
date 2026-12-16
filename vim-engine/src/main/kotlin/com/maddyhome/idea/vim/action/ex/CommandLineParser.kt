@@ -20,6 +20,8 @@ import com.maddyhome.idea.vim.api.ActionIdCompletion
  *    so completion targets the argument (e.g. `:edit foo` -> complete file paths).
  *  - [ActionIdCompletionContext]: the caret is on an IDE action ID, see [ActionIdCompletion]
  *    (e.g. `:action Ref` or `:nmap x <Action>(Ref` -> `ReformatCode`).
+ *  - [ShellCommandCompletionContext]: the last word of a `:!` shell command, either the program
+ *    (e.g. `:!gi` -> `:!git`) or one of its arguments (e.g. `:!cat fo` -> `:!cat foo.txt`).
  */
 internal sealed interface CommandLineCompletionContext {
   val completionStart: Int
@@ -41,14 +43,25 @@ internal data class ActionIdCompletionContext(
   override val completionStart: Int,
 ) : CommandLineCompletionContext
 
+internal data class ShellCommandCompletionContext(
+  val prefix: String,
+  val isProgramName: Boolean,
+  override val completionStart: Int,
+) : CommandLineCompletionContext {
+  val isProgramOnPath: Boolean
+    get() = isProgramName && '/' !in prefix
+}
+
 internal fun parseCommandLineForCompletion(text: String): CommandLineCompletionContext? {
   ActionIdCompletion.findPrefix(text)?.let { return ActionIdCompletionContext(it.prefix, it.startOffset) }
 
   val trimmed = text.trimStart()
   if (trimmed.isEmpty()) return null
 
-  val commandName = extractCommandName(trimmed) ?: return null
   val leadingSpacesLength = text.length - trimmed.length
+  if (trimmed.startsWith('!')) return parseShellCommandContext(trimmed, leadingSpacesLength)
+
+  val commandName = extractCommandName(trimmed) ?: return null
 
   return if (isCommandNameOnly(trimmed, commandName)) {
     parseCommandNameContext(commandName, leadingSpacesLength)
@@ -76,6 +89,16 @@ private fun parseArgumentContext(
   val argStart = skipSpaces(trimmed, commandLength)
   val argPrefix = trimmed.substring(argStart)
   return ArgumentCompletionContext(commandName, argPrefix, leadingSpacesLength + argStart)
+}
+
+private fun parseShellCommandContext(trimmed: String, leadingSpacesLength: Int): ShellCommandCompletionContext {
+  val programStart = skipSpaces(trimmed, 1)
+  val wordStart = maxOf(trimmed.lastIndexOf(' ') + 1, programStart)
+  return ShellCommandCompletionContext(
+    prefix = trimmed.substring(wordStart),
+    isProgramName = wordStart == programStart,
+    completionStart = leadingSpacesLength + wordStart,
+  )
 }
 
 /**
