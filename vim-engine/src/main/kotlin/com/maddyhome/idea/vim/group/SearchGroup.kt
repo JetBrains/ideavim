@@ -293,7 +293,7 @@ fun findUnmatchedBlock(editor: VimEditor, pos: Int, type: Char, count: Int): Int
   val pairChar = BLOCK_CHARS[loc - direction.toInt()]
 
   val start = if (pos < chars.length && (chars[pos] == type || chars[pos] == pairChar)) pos + direction.toInt() else pos
-  return findBlockLocation(editor, start, charToMatch, pairChar, direction, count)
+  return findBlockLocation(editor, start, charToMatch, pairChar, direction, count, acceptOutermostMatch = true)
 }
 
 // TODO support delta & refactor me (mb use method below)
@@ -338,6 +338,7 @@ private fun findBlockLocation(
   direction: Direction,
   delta: Int,
   rangeToSearch: TextRange? = null,
+  acceptOutermostMatch: Boolean = false,
   stringRangeAt: (Int) -> TextRange? = { getStringAtPos(editor, it, false) },
 ): Int? {
   val strictEscapeMatching = true // Vim's default behavior, see `help cpoptions`
@@ -346,6 +347,7 @@ private fun findBlockLocation(
   var result: Int? = null
 
   var depth = 0
+  var deepestDepth = 0
   val escapedRestriction = if (strictEscapeMatching) isEscaped(chars, start) else null
   var i: Int? = start
   while (i != null && (rangeToSearch == null || rangeToSearch.contains(i))) {
@@ -366,15 +368,13 @@ private fun findBlockLocation(
     when (chars[i]) {
       charToMatch -> {
         depth++
-        if (delta > 0) result =
-          i // For `]}` and similar commands we should return the result even if [delta] is unachievable
+        if (acceptOutermostMatch && depth > deepestDepth) {
+          deepestDepth = depth
+          result = i
+        }
       }
 
-      pairChar -> {
-        depth--
-        if (delta < 0) result =
-          i // For `]}` and similar commands we should return the result even if [delta] is unachievable
-      }
+      pairChar -> depth--
     }
 
     if (depth == delta && (chars[i] == charToMatch || chars[i] == pairChar)) {
