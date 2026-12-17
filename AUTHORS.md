@@ -570,6 +570,10 @@ Contributors:
   [![icon][github]](https://github.com/mahkoh)
   &nbsp;
   mahkoh
+* [![icon][mail]](mailto:frosellonprakoso@gmail.com)
+  [![icon][github]](https://github.com/Fedrickropr)
+  &nbsp;
+  Fedrickropr
 
 Contributors with JetBrains IP:
 
