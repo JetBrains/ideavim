@@ -1,0 +1,613 @@
+<!--
+  ~ Copyright 2003-2026 The IdeaVim authors
+  ~
+  ~ Use of this source code is governed by an MIT-style
+  ~ license that can be found in the LICENSE.txt file or at
+  ~ https://opensource.org/licenses/MIT.
+  -->
+
+<!doctype html>
+<html data-theme="__THEME__" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1" name="viewport">
+  <title>What's New in IdeaVim __VERSION__</title>
+  <style>
+      /* Light theme (default). The IDE theme is injected as data-theme on <html>;
+         prefers-color-scheme is the fallback when the page is viewed standalone. */
+      :root {
+          --bg: #eceef1;
+          --term-bg: #ffffff;
+          --titlebar: #e3e6ea;
+          --border: #d7dbe0;
+          --fg: #1a1c1f;
+          --fg-dim: #5b6168;
+          --prompt: #067d17; /* green prompt */
+          --accent: #871094; /* magenta */
+          --link: #0033b3;
+          --key: #0d6efd;
+          --string: #067d17;
+          --comment: #8c8c8c;
+          --code-bg: #f4f5f7;
+          --code-border: #e3e6ea;
+          --dot1: #ff5f56;
+          --dot2: #ffbd2e;
+          --dot3: #27c93f;
+          --shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+      }
+
+      :root[data-theme="dark"] {
+          --bg: #131417;
+          --term-bg: #1e1f22;
+          --titlebar: #2b2d30;
+          --border: #393b40;
+          --fg: #dfe1e5;
+          --fg-dim: #9aa0a6;
+          --prompt: #57965c;
+          --accent: #c77dbb;
+          --link: #56a8f5;
+          --key: #2aacb8;
+          --string: #6aab73;
+          --comment: #7a7e85;
+          --code-bg: #16171a;
+          --code-border: #393b40;
+          --dot1: #ff5f56;
+          --dot2: #ffbd2e;
+          --dot3: #27c93f;
+          --shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+      }
+
+      @media (prefers-color-scheme: dark) {
+          :root:not([data-theme="light"]) {
+              --bg: #131417;
+              --term-bg: #1e1f22;
+              --titlebar: #2b2d30;
+              --border: #393b40;
+              --fg: #dfe1e5;
+              --fg-dim: #9aa0a6;
+              --prompt: #57965c;
+              --accent: #c77dbb;
+              --link: #56a8f5;
+              --key: #2aacb8;
+              --string: #6aab73;
+              --comment: #7a7e85;
+              --code-bg: #16171a;
+              --code-border: #393b40;
+              --dot1: #ff5f56;
+              --dot2: #ffbd2e;
+              --dot3: #27c93f;
+              --shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+          }
+      }
+
+      * {
+          box-sizing: border-box;
+      }
+
+      body {
+          margin: 0;
+          background: var(--bg);
+          color: var(--fg);
+          font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+          font-size: 14.5px;
+          line-height: 1.7;
+          -webkit-font-smoothing: antialiased;
+          padding: 32px 16px 64px;
+      }
+
+      /* Terminal window -------------------------------------------------- */
+      .term {
+          max-width: 760px;
+          margin: 0 auto;
+          background: var(--term-bg);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          box-shadow: var(--shadow);
+          overflow: hidden;
+      }
+
+      .titlebar {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 11px 14px;
+          background: var(--titlebar);
+          border-bottom: 1px solid var(--border);
+      }
+
+      .dot {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+      }
+
+      .dot.r {
+          background: var(--dot1);
+      }
+
+      .dot.y {
+          background: var(--dot2);
+      }
+
+      .dot.g {
+          background: var(--dot3);
+      }
+
+      .titlebar .title {
+          flex: 1 1 auto;
+          text-align: center;
+          font-size: 12.5px;
+          color: var(--fg-dim);
+          margin-right: 44px; /* balance the dots */
+      }
+
+      .body {
+          padding: 26px 30px 30px;
+      }
+
+      /* The intro "command" --------------------------------------------- */
+      .runline {
+          margin: 0 0 6px;
+      }
+
+      .runline .p {
+          color: var(--prompt);
+          font-weight: 700;
+      }
+
+      .runline .cmd {
+          color: var(--fg);
+      }
+
+      .runline .flag {
+          color: var(--key);
+      }
+
+      .out {
+          color: var(--fg-dim);
+          margin: 0 0 28px;
+      }
+
+      .out .v {
+          color: var(--accent);
+          font-weight: 700;
+      }
+
+      /* Blog content ----------------------------------------------------- */
+      h2 {
+          font-size: 17px;
+          font-weight: 700;
+          margin: 0px 0 4px;
+          color: var(--fg);
+          letter-spacing: -0.01em;
+      }
+
+      h2::before {
+          content: "❯ ";
+          color: var(--prompt);
+          font-weight: 700;
+      }
+
+      .kicker {
+          font-size: 12px;
+          color: var(--accent);
+          text-transform: lowercase;
+          letter-spacing: 0.04em;
+          margin: 0 0 10px;
+      }
+
+      .kicker::before {
+          content: "# ";
+          color: var(--comment);
+      }
+
+      p {
+          margin: 0 0 14px;
+      }
+
+      p.note {
+          color: var(--fg-dim);
+      }
+
+      .section {
+          margin-bottom: 30px;
+      }
+
+      .section + .section {
+          border-top: 1px dashed var(--border);
+          padding-top: 4px;
+      }
+
+      /* Inline tokens ---------------------------------------------------- */
+      code, kbd {
+          font-family: inherit;
+          font-size: 13px;
+          background: var(--code-bg);
+          border: 1px solid var(--code-border);
+          border-radius: 5px;
+          padding: 1px 6px;
+          white-space: nowrap;
+      }
+
+      kbd {
+          color: var(--key);
+      }
+
+      code {
+          color: var(--accent);
+      }
+
+      /* Terminal output / code blocks ----------------------------------- */
+      pre {
+          background: var(--code-bg);
+          border: 1px solid var(--code-border);
+          border-radius: 8px;
+          padding: 14px 16px;
+          margin: 0 0 14px;
+          overflow-x: auto;
+          line-height: 1.7;
+          font-size: 13px;
+      }
+
+      pre .cm {
+          color: var(--comment);
+      }
+
+      pre .str {
+          color: var(--string);
+      }
+
+      pre .key {
+          color: var(--key);
+      }
+
+      pre .p {
+          color: var(--prompt);
+      }
+
+      /* "Also worth a look" grid ---------------------------------------- */
+      .grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+          margin-top: 6px;
+      }
+
+      @media (max-width: 560px) {
+          .grid {
+              grid-template-columns: 1fr;
+          }
+      }
+
+      .mini {
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 14px 16px;
+      }
+
+      .mini h3 {
+          margin: 0 0 6px;
+          font-size: 14px;
+      }
+
+      .mini h3::before {
+          content: "$ ";
+          color: var(--prompt);
+      }
+
+      .mini p {
+          margin: 0;
+          font-size: 13px;
+          color: var(--fg-dim);
+      }
+
+      /* Fixes list ------------------------------------------------------- */
+      ul {
+          margin: 4px 0 0;
+          padding: 0;
+          list-style: none;
+      }
+
+      li {
+          margin-bottom: 8px;
+          color: var(--fg-dim);
+          padding-left: 1.6em;
+          text-indent: -1.6em;
+      }
+
+      li::before {
+          content: "+ ";
+          color: var(--prompt);
+          font-weight: 700;
+      }
+
+      li strong {
+          color: var(--fg);
+          font-weight: 700;
+      }
+
+      /* Footer prompt ---------------------------------------------------- */
+      footer {
+          margin-top: 34px;
+          padding-top: 18px;
+          border-top: 1px solid var(--border);
+          color: var(--fg-dim);
+          font-size: 13px;
+      }
+
+      footer .p {
+          color: var(--prompt);
+          font-weight: 700;
+      }
+
+      footer a {
+          color: var(--link);
+          text-decoration: none;
+      }
+
+      footer a:hover {
+          text-decoration: underline;
+      }
+
+      .caret {
+          display: inline-block;
+          width: 0.6em;
+          height: 1.05em;
+          background: var(--fg);
+          vertical-align: text-bottom;
+          animation: blink 1.1s steps(1) infinite;
+      }
+
+      @keyframes blink {
+          50% {
+              background: transparent;
+          }
+      }
+  </style>
+</head>
+<body>
+
+<div class="term">
+  <div class="titlebar">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="title">ideavim — whats-new — 80×24</span>
+  </div>
+
+  <div class="body">
+    <p class="runline"><span class="p">~ $</span> <span class="cmd">ideavim</span> <span class="flag">--plugins</span>
+    </p>
+    <p class="out">Here's what landed in <span class="v">__VERSION__</span>: four new plugins, virtual editing and a
+      long list of fixes.</p>
+
+    <!-- matchup -->
+    <div class="section">
+      <p class="kicker">new plugin · navigation</p>
+      <h2>Jump between <code>if</code>, <code>else</code> and <code>end</code> with matchup</h2>
+      <p>The new <strong>matchup</strong> extension emulates vim-matchup. <kbd>%</kbd> and <kbd>g%</kbd> jump between
+        the words of a block and land on the end of the word, and new motions and text objects work on whole blocks.
+        The words of the block under the caret are highlighted, and when a match is off screen its line is shown in
+        a hint.</p>
+      <pre><span class="str">Plug 'andymass/vim-matchup'</span>
+
+<span class="key">%</span> / <span class="key">g%</span>        <span class="cm">" jump between if / else / end</span>
+<span class="key">[%</span> / <span class="key">]%</span>       <span class="cm">" start or end of the surrounding block</span>
+<span class="key">z%</span>            <span class="cm">" go inside the next block</span>
+<span class="key">di%</span> / <span class="key">va%</span>     <span class="cm">" the inside of a block, or all of it</span></pre>
+      <p class="note">With <code>let g:matchup_surround_enabled = 1</code>, <code>ds%</code> deletes the surrounding
+        words and <code>cs%</code> replaces them.</p>
+    </div>
+
+    <!-- lion -->
+    <div class="section">
+      <p class="kicker">new plugin · alignment</p>
+      <h2>Line things up with lion</h2>
+      <p>The <strong>lion</strong> extension emulates vim-lion. <kbd>gl</kbd> aligns text on a character by adding
+        spaces before it, <kbd>gL</kbd> by adding them after it. It works with any motion and in Visual mode, and
+        takes a count to start at a later occurrence.</p>
+      <pre><span class="str">Plug 'tommcdo/vim-lion'</span>
+
+<span class="key">glip=</span>          <span class="cm">" align the = signs of a paragraph</span>
+<span class="key">gLip:</span>          <span class="cm">" align the text after the : signs</span>
+<span class="key">glip2,</span>         <span class="cm">" start at the second comma</span>
+<span class="key">glip&lt;Space&gt;</span>    <span class="cm">" align words</span>
+<span class="key">glip/</span>          <span class="cm">" align to a pattern</span></pre>
+    </div>
+
+    <!-- textobj-quote -->
+    <div class="section">
+      <p class="kicker">new plugin · text objects</p>
+      <h2>Typographic quotes with textobj-quote</h2>
+      <p>The <strong>textobj-quote</strong> extension emulates vim-textobj-quote. <code>iq</code>/<code>aq</code>
+        select the text inside “double” quotes and <code>iQ</code>/<code>aQ</code> inside ‘single’ ones, and an
+        apostrophe as in <code>don’t</code> isn't taken for a closing quote. <code>:Educate</code> turns the straight
+        quotes you type in Insert mode into typographic ones.</p>
+      <pre><span class="str">Plug 'preservim/vim-textobj-quote'</span>
+
+<span class="key">ciq</span>            <span class="cm">" change inside “double” quotes</span>
+<span class="key">daQ</span>            <span class="cm">" delete ‘single’ quotes and their text</span>
+:Educate       <span class="cm">" type “smart” quotes in this buffer</span>
+:NoEducate     <span class="cm">" ... or turn it off (:ToggleEducate switches)</span></pre>
+    </div>
+
+    <!-- expand-region -->
+    <div class="section">
+      <p class="kicker">new plugin · selection</p>
+      <h2>Grow the selection with expand-region</h2>
+      <p>The <strong>expand-region</strong> extension emulates vim-expand-region. <kbd>+</kbd> selects the smallest
+        text object around the caret and grows the selection to the next larger one with each press;
+        <kbd>_</kbd> shrinks it back.</p>
+      <pre><span class="str">Plug 'terryma/vim-expand-region'</span>
+
+<span class="cm">" caret on "world" in  print(user.name, "hello world")</span>
+<span class="key">+</span>              <span class="cm">" world</span>
+<span class="key">+</span>              <span class="cm">" world")</span>
+<span class="key">+</span>              <span class="cm">" hello world</span>
+<span class="key">_</span>              <span class="cm">" back to world")</span></pre>
+      <p class="note">Use other keys by mapping <code>&lt;Plug&gt;(expand_region_expand)</code> and
+        <code>&lt;Plug&gt;(expand_region_shrink)</code>, and pick the text objects with
+        <code>g:expand_region_text_objects</code>.</p>
+    </div>
+
+    <!-- virtualedit -->
+    <div class="section">
+      <p class="kicker">options · virtualedit</p>
+      <h2>Move past the end of the line</h2>
+      <p><code>'virtualedit'</code> now supports <code>all</code> and <code>insert</code>. The caret can go where
+        there is no text yet, and typing there fills the gap with spaces.</p>
+      <pre><span class="str">set virtualedit=all</span>      <span class="cm">" in every mode</span>
+<span class="str">set virtualedit=insert</span>   <span class="cm">" only in Insert mode</span></pre>
+      <p class="note"><code>block</code> is not supported yet.</p>
+    </div>
+
+    <!-- Ex command motions -->
+    <div class="section">
+      <p class="kicker">operators · text objects</p>
+      <h2>Custom text objects with <code>:normal</code></h2>
+      <p>An operator can now take an Ex command as its motion. That makes the classic Vim recipe for custom text
+        objects work, and <kbd>.</kbd> repeats the whole thing.</p>
+      <pre><span class="str">onoremap in( :&lt;C-U&gt;normal! f(vi(&lt;CR&gt;</span>
+
+<span class="key">cin(</span>foo<span class="key">&lt;Esc&gt;</span>     <span class="cm">" change inside the next parentheses</span>
+<span class="key">din(</span>           <span class="cm">" ... or delete it</span>
+<span class="key">.</span>              <span class="cm">" repeat it further down</span></pre>
+    </div>
+
+    <!-- Macros in Visual mode -->
+    <div class="section">
+      <p class="kicker">macros · visual mode</p>
+      <h2>Play macros on a selection</h2>
+      <p><kbd>@</kbd> now works in Visual mode. In characterwise and blockwise Visual the macro runs once on the
+        selection; in linewise Visual it runs on every selected line.</p>
+      <pre><span class="key">Vjj@q</span>          <span class="cm">" run macro q on each of the three lines</span>
+<span class="key">Vjj@:</span>          <span class="cm">" repeat the last command line on them</span></pre>
+    </div>
+
+    <!-- Also worth a look -->
+    <div class="section">
+      <p class="kicker">also worth a look</p>
+      <div class="grid">
+        <div class="mini">
+          <h3><code>:enew</code>, <code>:new</code>, <code>:vnew</code></h3>
+          <p>Open a new empty scratch file in the current window or in a split. <code>:new file</code> and
+            <code>:vnew file</code> split and open that file.</p>
+        </div>
+        <div class="mini">
+          <h3>Cut and paste in NERDTree</h3>
+          <p><kbd>&lt;C-X&gt;</kbd> cuts the selected file or directory and <kbd>v</kbd> pastes it, to move it.
+            Remap them with <code>g:NERDTreeMapCut</code> and <code>g:NERDTreeMapPaste</code>.</p>
+        </div>
+        <div class="mini">
+          <h3>Vim-like Shift+click</h3>
+          <p><code>set ideashiftclick</code> makes Shift+click move the end of the Visual selection that is closer
+            to the click, as in Vim.</p>
+        </div>
+        <div class="mini">
+          <h3>Rider Immediate window</h3>
+          <p>Vim now works in the Immediate window of the debugger. <kbd>Enter</kbd> evaluates from any mode, and
+            <kbd>Up</kbd>/<kbd>Down</kbd> walk its history.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Polish & fixes -->
+    <div class="section">
+      <p class="kicker">polish &amp; fixes</p>
+      <ul>
+        <li><strong><code>ideaput</code> leaves your clipboard alone</strong> — <kbd>p</kbd> no longer writes the
+          register to the system clipboard, so clipboard managers stop recording every put and Windows no longer
+          shows a "clipboard is locked" popup. NUL characters are kept too, and in remote development on 2026.3
+          <kbd>p</kbd> puts the register, not the clipboard.
+        </li>
+        <li><strong>Faster <code>%</code> in matchit</strong> — no more freezes in files with tens of thousands of
+          lines.
+        </li>
+        <li><strong>Clipboard on X11</strong> — <kbd>p</kbd> from the <code>+</code> register no longer pastes
+          nothing the first time, and blockwise <code>"+y</code> is pasted blockwise on systems without PRIMARY.
+        </li>
+        <li><strong><code>:s/^.//g</code></strong> — deletes only the first character instead of the whole line.
+        </li>
+        <li><strong>Searching for <code>~</code></strong> — no longer breaks searching and highlighting; it matches
+          the last substitute string, as in Vim.
+        </li>
+        <li><strong>Autocommands keep your search</strong> — a <code>:s</code> in an autocommand such as
+          <code>BufWritePre</code> no longer replaces your last search pattern or undoes <code>:nohlsearch</code>.
+        </li>
+        <li><strong>Special keys in strings</strong> — <code>let mapleader = "\&lt;BS&gt;"</code> works, and keys
+          such as <code>"\&lt;Left&gt;"</code> work in <code>:execute "normal ..."</code> and in macros set with
+          <code>:let @a</code>.
+        </li>
+        <li><strong>Mappings that switch windows</strong> — in <code>nmap &lt;C-H&gt; &lt;C-W&gt;hifoo</code> the
+          text goes into the new window, and a mapping that closes the editor with <code>:q</code> no longer
+          raises an error.
+        </li>
+        <li><strong>More mappings run</strong> — command-line mappings of Shift and AltGr characters, Ctrl and Alt
+          mappings of non-ASCII letters such as <code>&lt;M-æ&gt;</code>, and your own mappings of keys in
+          <code>'idealookupkeys'</code> while completion is open.
+        </li>
+        <li><strong>Literal keys</strong> — mappings no longer apply to a character inserted with
+          <kbd>CTRL-V</kbd> or <kbd>CTRL-K</kbd>.
+        </li>
+        <li><strong>Paste from History</strong> — <kbd>Ctrl+Shift+V</kbd> opens the clipboard history in the
+          command line and search prompt again.
+        </li>
+        <li><strong>Indents of new lines</strong> — <kbd>O</kbd> takes the indent of the current line, and a line
+          opened and left right away loses its indent again, so <kbd>{</kbd> and <kbd>}</kbd> stop there.
+        </li>
+        <li><strong>Brace highlighting</strong> — with the block caret on <code>{</code> right after
+          <code>)</code>, the right pair is highlighted.
+        </li>
+        <li><strong><code>d%</code> after <code>50%</code></strong> — deletes the bracket pair, not whole lines.
+        </li>
+        <li><strong>Sticky lines</strong> — <kbd>&lt;C-E&gt;</kbd> and <code>zt</code> no longer jump back and forth
+          or get stuck.
+        </li>
+        <li><strong>Soft wraps</strong> — <code>g0</code>, <code>g^</code> and <code>g$</code> stay on the current
+          screen line.
+        </li>
+        <li><strong><code>selection=exclusive</code></strong> — text objects such as <code>va'</code> keep their
+          last character.
+        </li>
+        <li><strong>Surround</strong> — <code>ds(</code>, <code>ds[</code>, <code>ds{</code> and <code>ds&lt;</code>
+          remove the spaces inside the brackets, as vim-surround does.
+        </li>
+        <li><strong>Shifting and block inserts with tabs</strong> — <code>&gt;&gt;</code> no longer adds stray
+          spaces, and a Visual block insert lands in the right column after tabs or folds.
+        </li>
+        <li><strong><code>*</code> and <code>#</code></strong> — find the right word when
+          <code>'iskeyword'</code> contains characters such as <code>*</code> or <code>.</code>.
+        </li>
+        <li><strong><code>%</code> in interpolated strings</strong> — finds the matching brace in strings such as
+          <code>$"{ S(" ") } "</code>.
+        </li>
+        <li><strong>Windows</strong> — <code>CTRL-W w</code> reaches detached editor windows.
+        </li>
+        <li><strong>Fewer errors</strong> — <code>gJ</code> with <code>'ideajoin'</code>, <code>]m</code> in
+          Lombok classes and opening the diff viewer in 2026.3 no longer raise errors.
+        </li>
+        <li><strong>Introduce Variable</strong> — the name suggestions stay open while you type in Select mode.
+        </li>
+        <li><strong>Mouse selection</strong> — a drag that starts on the last character of a line keeps it.
+        </li>
+        <li><strong>Command line colours</strong> — readable with a light colour scheme in a dark IDE theme.
+        </li>
+        <li><strong>Mode widget</strong> — no opaque rectangle on the status bar when a terminal or agent tab is
+          selected.
+        </li>
+        <li><strong><code>:Ggrep</code></strong> — finds matches again in newer IDEs.
+        </li>
+      </ul>
+    </div>
+
+    <footer>
+      <p><span class="p">~ $</span> # thanks for using IdeaVim — happy editing<span class="caret"></span></p>
+      <p>
+        <a href="https://github.com/JetBrains/ideavim/blob/master/CHANGES.md">full-changelog</a> ·
+        <a href="https://youtrack.jetbrains.com/issues/VIM">report-an-issue</a> ·
+        <a href="https://jb.gg/ideavim-eap">join-the-eap</a>
+      </p>
+    </footer>
+  </div>
+</div>
+
+</body>
+</html>
