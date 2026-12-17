@@ -11,6 +11,7 @@ package org.jetbrains.plugins.ideavim.ex
 import com.maddyhome.idea.vim.vimscript.parser.VimscriptParser
 import com.maddyhome.idea.vim.vimscript.parser.errors.IdeavimErrorListener
 import org.jetbrains.plugins.ideavim.VimTestCase
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.system.measureTimeMillis
 
@@ -1485,5 +1486,21 @@ class LongerScriptTest : VimTestCase() {
     val parsingTime = measureTimeMillis { VimscriptParser.parse(script) }
     assertEmpty(IdeavimErrorListener.testLogger)
     println(parsingTime)
+  }
+
+  @Test
+  fun `test variable name made of many underscore separated words is parsed quickly`() {
+    configureByText("\n")
+    val words = listOf("my", "plugin", "option", "name", "path", "color", "mode", "list", "show", "max")
+    val name = "g:" + List(60) { words[it % words.size] }.joinToString("_")
+    val script = "let $name = 42"
+
+    val parsingTime = measureTimeMillis { VimscriptParser.parse(script) }
+    assertEmpty(IdeavimErrorListener.testLogger)
+    assertTrue(parsingTime < 1000, "Parsing took $parsingTime ms")
+
+    executeVimscript(script)
+    typeText(commandToKeys("echo $name"))
+    assertExOutput("42")
   }
 }
