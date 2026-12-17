@@ -383,9 +383,18 @@ internal class OutputPanel private constructor(private val editor: Editor) : JBP
     if (!active) return
     active = false
     clearOnNextUse = true
+    returnFocusToEditorIfOwned()
     textPane.text = ""
     statusText = ""
     glassPaneManager.deactivate()
+  }
+
+  // Removing the focused pane would let Swing move focus to an arbitrary component. Focus that has already moved
+  // elsewhere is left alone
+  private fun returnFocusToEditorIfOwned() {
+    if (textPane.isFocusOwner) {
+      requestFocus(editor.contentComponent)
+    }
   }
 
   /**

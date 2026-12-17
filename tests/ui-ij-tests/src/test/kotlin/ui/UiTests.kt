@@ -103,6 +103,7 @@ class UiTests {
       reenableIdeaVim(editor)
       reenablingIdeaVimKeepsMappings(editor)
       testEchoFromCommandLineWindow()
+      testClosingShellCommandOutputFocusesEditor(editor)
       testVisualSurroundTagWithEnter(editor)
 
       createFile("MyTest.java", this@uiTest)
@@ -471,6 +472,24 @@ class UiTests {
     vimExit()
   }
 
+  // VIM-4392
+  private fun IdeaFrame.testClosingShellCommandOutputFocusesEditor(editor: Editor) {
+    println("Run testClosingShellCommandOutputFocusesEditor...")
+
+    keyboard {
+      escape()
+      enterText(":!echo shell")
+      enter()
+    }
+    waitFor { isAnyOutputShown() }
+
+    keyboard { enter() }
+    waitFor { !isAnyOutputShown() }
+    waitFor { editor.callJs("component.isFocusOwner()", runInEdt = true) }
+
+    vimExit()
+  }
+
   // VIM-2796
   private fun IdeaFrame.testVisualSurroundTagWithEnter(editor: Editor) {
     println("Run testVisualSurroundTagWithEnter...")
@@ -539,6 +558,9 @@ class UiTests {
     findAll<ComponentFixture>(
       byXpath("//div[@class='OutputPanel']//div[@class='JTextPane' and @visible_text='$text']"),
     ).isNotEmpty()
+
+  private fun IdeaFrame.isAnyOutputShown(): Boolean =
+    findAll<ComponentFixture>(byXpath("//div[@class='OutputPanel']")).isNotEmpty()
 
   // VIM-4172
   private fun IdeaFrame.testVisualSort(editor: Editor) {
