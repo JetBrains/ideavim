@@ -234,4 +234,18 @@ class KeyValuePairOptionTest : VimTestCase("\n") {
     assertPluginError(true)
     assertPluginErrorMessage("E474: Invalid argument: pumopt=border")
   }
+
+  @Test
+  fun `test append value to empty option`() {
+    enterCommand("set pumopt=")
+    enterCommand("set pumopt+=height:10")
+    assertEquals("height:10", getOptionValue())
+  }
+
+  @Test
+  fun `test append empty value does not modify`() {
+    enterCommand("set pumopt=height:10")
+    enterCommand("set pumopt+=")
+    assertEquals("height:10", getOptionValue())
+  }
 }
