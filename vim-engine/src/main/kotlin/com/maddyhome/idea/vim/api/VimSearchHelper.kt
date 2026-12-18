@@ -210,6 +210,22 @@ interface VimSearchHelper {
   ): TextRange?
 
   /**
+   * Find text matching the given pattern, unless [isCancelled] returns true first
+   *
+   * Stopping the search is up to the caller. Unlike the overload without [isCancelled], the user can't interrupt it.
+   *
+   * @throws kotlin.coroutines.cancellation.CancellationException if [isCancelled] returns true
+   */
+  fun findPattern(
+    editor: VimEditor,
+    pattern: String?,
+    startOffset: Int,
+    count: Int,
+    searchOptions: EnumSet<SearchOptions>?,
+    isCancelled: () -> Boolean,
+  ): TextRange?
+
+  /**
    * Find all occurrences of the pattern.
    *
    * @param editor      The editor to search in

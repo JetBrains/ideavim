@@ -19,7 +19,13 @@ import com.maddyhome.idea.vim.regexp.match.VimMatchGroupCollection
 import com.maddyhome.idea.vim.regexp.match.VimMatchResult
 
 internal class ImplicitDFAStrategy : SimulationStrategy {
-  override fun simulate(nfa: NFA, editor: VimEditor, startIndex: Int, isCaseInsensitive: Boolean): SimulationResult {
+  override fun simulate(
+    nfa: NFA,
+    editor: VimEditor,
+    startIndex: Int,
+    isCaseInsensitive: Boolean,
+    isCancelled: () -> Boolean,
+  ): SimulationResult {
     val possibleCursors = editor.carets().toMutableList()
     var currentStates = mutableListOf(nfa.startState)
     val groups = VimMatchGroupCollection()

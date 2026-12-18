@@ -45,9 +45,10 @@ internal object VimRegexEngine {
     editor: VimEditor,
     startIndex: Int = 0,
     isCaseInsensitive: Boolean = false,
+    isCancelled: () -> Boolean = { false },
   ): VimMatchResult {
     for (strategy in strategies.get()) {
-      val result = strategy.simulate(nfa, editor, startIndex, isCaseInsensitive)
+      val result = strategy.simulate(nfa, editor, startIndex, isCaseInsensitive, isCancelled)
       if (result is SimulationResult.Complete) return result.matchResult
     }
     return VimMatchResult.Failure(VimRegexErrors.E486)
