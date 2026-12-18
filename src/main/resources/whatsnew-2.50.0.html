@@ -1,4 +1,3 @@
-<!-- whatsnew-release-commit: b08c70ff42d93d89a24bff93d0b65df5e8aaf8f6 -->
 <!--
   ~ Copyright 2003-2026 The IdeaVim authors
   ~
@@ -507,6 +506,20 @@
           <p>Vim now works in the Immediate window of the debugger. <kbd>Enter</kbd> evaluates from any mode, and
             <kbd>Up</kbd>/<kbd>Down</kbd> walk its history.</p>
         </div>
+        <div class="mini">
+          <h3>Insert a register literally</h3>
+          <p><kbd>&lt;C-R&gt;&lt;C-R&gt;</kbd>, <kbd>&lt;C-R&gt;&lt;C-O&gt;</kbd> and <kbd>&lt;C-R&gt;&lt;C-P&gt;</kbd>
+            now insert a register in Insert mode instead of typing its name.</p>
+        </div>
+        <div class="mini">
+          <h3>Shell commands</h3>
+          <p><kbd>&lt;Tab&gt;</kbd> after <code>:!</code> and <code>:r !</code> completes program and file names, and
+            <code>:w !cmd</code> sends the buffer to <code>cmd</code> and shows its output.</p>
+        </div>
+        <div class="mini">
+          <h3>Quieter errors</h3>
+          <p>As in Vim, error messages no longer ring the bell unless you <code>set errorbells</code>.</p>
+        </div>
       </div>
     </div>
 
@@ -595,6 +608,34 @@
           selected.
         </li>
         <li><strong><code>:Ggrep</code></strong> — finds matches again in newer IDEs.
+        </li>
+        <li><strong>Repeating edits</strong> — <code>3rX</code> leaves the caret on the last replaced character, and
+          <kbd>.</kbd> after an insert started with <code>gi</code> inserts at the caret, as in Vim.
+        </li>
+        <li><strong>Folds</strong> — <kbd>p</kbd> on a collapsed fold puts the text below it (and <kbd>P</kbd> above),
+          and <code>zo</code>/<code>zc</code> no longer make the text jump on screen.
+        </li>
+        <li><strong><code>99[{</code></strong> — stops at the outermost bracket instead of jumping into the
+          previous function.
+        </li>
+        <li><strong><code>:next</code> and <code>:previous</code></strong> — cycle through the tabs of the current
+          split without moving the focus to another one.
+        </li>
+        <li><strong><code>:split</code> on a directory</strong> — reports that it is a directory instead of opening a
+          split that couldn't be closed.
+        </li>
+        <li><strong>Marks</strong> — undo brings back lowercase marks deleted with their line, and global marks move
+          to the next line instead of disappearing.
+        </li>
+        <li><strong>CLion placeholders</strong> — motions and edits such as <kbd>h</kbd>, <kbd>l</kbd> and
+          <code>diw</code> treat a collapsed argument placeholder as one character.
+        </li>
+        <li><strong>Collapsed single-line folds</strong> — <code>cw</code>, <code>dw</code>, <code>dl</code>,
+          <code>diw</code> and <kbd>.</kbd> right after a fold such as an inlined Android string resource change only
+          the text you meant, instead of also deleting the fold and everything up to the caret.
+        </li>
+        <li><strong>Settings</strong> — the Handler cell in the shortcut conflicts table no longer goes blank on the
+          first click.
         </li>
       </ul>
     </div>
