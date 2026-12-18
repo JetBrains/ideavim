@@ -70,18 +70,24 @@ class VimList(val values: MutableList<VimDataType>) : VimDataType("list") {
       return
     }
     visited.add(this)
-    builder.run {
-      append("[")
-      values.forEachIndexed { index, value ->
-        if (index > 0) append(", ")
-        if (value is VimString) {
-          append("'").append(value.value).append("'")
+    try {
+      builder.run {
+        append("[")
+        values.forEachIndexed { index, value ->
+          if (index > 0) append(", ")
+          if (value is VimString) {
+            append("'").append(value.value).append("'")
+          }
+          else {
+            value.buildOutputString(builder, visited)
+          }
         }
-        else {
-          value.buildOutputString(builder, visited)
-        }
+        append("]")
       }
-      append("]")
+    } finally {
+      // Only ancestors count as recursive. The same list used again elsewhere is not recursive
+      // and should be printed in full each time.
+      visited.remove(this)
     }
   }
 
