@@ -185,6 +185,23 @@ class ExEntryTest : VimExTestCase() {
   }
 
   @Test
+  @TestFor(issues = ["VIM-3665"])
+  fun `test caret is visible after recalling history from command line opened over block selection`() {
+    configureByText("alpha bravo\nsecond line\nthird line\n")
+    typeText("<C-V>j:s/second/SECOND/<CR>")
+    typeText("<C-V>jl:")
+    assertExText("'<,'>")
+
+    typeText("<Up>")
+    assertExText("'<,'>s/second/SECOND/$c")
+    assertTrue(exEntryPanel.entry.caret.isVisible)
+
+    typeText("<Left><Left>X")
+    assertExText("'<,'>s/second/SECONX${c}D/")
+    assertTrue(exEntryPanel.entry.caret.isVisible)
+  }
+
+  @Test
   fun `test saves search history when cancelling command line`() {
     typeText("/something cool<Esc>")
     typeText("<Up>")
