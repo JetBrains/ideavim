@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IdeaVim Wrapped 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c1:#1ed760;--c2:#00c2ff;--c3:#7b2ff7}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#030306;color:#fff;font-family:Inter,"SF Pro Display",-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+body{display:grid;place-items:center}
+#glow{position:fixed;inset:-10%;width:120%;height:120%;filter:blur(70px) saturate(1.4);opacity:.55;pointer-events:none}
+#card{--u:1cqw;position:relative;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));border-radius:min(2.4vh,22px);overflow:hidden;container-type:size;box-shadow:0 30px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);background:#05050a;cursor:pointer}
+#bg,#fx{position:absolute;inset:0;width:100%;height:100%}
+#grain{position:absolute;inset:-50%;width:200%;height:200%;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .6s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}100%{transform:translate(3%,-1%)}}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.55) 100%)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}
+#flash.go{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+#bars{position:absolute;top:calc(2.6*var(--u));left:calc(3*var(--u));right:calc(3*var(--u));display:flex;gap:calc(.8*var(--u));z-index:20}
+#bars i{flex:1;height:calc(.75*var(--u));border-radius:calc(1*var(--u));background:rgba(255,255,255,.25);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:#fff;border-radius:calc(1*var(--u))}
+#brand{position:absolute;top:calc(5.2*var(--u));left:calc(4*var(--u));z-index:20;font:800 calc(3.2*var(--u))/1 "JetBrains Mono",monospace;letter-spacing:.02em;display:flex;align-items:center;gap:calc(1.6*var(--u));opacity:.9}
+#brand .logo{width:calc(5.4*var(--u));height:calc(5.4*var(--u));border-radius:calc(1.2*var(--u));background:linear-gradient(135deg,#1ed760,#0a8f3c);display:grid;place-items:center;font:900 calc(3.4*var(--u))/1 Inter,system-ui,sans-serif;color:#04150a}
+#hud{position:absolute;top:calc(5.2*var(--u));right:calc(4*var(--u));z-index:25;display:flex;gap:calc(2*var(--u))}
+#hud button{all:unset;cursor:pointer;width:calc(6.4*var(--u));height:calc(6.4*var(--u));border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);backdrop-filter:blur(8px);font:700 calc(3*var(--u))/1 Inter,system-ui,sans-serif}
+#hud svg{width:calc(3.6*var(--u));height:calc(3.6*var(--u));fill:#fff}
+
+#status{position:absolute;left:0;right:0;bottom:calc(5*var(--u));z-index:20;height:calc(5*var(--u));display:flex;align-items:center;gap:calc(2.4*var(--u));padding:0 calc(3*var(--u)) 0 0;font:700 calc(2.6*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;background:rgba(20,20,28,.72);backdrop-filter:blur(10px)}
+#status .mode{height:100%;display:flex;align-items:center;background:#1ed760;color:#041a0b;padding:0 calc(2*var(--u));transition:background .3s;letter-spacing:.04em}
+#status .mode.paused{background:#ffb000}
+#status .mode.command{background:#7aa2ff}
+#status .mode.visual,#status .mode.v{background:#ff9e3b}
+#status .file{opacity:.9;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status .ft{opacity:.55}
+#status .pos{opacity:.85;white-space:pre}
+#showcmd{opacity:.85;min-width:calc(6*var(--u));text-align:right}
+#card.rec #status .file::after{content:"  recording @q";color:#ff6b6b}
+#cmdline{position:absolute;left:0;right:0;bottom:0;height:calc(5*var(--u));z-index:20;display:flex;align-items:center;padding:0 calc(2*var(--u));font:500 calc(2.6*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;background:rgba(6,6,10,.82);white-space:pre;overflow:hidden;text-overflow:ellipsis}
+#cmdline.err{color:#fff;background:linear-gradient(90deg,#c4292f 0,#c4292f var(--ew,100%),rgba(6,6,10,.82) var(--ew,100%))}
+#cmdline.ok{color:#9effb8}
+#cmdline.msg{color:#e6e6e6}
+#card.cmd #cmdline::after{content:"";display:inline-block;width:calc(1.4*var(--u));height:calc(3*var(--u));background:#fff;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#tree{display:none}
+
+#gate{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(5*var(--u));background:radial-gradient(circle at 50% 40%,rgba(30,215,96,.18),rgba(0,0,0,.9) 70%);transition:opacity .8s,transform .8s}
+#gate.gone{opacity:0;transform:scale(1.15);pointer-events:none}
+#gate .play{width:calc(24*var(--u));height:calc(24*var(--u));border-radius:50%;background:#1ed760;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(30,215,96,.7);animation:pulse 1.8s infinite}
+#gate .play svg{width:calc(9*var(--u));height:calc(9*var(--u));margin-left:calc(1.4*var(--u));fill:#05140a}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,215,96,.6)}70%{box-shadow:0 0 0 calc(7*var(--u)) rgba(30,215,96,0)}100%{box-shadow:0 0 0 0 rgba(30,215,96,0)}}
+#gate h1{font:900 calc(8.5*var(--u))/1 Inter,system-ui,sans-serif;letter-spacing:-.03em;text-align:center}
+#gate p{font:500 calc(3.6*var(--u))/1.5 "JetBrains Mono",monospace;opacity:.75;text-align:center}
+#gate kbd{font:inherit;background:rgba(255,255,255,.12);padding:calc(.3*var(--u)) calc(1.2*var(--u));border-radius:calc(.8*var(--u));border:1px solid rgba(255,255,255,.2)}
+
+.slide{position:absolute;inset:0;padding:calc(15*var(--u)) calc(7.5*var(--u)) calc(14*var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(3*var(--u));visibility:hidden;z-index:10}
+.slide.active{visibility:visible}
+.slide.out{visibility:visible;animation:out .6s cubic-bezier(.6,0,.8,.4) both}
+.slide.outb{visibility:visible;animation:outb .6s cubic-bezier(.6,0,.8,.4) both}
+@keyframes out{to{opacity:0;transform:translateX(-12%) scale(.92) rotate(-2deg);filter:blur(10px)}}
+@keyframes outb{to{opacity:0;transform:translateX(12%) scale(.92) rotate(2deg);filter:blur(10px)}}
+#card.paused *{animation-play-state:paused!important}
+
+.a{opacity:0}
+.slide.in .a{animation:var(--an,up) var(--t,.9s) cubic-bezier(.16,1,.3,1) var(--d,0s) both}
+.up{--an:up}.pop{--an:pop;--t:.8s}.lft{--an:lft}.rgt{--an:rgt}.blur{--an:blurin;--t:1.2s}.drop{--an:drop;--t:1s}.zoom{--an:zoom;--t:1.1s}.flip{--an:flip}.fade{--an:fade;--t:1.4s}
+@keyframes up{from{opacity:0;transform:translateY(calc(5*var(--u)))}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.2) rotate(-10deg)}60%{opacity:1;transform:scale(1.12) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes lft{from{opacity:0;transform:translateX(calc(-14*var(--u)))}to{opacity:1;transform:none}}
+@keyframes rgt{from{opacity:0;transform:translateX(calc(14*var(--u)))}to{opacity:1;transform:none}}
+@keyframes blurin{from{opacity:0;filter:blur(calc(3*var(--u)));letter-spacing:.4em}to{opacity:1;filter:none}}
+@keyframes drop{0%{opacity:0;transform:translateY(calc(-40*var(--u))) rotate(-12deg)}60%{opacity:1;transform:translateY(calc(2*var(--u))) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes zoom{0%{opacity:0;transform:scale(3);filter:blur(calc(2*var(--u)))}100%{opacity:1;transform:none;filter:none}}
+@keyframes flip{from{opacity:0;transform:perspective(calc(60*var(--u))) rotateX(95deg)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.ch{display:inline-block;white-space:pre}
+span.a,.count{display:inline-block}
+
+.kicker{font-size:calc(4.8*var(--u));font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.huge{white-space:nowrap;font-size:calc(27*var(--u));font-weight:900;line-height:.88;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.big{font-size:calc(14*var(--u));font-weight:900;line-height:.92;letter-spacing:-.04em}
+.mid{font-size:calc(8*var(--u));font-weight:900;line-height:1.02;letter-spacing:-.03em}
+.body{font-size:calc(4.5*var(--u));font-weight:600;line-height:1.35}
+.small{font-size:calc(3.5*var(--u));font-weight:500;line-height:1.4;opacity:.8}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.dim{opacity:.7}
+.grad{background:linear-gradient(100deg,var(--c1),var(--c2) 50%,var(--c3),var(--c1));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.slide.in .a.grad{animation:var(--an,up) var(--t,.9s) cubic-bezier(.16,1,.3,1) var(--d,0s) both,shine 5s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.hl{color:color-mix(in srgb,var(--c1) 55%,#fff);font-weight:800;text-shadow:0 0 calc(3*var(--u)) rgba(0,0,0,.4)}
+.pill{display:inline-block;padding:calc(1*var(--u)) calc(2.6*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.14);font-size:calc(3.4*var(--u));font-weight:700;backdrop-filter:blur(6px)}
+.box{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:calc(3*var(--u));padding:calc(4*var(--u));backdrop-filter:blur(12px)}
+.row{display:flex;gap:calc(3*var(--u));align-items:baseline}
+.center{text-align:center;align-items:center}
+.spacer{flex:1}
+
+/* intro */
+#s-intro .t1{font-size:calc(17*var(--u));font-weight:900;letter-spacing:-.05em;line-height:.9}
+#s-intro .t2{font-size:calc(16*var(--u));font-weight:900;letter-spacing:.02em;line-height:.9;color:transparent;-webkit-text-stroke:calc(.45*var(--u)) #fff}
+#s-intro .t3{font-size:calc(36*var(--u));font-weight:900;letter-spacing:-.06em;line-height:.85}
+#s-intro .vimcmd{font:700 calc(5*var(--u))/1 "JetBrains Mono",monospace;margin-top:calc(4*var(--u));min-height:calc(6*var(--u))}
+#s-intro .vimcmd::after{content:"";display:inline-block;width:calc(2.6*var(--u));height:calc(5.4*var(--u));background:var(--c1);vertical-align:calc(-.6*var(--u));margin-left:calc(.4*var(--u));animation:blink 1s steps(1) infinite}
+
+/* lines */
+.duel{display:flex;flex-direction:column;gap:calc(3*var(--u));margin-top:calc(2*var(--u))}
+.duel .bar{height:calc(13*var(--u));border-radius:calc(2.4*var(--u));display:flex;align-items:center;padding:0 calc(4*var(--u));font:900 calc(7*var(--u))/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;transform-origin:left;color:#03140c}
+.slide.in .duel .bar{animation:grow 1.6s cubic-bezier(.16,1,.3,1) var(--d) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.tower{display:flex;align-items:flex-end;gap:calc(6*var(--u));height:calc(52*var(--u));margin-top:calc(3*var(--u));padding-left:calc(2*var(--u))}
+.tower .col{display:flex;flex-direction:column;align-items:center;gap:calc(1.5*var(--u));font:800 calc(3.4*var(--u))/1.1 Inter,system-ui,sans-serif;text-align:center}
+.tower .stack{width:calc(15*var(--u));border-radius:calc(1.6*var(--u)) calc(1.6*var(--u)) 0 0;transform-origin:bottom;background:repeating-linear-gradient(0deg,rgba(255,255,255,.95) 0 calc(.5*var(--u)),rgba(255,255,255,.55) calc(.5*var(--u)) calc(1*var(--u)))}
+.tower .burj{width:calc(15*var(--u));transform-origin:bottom}
+.slide.in .tower .stack,.slide.in .tower .burj{animation:growy 2.2s cubic-bezier(.16,1,.3,1) var(--d) both}
+@keyframes growy{from{transform:scaleY(0)}to{transform:none}}
+
+/* releases */
+.tl{position:relative;height:calc(56*var(--u));margin-top:calc(3*var(--u))}
+.tl .axis{position:absolute;left:0;right:0;top:50%;height:calc(.4*var(--u));background:rgba(255,255,255,.3);border-radius:calc(1*var(--u))}
+.tl .m{position:absolute;top:calc(50% + calc(3*var(--u)));font:700 calc(2.6*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;opacity:.7;transform:translateX(-50%)}
+.tl .dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.2,1.8,.4,1)}
+.tl .dot.on{transform:translate(-50%,-50%) scale(1)}
+.tl .dot.s{width:calc(3.6*var(--u));height:calc(3.6*var(--u));background:#fff;box-shadow:0 0 calc(3*var(--u)) var(--c2)}
+.tl .dot.e{width:calc(2*var(--u));height:calc(2*var(--u));background:var(--c1);opacity:.9}
+.tl .lbl{position:absolute;transform-origin:left bottom!important;font:800 calc(2.8*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;transform:translate(-50%,0) rotate(-55deg);transform-origin:left;white-space:nowrap;opacity:0;transition:opacity .4s}
+.tl .lbl.on{opacity:1}
+
+/* artist */
+.reveal-wait .reveal{opacity:0!important;animation:none!important}
+.reveal-wait .tease{display:block}
+.tease{display:none;font:900 calc(30*var(--u))/1 Inter,system-ui,sans-serif;text-align:center;animation:tease .5s ease-in-out infinite alternate}
+@keyframes tease{from{opacity:.25;transform:scale(.9)}to{opacity:1;transform:scale(1.05)}}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(2*var(--u));text-align:center}
+.stats3 b{display:block;font:900 calc(7*var(--u))/1 Inter,system-ui,sans-serif;letter-spacing:-.03em}
+.stats3 span{font:600 calc(2.9*var(--u))/1.25 Inter,system-ui,sans-serif;opacity:.75}
+
+/* list rows */
+.list{display:flex;flex-direction:column;gap:calc(2.6*var(--u))}
+.list .r{display:flex;align-items:center;gap:calc(3.2*var(--u))}
+.list .n{font:900 calc(7*var(--u))/1 Inter,system-ui,sans-serif;width:calc(7*var(--u));opacity:.9}
+.list .av{width:calc(13*var(--u));height:calc(13*var(--u));border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(135deg,var(--c1),var(--c3));display:grid;place-items:center;font:900 calc(5.5*var(--u))/1 Inter,system-ui,sans-serif;color:#000}
+.list .av img{width:100%;height:100%;object-fit:cover}
+.list .who{flex:1;min-width:0}
+.list .who b{display:block;font:800 calc(5*var(--u))/1.1 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .who span{font:500 calc(3.2*var(--u))/1.3 Inter,system-ui,sans-serif;opacity:.75}
+.list .v{font:900 calc(5*var(--u))/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+
+/* duo */
+.duo{position:relative;height:calc(56*var(--u));margin:calc(2*var(--u)) 0}
+.duo .o{position:absolute;top:50%;left:50%;width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;display:grid;place-items:center;font:900 calc(6*var(--u))/1 Inter,system-ui,sans-serif;overflow:hidden;mix-blend-mode:screen}
+.duo .o img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.duo .o1{background:linear-gradient(135deg,#1ed760,#0b6);}
+.duo .o2{background:radial-gradient(circle,#f0a27a,#d97757);}
+.slide.in .duo .o1{animation:duoL 2.4s cubic-bezier(.16,1,.3,1) .3s both}
+.slide.in .duo .o2{animation:duoR 2.4s cubic-bezier(.16,1,.3,1) .3s both}
+@keyframes duoL{from{transform:translate(-210%,-50%) rotate(-90deg)}to{transform:translate(-88%,-50%)}}
+@keyframes duoR{from{transform:translate(110%,-50%) rotate(90deg)}to{transform:translate(-12%,-50%)}}
+.duo .x{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 calc(12*var(--u))/1 Inter,system-ui,sans-serif;z-index:2;text-shadow:0 0 calc(4*var(--u)) #000}
+.claude-star{width:60%;height:60%}
+
+/* bubbles */
+.bubbles{position:relative;height:calc(100*var(--u));margin-top:calc(2*var(--u))}
+.bub{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translate(-50%,-50%) scale(0);transition:transform .7s cubic-bezier(.2,1.6,.4,1)}
+.bub.on{transform:translate(-50%,-50%) scale(1)}
+.bub b{font-weight:900;letter-spacing:-.03em;line-height:1}
+.bub span{font-weight:700;opacity:.8;font-family:"JetBrains Mono"}
+.bub .in2{display:flex;flex-direction:column;align-items:center;animation:bob var(--bd,4s) ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(calc(-1.2*var(--u)))}to{transform:translateY(calc(1.2*var(--u)))}}
+
+/* time machine */
+.odo{font:900 calc(34*var(--u))/1 "JetBrains Mono",monospace;letter-spacing:-.06em;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 calc(6*var(--u)) var(--c1)}
+.odo.rw{animation:shake .08s linear infinite}
+@keyframes shake{0%{transform:translate(calc(.4*var(--u)),0) skewX(-3deg)}50%{transform:translate(calc(-.4*var(--u)),calc(.3*var(--u))) skewX(3deg)}100%{transform:none}}
+.vhs{font:800 calc(4*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.2em;text-align:center;opacity:.9}
+.ticket{background:#f4ecd8;color:#2a2116;border-radius:calc(2*var(--u));padding:calc(4*var(--u));font-family:"JetBrains Mono",monospace;box-shadow:0 calc(2*var(--u)) calc(8*var(--u)) rgba(0,0,0,.5);transform:rotate(-2deg)}
+.ticket .id{font:800 calc(3.4*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;opacity:.7}
+.ticket .tt{font:800 calc(5.4*var(--u))/1.15 Inter,system-ui,sans-serif;margin:calc(2*var(--u)) 0}
+.ticket .stamp{display:inline-block;margin-top:calc(2*var(--u));border:calc(.6*var(--u)) solid #c0392b;color:#c0392b;padding:calc(1*var(--u)) calc(2.4*var(--u));font:900 calc(5*var(--u))/1 Inter,system-ui,sans-serif;transform:rotate(-8deg);border-radius:calc(1*var(--u));letter-spacing:.06em}
+
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:calc(1.2*var(--u));height:calc(58*var(--u))}
+.bars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(1*var(--u));height:100%}
+.bars .c i{display:block;width:100%;border-radius:calc(1.2*var(--u)) calc(1.2*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));background:linear-gradient(180deg,var(--c1),var(--c2));transform-origin:bottom;transform:scaleY(0)}
+.slide.in .bars .c i{animation:growy 1.3s cubic-bezier(.2,1.3,.4,1) var(--d) both}
+.bars .c span{font:700 calc(2.6*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;opacity:.75}
+.bars .c em{font:900 calc(3*var(--u))/1 Inter,system-ui,sans-serif;font-style:normal;opacity:0}
+.slide.in .bars .c em{animation:fade .5s var(--d2) both}
+.bars .c.win i{background:linear-gradient(180deg,#fff,var(--c1));box-shadow:0 0 calc(5*var(--u)) var(--c1)}
+.donutwrap{display:flex;gap:calc(5*var(--u));align-items:center}
+.donut{width:calc(46*var(--u));height:calc(46*var(--u));flex:none;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:5.5;transition:stroke-dasharray 1.4s cubic-bezier(.16,1,.3,1)}
+.legend{display:flex;flex-direction:column;gap:calc(1.4*var(--u));font:600 calc(3.2*var(--u))/1.2 Inter,system-ui,sans-serif}
+.legend i{display:inline-block;width:calc(2.6*var(--u));height:calc(2.6*var(--u));border-radius:calc(.6*var(--u));margin-right:calc(1.6*var(--u));vertical-align:calc(-.4*var(--u))}
+.clock{width:calc(76*var(--u));height:calc(76*var(--u));margin:0 auto;display:block}
+.clock line.h{stroke-linecap:round;stroke-width:5.2;stroke-dasharray:1;stroke-dashoffset:1}
+.slide.in .clock line.h{animation:dash 1.2s cubic-bezier(.16,1,.3,1) var(--d) forwards}
+@keyframes dash{to{stroke-dashoffset:0}}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3.2*var(--u)) calc(3*var(--u))}
+.mon b{display:block;font:800 calc(2.8*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;margin-bottom:calc(1.2*var(--u));opacity:.8}
+.mon .g{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(.55*var(--u))}
+.mon .g i{aspect-ratio:1;border-radius:calc(.6*var(--u));background:rgba(255,255,255,.08);transform:scale(0);transition:transform .4s cubic-bezier(.2,1.8,.4,1),background .3s}
+.mon .g i.on{transform:scale(1)}
+.mon .g i.blank{visibility:hidden}
+.mon .g i.l1{background:#0e4429}.mon .g i.l2{background:#006d32}.mon .g i.l3{background:#26a641}.mon .g i.l4{background:#39d353}
+.mon .g i.streak{box-shadow:0 0 0 calc(.35*var(--u)) #fff,0 0 calc(2*var(--u)) #fff}
+.mon .g i.max{background:#fff!important;animation:beat .6s ease-in-out infinite alternate}
+@keyframes beat{to{box-shadow:0 0 calc(3*var(--u)) calc(1*var(--u)) #a5ff5c}}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:calc(2*var(--u));justify-content:center}
+.chip{font:800 calc(3.8*var(--u))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:calc(2*var(--u)) calc(3*var(--u));border-radius:calc(10*var(--u));background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);transform:scale(0) rotate(-20deg);transition:transform .6s cubic-bezier(.2,1.8,.4,1)}
+.chip.on{transform:none}
+.chip:nth-child(3n){background:var(--c1);color:#000}
+.chip:nth-child(5n){background:var(--c3);color:#000}
+
+/* marquee */
+.marq{overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.marq div{display:inline-block;animation:marq 40s linear infinite;font:800 calc(4.2*var(--u))/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.marq.r div{animation-direction:reverse;animation-duration:50s}
+.marq span{margin-right:calc(5*var(--u));opacity:.85}
+.marq span:nth-child(odd){color:var(--c1)}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+.starwrap{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u))}
+.badge{position:relative;width:calc(30*var(--u));height:calc(30*var(--u));display:grid;place-items:center}
+.badge svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--c1);filter:drop-shadow(0 0 calc(4*var(--u)) var(--c1));animation:spin 18s linear infinite}
+.badge b{position:relative;font:900 calc(7*var(--u))/1 Inter,system-ui,sans-serif;color:#1a1200;letter-spacing:-.03em;margin-top:calc(1.5*var(--u))}
+.starwrap .bars{width:100%}
+/* summary */
+.sum{background:linear-gradient(160deg,rgba(0,0,0,.55),rgba(0,0,0,.25));border-radius:calc(4*var(--u));padding:calc(5*var(--u));border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:calc(4*var(--u))}
+.sum .head{display:flex;align-items:center;gap:calc(4*var(--u))}
+.sum .head .cover{width:calc(26*var(--u));height:calc(26*var(--u));border-radius:calc(2*var(--u));background:linear-gradient(135deg,var(--c1),var(--c2),var(--c3));display:grid;place-items:center;font:900 calc(6*var(--u))/1 Inter,system-ui,sans-serif;color:#000;text-align:center;flex:none;position:relative;overflow:hidden}
+.sum .grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(3.4*var(--u)) calc(4*var(--u))}
+.sum .grid div span{display:block;font:700 calc(2.8*var(--u))/1.2 Inter,system-ui,sans-serif;opacity:.65;text-transform:uppercase;letter-spacing:.06em}
+.sum .grid div b{display:block;font:900 calc(5.6*var(--u))/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.sum .grid div small{display:block;font:600 calc(3*var(--u))/1.3 Inter,system-ui,sans-serif;opacity:.8}
+.btns{display:flex;gap:calc(3*var(--u));justify-content:center}
+.btn{all:unset;cursor:pointer;font:800 calc(3.6*var(--u))/1 Inter,system-ui,sans-serif;padding:calc(3*var(--u)) calc(5*var(--u));border-radius:calc(10*var(--u));background:#fff;color:#000}
+.btn.g{background:rgba(255,255,255,.15);color:#fff}
+.persona{font:900 calc(9.6*var(--u))/.95 Inter,system-ui,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
+.traits{display:flex;flex-direction:column;gap:calc(2.4*var(--u))}
+.traits div{display:flex;gap:calc(3*var(--u));align-items:flex-start;font:600 calc(4*var(--u))/1.3 Inter,system-ui,sans-serif}
+.traits div b{font:900 calc(4*var(--u))/1.3 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--c1);flex:none;width:calc(9*var(--u))}
+#trackList .who b{white-space:normal;font-size:calc(4.4*var(--u));line-height:1.15}
+
+.L,.Rw{display:contents}
+.ds{display:flex;gap:calc(0.5*var(--u));flex:none}
+.ds i{width:calc(1.8*var(--u));height:calc(1.8*var(--u));border-radius:calc(0.3*var(--u));background:rgba(255,255,255,.22)}
+.ds i.p{background:#3fb950}.ds i.m{background:#f85149}
+.orbit{width:calc(62*var(--u));height:calc(62*var(--u));margin:0 auto;position:relative}
+.orbit::before,.orbit::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(var(--c1) 0 2.5deg,transparent 2.5deg 10deg);-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%,#000 71%,transparent 72%);mask:radial-gradient(circle,transparent 66%,#000 67%,#000 71%,transparent 72%);animation:spin 14s linear infinite;filter:drop-shadow(0 0 calc(2*var(--u)) var(--c1))}
+.orbit::after{inset:9%;background:repeating-conic-gradient(var(--c2) 0 1deg,transparent 1deg 6deg);animation-direction:reverse;animation-duration:9s}
+.orbit .label{position:absolute;inset:22%;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center;font:900 calc(10*var(--u))/1 Inter,system-ui,sans-serif;color:#000;box-shadow:0 0 0 calc(0.8*var(--u)) rgba(255,255,255,.15),0 0 calc(12*var(--u)) var(--c1)}
+.orbit .label img{width:100%;height:100%;object-fit:cover}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (min-aspect-ratio:5/4){
+  #card{--u:min(1.02cqh,.44cqw);--tw:calc(30*var(--u));width:100vw;height:100vh;border-radius:0;box-shadow:none}
+  #glow{display:none}
+  #tree{display:block;position:absolute;left:0;top:0;bottom:calc(10*var(--u));width:var(--tw);z-index:15;padding:calc(3*var(--u)) 0;background:rgba(8,8,14,.55);backdrop-filter:blur(14px);border-right:1px solid rgba(255,255,255,.08);font:500 calc(2.05*var(--u))/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow:hidden;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+  #card.notree #tree{transform:translateX(-100%)}
+  #card.notree{--tw:0px}
+  #tree .th{padding-left:calc(2*var(--u));opacity:.6;white-space:pre}
+  #tree .th.dir{opacity:1;color:#7aa2ff;font-weight:700}
+  .tl-row{display:flex;white-space:pre;cursor:pointer}
+  .tl-row .nr{flex:none;width:calc(5*var(--u));text-align:right;padding-right:calc(1.4*var(--u));opacity:.45}
+  .tl-row:hover{background:rgba(255,255,255,.06)}
+  .tl-row.cur{background:rgba(255,255,255,.12)}
+  .tl-row.cur .nr{opacity:1;color:#ffd166;font-weight:800;text-align:left;padding-left:calc(1*var(--u))}
+  .tl-row.cur .nm{color:var(--c1);font-weight:800}
+  .tl-row.tilde{cursor:default}.tl-row.tilde .nm{color:#4a5ad9;opacity:.8}.tl-row.tilde .nr{opacity:0}
+  #bars{left:calc(var(--tw) + 3*var(--u));top:calc(2*var(--u));transition:left .5s}
+  #bars i{height:calc(.5*var(--u))}
+  #brand{left:calc(var(--tw) + 3*var(--u));top:calc(4*var(--u));transition:left .5s}
+  .slide{left:var(--tw);flex-direction:row;align-items:center;justify-content:center;gap:calc(6*var(--u));padding:calc(11*var(--u)) calc(6*var(--u)) calc(14*var(--u));transition:left .5s}
+  .L,.Rw{display:flex;flex-direction:column;justify-content:center;gap:calc(3*var(--u));flex:1 1 0;min-width:0;max-width:calc(100*var(--u))}
+  .L>*,.Rw>*{order:0!important}
+  .slide.center .L{align-items:center;text-align:center}
+  .slide.solo .L{flex:0 1 calc(130*var(--u));max-width:calc(130*var(--u))}
+  .slide.center .Rw{align-items:center}
+  .Rw>*{width:100%}
+  .cal{grid-template-columns:repeat(4,1fr);gap:calc(2.4*var(--u)) calc(2.4*var(--u))}
+  .bubbles{height:calc(90*var(--u))}
+  .sum{width:calc(160*var(--u));margin:0 auto}
+  .sum .grid{grid-template-columns:repeat(4,1fr)}
+  #s-summary .L{align-items:center;max-width:none;flex:1}
+  #s-intro .t1{font-size:calc(19*var(--u))}
+  #s-intro .t3{font-size:calc(40*var(--u))}
+  .marq div{font-size:calc(5*var(--u))}
+}
+#card.static *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}#card.static #gate{display:none}
+</style>
+</head>
+<body>
+<canvas id="glow" width="48" height="27"></canvas>
+<div id="card">
+  <canvas id="bg"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+  <div id="bars"></div>
+  <div id="brand"><div class="logo">V</div>IdeaVim Wrapped</div>
+  <div id="hud">
+    <button id="bPause" title="Pause (space)"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="bMute" title="Mute (m)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+  </div>
+
+  <!-- 0 intro -->
+  <section class="slide center" id="s-intro" data-theme="#050510,#1ed760,#00c2ff,#7b2ff7" data-fx="stars" data-music="0" data-dur="9500" data-msg='"wrapped.vim" [readonly] 24L, 2026B'>
+    <div class="small mono a fade" style="--d:.2s">github.com/JetBrains/ideavim · 2026</div>
+    <div class="t1 split drop" data-step=".07" style="--d:.5s">IdeaVim</div>
+    <div class="t2 a blur" style="--d:1.3s">WRAPPED</div>
+    <div class="t3 grad a zoom" style="--d:1.8s">2026</div>
+    <div class="vimcmd" id="introCmd"></div>
+  </section>
+
+  <!-- 1 commits -->
+  <section class="slide" id="s-commits" data-theme="#12002b,#ff2fa0,#7a3cff,#00b3ff" data-fx="hex" data-music="1" data-dur="8500" data-cmd="!git rev-list --count --since=2026-01-01 master" data-msg="1527">
+    <div class="kicker a up" style="--d:.2s">This year, IdeaVim pushed</div>
+    <div class="huge"><span class="count a zoom" data-to="1527" data-at="0.5" data-dur="2.2" data-impact style="--d:.4s">0</span></div>
+    <div class="mid a up" style="--d:.9s">commits to master</div>
+    <div class="body a up" style="--d:2.8s">That's <span class="hl">4.4 a day</span>, every single day — <span class="hl">14%</span> of all <span class="count" data-to="10836" data-at="2.9" data-dur="1.2">0</span> commits in the project's 23-year history.</div>
+    <div class="small mono a fade" style="--d:3.6s">first commit ever: 2003-04-17 · rmaddy · "Initial revision"</div>
+  </section>
+
+  <!-- 2 lines -->
+  <section class="slide" id="s-lines" data-theme="#001b14,#00ff9c,#00d0ff,#ff3d6e" data-music="1" data-dur="9500" data-cmd="!git log --since=2026 --shortstat | awk …" data-msg="232653 insertions(+), 57059 deletions(-)">
+    <div class="kicker a up" style="--d:.2s">Lines added and deleted</div>
+    <div class="duel">
+      <div class="bar" style="--d:.5s;width:100%;background:linear-gradient(90deg,#00ff9c,#00d0ff)">+<span class="count" data-to="232653" data-at=".5" data-dur="1.8">0</span></div>
+      <div class="bar" style="--d:.9s;width:24.5%;background:linear-gradient(90deg,#ff3d6e,#ff8a8a);color:#2a0010;min-width:calc(44*var(--u))">−<span class="count" data-to="57059" data-at=".9" data-dur="1.6">0</span></div>
+    </div>
+    <div class="body a up" style="--d:2.4s">Printed on A4 that's <b class="hl"><span class="count" data-to="3525" data-at="2.5" data-dur="1">0</span> pages</b>. Stacked line by line: a <b class="hl">1.05&nbsp;km</b> printout.</div>
+    <div class="tower R">
+      <div class="col"><div class="stack" style="height:calc(47*var(--u));--d:3s"></div>IdeaVim 2026<br><span class="hl">1,047 m</span></div>
+      <div class="col"><svg class="burj" style="height:calc(37*var(--u));--d:3.3s" viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M19 0h2l1 20 3 1 1 18 4 2 1 20 4 3 1 36H3l1-36 4-3 1-20 4-2 1-18 3-1z" fill="rgba(255,255,255,.35)"/></svg>Burj Khalifa<br><span class="dim">828 m</span></div>
+      <div class="col" style="align-self:center;font:900 calc(6*var(--u))/1.1 Inter,system-ui,sans-serif;max-width:calc(30*var(--u))"><span class="a pop" style="--d:4.4s">1.3×<br><span class="small">taller</span></span></div>
+    </div>
+  </section>
+
+  <!-- 3 releases -->
+  <section class="slide" id="s-releases" data-theme="#1f0a00,#ff7a00,#ffd000,#ff2d55" data-music="1" data-dur="9500" data-cmd="!git tag --list '2.*' --contains 2.29.0-eap.8 | wc -l" data-msg="73">
+    <div class="kicker a up" style="--d:.2s">From <span class="mono">2.29</span> to <span class="mono">2.50</span></div>
+    <div class="row"><div class="huge"><span class="count a pop" data-to="39" data-at=".4" data-dur="1.4" style="--d:.3s">0</span></div><div class="mid a rgt" style="--d:.6s">stable<br>releases</div></div>
+    <div class="body a up" style="--d:1s">+ <span class="hl"><span class="count" data-to="34" data-at="1" data-dur="1">0</span> EAP builds</span>. A stable release every <b>9 days</b>.</div>
+    <div class="tl R" id="timeline"></div>
+    <div class="small a fade" style="--d:5.2s">Busiest release day: <b>22 May</b> — 2.36.0 and three EAPs of 2.37 shipped the same afternoon.</div>
+  </section>
+
+  <!-- 4 top contributor reveal -->
+  <section class="slide center" id="s-artist" data-theme="#000000,#b3ff00,#00ffa3,#00a3ff" data-fx="stars" data-music="2" data-dur="11000" data-cmd="!git shortlog -sn --since=2026 | head -1" data-msg="   834  1grzyb1">
+    <div class="kicker a up" style="--d:.1s">Top contributor of 2026 is…</div>
+    <div class="tease">?</div>
+    <div class="reveal a zoom R"><div class="orbit"><div class="label" data-av="1grzyb1" data-ini="G"></div></div></div>
+    <div class="big grad reveal a blur" style="--d:.2s">1grzyb1</div>
+    <div class="stats3 reveal a up" style="--d:.6s">
+      <div><b><span class="count" data-to="834" data-at="3.2" data-dur="1.4">0</span></b><span>commits<br>(55% of all)</span></div>
+      <div><b><span class="count" data-to="208" data-at="3.4" data-dur="1.4">0</span></b><span>YouTrack issues<br>fixed</span></div>
+      <div><b><span class="count" data-to="461" data-at="3.6" data-dur="1.4">0</span></b><span>pull requests<br>opened</span></div>
+    </div>
+    <div class="small reveal a fade" style="--d:1.6s">First commit to the repo ever — and straight to #1. Most edited file: <span class="mono">VimListenerManager.kt</span>. Most active: Mondays, 10:00.</div>
+  </section>
+
+  <!-- 5 top contributors -->
+  <section class="slide" id="s-artists" data-theme="#0a0a2a,#ff5ca8,#ffb800,#6c5cff" data-music="2" data-dur="9000" data-cmd="!git shortlog -sn --no-merges --since=2026" data-msg="17 authors">
+    <div class="kicker a up" style="--d:.1s">Top contributors</div>
+    <div class="mid a up" style="--d:.25s">The people (and bots) behind 2026</div>
+    <div class="list R" id="artistList"></div>
+    <div class="small a fade" style="--d:3.2s"><b>20</b> people sent pull requests · <b>10</b> made their first commit ever · dependabot bumped things <b>64</b> times without complaining once.</div>
+  </section>
+
+  <!-- 6 pair -->
+  <section class="slide center" id="s-duo" data-theme="#1a0f00,#ff8a3d,#d97757,#ffd29a" data-music="2" data-dur="9000" data-cmd='Git log --grep="Co-Authored-By: Claude" --oneline' data-msg="387 lines">
+    <div class="kicker a up" style="--d:.1s">Pair programming duo of the year</div>
+    <div class="duo R">
+      <div class="o o1"><div data-av="1grzyb1" data-ini="G" style="width:100%;height:100%;display:grid;place-items:center"></div></div>
+      <div class="o o2"><svg class="claude-star" viewBox="0 0 100 100"><g fill="#fff">
+        <path d="M50 4l6 34 30-18-22 27 34 3-34 3 22 27-30-18-6 34-6-34-30 18 22-27-34-3 34-3-22-27 30 18z"/></g></svg></div>
+      <div class="x a pop" style="--d:1.9s">×</div>
+    </div>
+    <div class="big a up" style="--d:2.2s">1grzyb1 <span class="grad">× Claude</span></div>
+    <div class="stats3 a up" style="--d:2.7s">
+      <div><b><span class="count" data-to="387" data-at="2.8" data-dur="1.4">0</span></b><span>commits<br>co-authored</span></div>
+      <div><b><span class="count" data-to="239" data-at="3" data-dur="1.4">0</span></b><span>PRs opened<br>by Claude</span></div>
+      <div><b><span class="count" data-to="161" data-at="3.2" data-dur="1.4">0</span></b><span>commits by<br>claude[bot]</span></div>
+    </div>
+    <div class="small a fade" style="--d:4s">Nobody's arguing about tabs vs spaces anymore.</div>
+  </section>
+
+  <!-- 7 commit verbs -->
+  <section class="slide" id="s-genres" data-theme="#00122b,#00e0ff,#4d7cff,#c04dff" data-music="2" data-dur="9000" data-cmd="%s/^\(\w\+\).*/\1/ | sort | uniq -c" data-msg="1527 substitutions on 1527 lines">
+    <div class="kicker a up" style="--d:.1s">Most common commit verbs</div>
+    <div class="mid a up" style="--d:.25s">How every commit message started</div>
+    <div class="bubbles R" id="bubbles"></div>
+    <div class="small a fade" style="--d:3.4s">Only <b>5 reverts</b> all year. Only <b>4</b> "fix typo" commits. Suspiciously clean.</div>
+  </section>
+
+  <!-- 8 most voted -->
+  <section class="slide" id="s-tracks" data-theme="#10001a,#1ed760,#ff4ecd,#ffe14d" data-fx="keys" data-music="2" data-dur="10000" data-cmd="YouTrack project: VIM State: Fixed sort by: votes" data-msg="289 issues">
+    <div class="kicker a up" style="--d:.1s">Most-voted issues fixed</div>
+    <div class="mid a up" style="--d:.25s">The features users waited longest for</div>
+    <div class="list R" id="trackList"></div>
+    <div class="small a fade" style="--d:3.6s">All 289 fixed issues together carried <b>1,491 votes</b>.</div>
+  </section>
+
+  <!-- 9 time machine -->
+  <section class="slide center" id="s-time" data-theme="#120b00,#ffcc66,#ff6b35,#9b5de5" data-music="2" data-dur="11000" data-cmd="earlier 14y" data-msg="1 change; before #186  14 years ago">
+    <div class="vhs a fade" style="--d:.1s">:earlier 14y</div>
+    <div class="kicker a up" style="--d:.2s">The oldest bug you fixed was filed in</div>
+    <div class="odo" id="odo">2026</div>
+    <div class="ticket a drop R" style="--d:3.6s;text-align:left">
+      <div class="id">VIM-186 · filed 2 March 2012</div>
+      <div class="tt">"gq does not reformat/word wrap comments"</div>
+      <div class="id">132 votes · 28 comments · waited 14.2 years</div>
+      <div class="stamp a pop" style="--d:4.6s">FIXED 2026</div>
+    </div>
+    <div class="small a fade" style="--d:5.4s">When it was filed, IntelliJ IDEA 11 was the latest release and Java 7 was brand new.</div>
+  </section>
+
+  <!-- 10 846 years -->
+  <section class="slide" id="s-years" data-theme="#200010,#ff006e,#fb5607,#ffbe0b" data-music="2" data-dur="9500" data-cmd="echo reduce(map(fixed, 'v:val.age'), {a, b -> a + b})" data-msg="846">
+    <div class="kicker a up" style="--d:.1s">Add up the age of every issue you fixed</div>
+    <div class="row"><div class="huge"><span class="count a zoom" data-to="846" data-at=".4" data-dur="2" data-impact style="--d:.3s">0</span></div><div class="mid a rgt" style="--d:.6s">years</div></div>
+    <div class="body a up" style="--d:1.1s">Issues fixed in 2026, by the year they were reported. <span class="hl">162</span> of 289 were older than this year.</div>
+    <div class="bars R" id="yearBars"></div>
+  </section>
+
+  <!-- 11 issues -->
+  <section class="slide" id="s-issues" data-theme="#001a1a,#2ec4b6,#cbf3f0,#ff9f1c" data-music="2" data-dur="9500" data-cmd="clist" data-msg="(1 of 509): VIM-4210 fixed in 7.9 hours">
+    <div class="kicker a up" style="--d:.1s">YouTrack issues resolved</div>
+    <div class="row"><div class="huge"><span class="count a pop" data-to="509" data-at=".3" data-dur="1.6" style="--d:.2s">0</span></div><div class="mid a rgt" style="--d:.5s">issues<br>resolved</div></div>
+    <div class="donutwrap a up R" style="--d:.9s"><svg class="donut" id="donut" viewBox="0 0 42 42"></svg><div class="legend" id="legend"></div></div>
+    <div class="body a up" style="--d:2.4s"><span class="hl">217</span> new issues from <span class="hl">128</span> different reporters. Fastest fix: <b>VIM-4210</b>, reported and fixed in <b>7.9 hours</b>.</div>
+  </section>
+
+  <!-- 12 clock -->
+  <section class="slide center" id="s-clock" data-theme="#05001a,#8338ec,#3a86ff,#ff006e" data-fx="stars" data-music="2" data-dur="9500" data-cmd="echo strftime('%H:%M', peak_commit_hour)" data-msg="10:00">
+    <div class="kicker a up" style="--d:.1s">Commits by hour of day</div>
+    <svg class="clock R" id="clock" viewBox="-100 -100 200 200"></svg>
+    <div class="mid a up" style="--d:2.2s"><span class="grad">10:00</span> is peak commit time</div>
+    <div class="body a up" style="--d:2.7s"><span class="hl">114 commits</span> between 22:00 and 05:00. The latest one: <b>04:03</b>, AndDe-gourav, <span class="mono small">"fix 'D' on empty visual line"</span>.</div>
+  </section>
+
+  <!-- 13 weekdays -->
+  <section class="slide" id="s-week" data-theme="#1a1400,#ffd60a,#ff8500,#ff006e" data-music="2" data-dur="9000" data-cmd="echo strftime('%A', busiest_weekday)" data-msg="Friday">
+    <div class="kicker a up" style="--d:.1s">Favourite day to ship?</div>
+    <div class="big a up" style="--d:.25s">Friday. <span class="grad">Obviously.</span></div>
+    <div class="bars R" id="weekBars" style="height:calc(62*var(--u))"></div>
+    <div class="body a up" style="--d:2.4s"><span class="hl">352</span> commits on Fridays — <span class="hl">55</span> of them after 17:00. Weekends: 77. Somebody hug these people.</div>
+  </section>
+
+  <!-- 14 calendar -->
+  <section class="slide" id="s-cal" data-theme="#00140a,#39d353,#26a641,#a5ff5c" data-music="2" data-dur="10000" data-cmd="changes" data-msg="280 days with changes">
+    <div class="kicker a up" style="--d:.1s">280 days with at least one commit</div>
+    <div class="cal R" id="cal"></div>
+    <div class="row" style="gap:calc(5*var(--u))">
+      <div class="a up" style="--d:2.6s"><div class="mid"><span class="count" data-to="20" data-at="2.6" data-dur="1">0</span>-day</div><div class="small">longest streak, 8–27 June</div></div>
+      <div class="a up" style="--d:3s"><div class="mid"><span class="count" data-to="35" data-at="3" data-dur="1">0</span> commits</div><div class="small">busiest day: 23 Nov</div></div>
+    </div>
+  </section>
+
+  <!-- 15 hot files -->
+  <section class="slide" id="s-repeat" data-theme="#14001f,#e040fb,#7c4dff,#18ffff" data-music="2" data-dur="9500" data-cmd="oldfiles" data-msg="1: src/main/java/com/maddyhome/idea/vim/listener/VimListenerManager.kt">
+    <div class="kicker a up" style="--d:.1s">Most frequently changed files</div>
+    <div class="mid a up" style="--d:.25s">The file everyone kept coming back to</div>
+    <div class="box a pop" style="--d:.6s"><div class="row" style="align-items:center"><span class="ds"><i class="p"></i><i class="p"></i><i class="p"></i><i class="m"></i><i></i></span><div class="body mono" style="flex:1;word-break:break-all">VimListenerManager.kt</div><div class="mid"><span class="count" data-to="64" data-at=".8" data-dur="1.2">0</span>×</div></div></div>
+    <div class="list" style="margin-top:calc(1*var(--u))">
+      <div class="r a lft" style="--d:1.4s"><div class="n">2</div><div class="who"><b class="mono" style="font-size:calc(4*var(--u))">OutputPanel.kt</b><span>the <span class="mono">:messages</span> & more-prompt era</span></div><div class="v">57×</div></div>
+      <div class="r a lft" style="--d:1.6s"><div class="n">3</div><div class="who"><b class="mono" style="font-size:calc(4*var(--u))">VimChangeGroupBase.kt</b><span>where text actually changes</span></div><div class="v">46×</div></div>
+    </div>
+    <div class="kicker a up R" style="--d:2.4s;margin-top:calc(3*var(--u))">Most-referenced tickets</div>
+    <div class="list R">
+      <div class="r a rgt" style="--d:2.7s"><span class="ds"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="m"></i></span><div class="who"><b>VIM-3948 · VimEverywhere</b><span>Vim hints for the whole IDE</span></div><div class="v">24</div></div>
+      <div class="r a rgt" style="--d:2.9s"><span class="ds"><i class="p"></i><i class="p"></i><i class="p"></i><i class="m"></i><i class="m"></i></span><div class="who"><b>VIM-2293 · visual-multi</b><span>multiple cursors, Vim-style</span></div><div class="v">21</div></div>
+      <div class="r a rgt" style="--d:3.1s"><span class="ds"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i></i></span><div class="who"><b>VIM-1693 · :autocmd</b><span>65 votes, finally</span></div><div class="v">21</div></div>
+    </div>
+  </section>
+
+  <!-- 16 languages / tests -->
+  <section class="slide" id="s-lang" data-theme="#0a0018,#7f52ff,#e24462,#ff9f43" data-music="2" data-dur="9000" data-cmd="set filetype?" data-msg="  filetype=kotlin">
+    <div class="kicker a up" style="--d:.1s">Main language</div>
+    <div class="big grad a zoom" style="--d:.3s">Kotlin</div>
+    <div class="body a up" style="--d:.8s"><span class="hl"><span class="count" data-to="168741" data-at=".9" data-dur="1.5">0</span></span> new lines of .kt — <b>73%</b> of everything added.</div>
+    <div class="list R" style="margin-top:calc(2*var(--u))">
+      <div class="r a lft" style="--d:1.6s"><div class="n">2</div><div class="who"><b class="mono">.vim</b><span>test scripts & the new help file</span></div><div class="v">19.5k</div></div>
+      <div class="r a lft" style="--d:1.8s"><div class="n">3</div><div class="who"><b class="mono">.html</b><span>docs & reports</span></div><div class="v">11.4k</div></div>
+      <div class="r a lft" style="--d:2s"><div class="n">4</div><div class="who"><b class="mono">.md</b><span>CHANGES.md alone touched 150×</span></div><div class="v">7.1k</div></div>
+    </div>
+    <div class="box a pop R" style="--d:2.8s;margin-top:calc(2*var(--u))"><div class="row" style="align-items:center;gap:calc(4*var(--u))"><div class="big"><span class="count" data-to="358" data-at="3" data-dur="1.4">0</span></div><div class="body">brand-new test classes. Kotlin files in the repo: <b>1,569 → 2,355</b>.</div></div></div>
+  </section>
+
+  <!-- 17 extensions -->
+  <section class="slide center" id="s-ext" data-theme="#001427,#00f5d4,#00bbf9,#fee440" data-music="2" data-dur="9500" data-cmd="PlugInstall" data-msg="Finishing ... Done! 19/19 extensions">
+    <div class="kicker a up" style="--d:.1s">New built-in extensions</div>
+    <div class="row" style="justify-content:center"><div class="huge"><span class="count a pop" data-to="19" data-at=".3" data-dur="1.2" style="--d:.2s">0</span></div><div class="mid a rgt" style="--d:.5s;text-align:left">built-in<br>extensions</div></div>
+    <div class="chips R" id="chips"></div>
+    <div class="small a fade" style="--d:4.4s">Enable with <span class="mono">Plug '…'</span> in <span class="mono">~/.ideavimrc</span> — no extra plugin download needed.</div>
+  </section>
+
+  <!-- 18 PRs -->
+  <section class="slide" id="s-prs" data-theme="#1b0000,#ff4d4d,#ff9e00,#ffd6a5" data-music="2" data-dur="9500" data-cmd="!gh pr list --state merged --search 'created:2026' | wc -l" data-msg="708">
+    <div class="kicker a up" style="--d:.1s">Pull requests</div>
+    <div class="row"><div class="huge"><span class="count a zoom" data-to="851" data-at=".3" data-dur="1.6" style="--d:.2s">0</span></div><div class="mid a rgt" style="--d:.5s">opened</div></div>
+    <div class="stats3 a up" style="--d:1s">
+      <div><b><span class="count" data-to="708" data-at="1.1" data-dur="1.2">0</span></b><span>merged</span></div>
+      <div><b>18 min</b><span>median time<br>to merge</span></div>
+      <div><b><span class="count" data-to="509" data-at="1.3" data-dur="1.2">0</span></b><span>merged within<br>an hour</span></div>
+    </div>
+    <div class="box a lft R" style="--d:2s"><div class="small">Largest PR</div><div class="body"><b>#1925 VIM-1850 keymap option</b> <span class="hl mono">+20,651 / −75</span></div></div>
+    <div class="box a lft R" style="--d:2.4s"><div class="small">Most discussed</div><div class="body"><b>#1492 Add zA toggle folding</b> · 34 comments & reviews</div></div>
+    <div class="box a lft R" style="--d:2.8s"><div class="small">Longest open</div><div class="body"><b>#1446 Tab to next component</b> · merged after 129 days</div></div>
+  </section>
+
+  <!-- 19 changelog -->
+  <section class="slide" id="s-changes" data-theme="#0d0d0d,#a0ff1e,#1effc7,#ff1ea0" data-music="2" data-dur="9000" data-cmd="e CHANGES.md" data-msg='"CHANGES.md" 97 features, 197 fixes'>
+    <div class="kicker a up" style="--d:.1s">CHANGES.md got long</div>
+    <div class="row"><div class="huge"><span class="count a pop" data-to="97" data-at=".3" data-dur="1.2" style="--d:.2s">0</span></div><div class="mid a rgt" style="--d:.5s">features</div></div>
+    <div class="row"><div class="huge"><span class="count a pop" data-to="197" data-at=".8" data-dur="1.4" style="--d:.7s">0</span></div><div class="mid a rgt" style="--d:1s">fixes</div></div>
+    <div class="marq a fade R" style="--d:1.4s"><div id="mq1"></div></div>
+    <div class="marq r a fade R" style="--d:1.6s"><div id="mq2"></div></div>
+    <div class="marq a fade R" style="--d:1.8s"><div id="mq3"></div></div>
+    <div class="small a fade" style="--d:2.4s">Across 21 minor versions, 2.29.0 → 2.50.0.</div>
+  </section>
+
+  <!-- 20 community -->
+  <section class="slide center" id="s-community" data-theme="#000d1f,#4cc9f0,#4361ee,#f72585" data-fx="stars" data-music="2" data-dur="9000" data-cmd="version" data-msg="IdeaVim 2.50 — 22,764,442 downloads">
+    <div class="kicker a up" style="--d:.1s">Users</div>
+    <div class="huge"><span class="count a zoom" data-to="22.76" data-dec="2" data-at=".3" data-dur="2" style="--d:.2s">0</span><span class="a fade" style="--d:.3s">M</span></div>
+    <div class="mid a up" style="--d:.8s">plugin downloads, all time</div>
+    <div class="stats3 a up" style="--d:1.6s">
+      <div><b><span class="count" data-to="10304" data-at="1.7" data-dur="1.4">0</span></b><span>GitHub stars</span></div>
+      <div><b><span class="count" data-to="816" data-at="1.9" data-dur="1.4">0</span></b><span>forks</span></div>
+      <div><b><span class="count" data-to="175" data-at="2.1" data-dur="1.4">0</span></b><span>contributors<br>since 2003</span></div>
+    </div>
+    <div class="body a up R" style="--d:2.8s">First-time contributors in 2026:</div>
+    <div class="chips R" id="newbies"></div>
+  </section>
+
+  <!-- stars -->
+  <section class="slide" id="s-stars" data-theme="#05051a,#ffd60a,#ffb703,#7b2ff7" data-fx="stars" data-music="2" data-dur="9500" data-cmd="!gh api repos/JetBrains/ideavim --jq .stargazers_count" data-msg="10304">
+    <div class="kicker a up" style="--d:.1s">GitHub stars this year</div>
+    <div class="huge"><span class="a zoom" style="--d:.2s">+</span><span class="count a zoom" data-to="353" data-at=".3" data-dur="2" data-impact style="--d:.2s">0</span></div>
+    <div class="mid a up" style="--d:.7s">new stars in 2026</div>
+    <div class="body a up" style="--d:1.4s">Crossed <span class="hl">10,000 stars</span> on <b>5 February</b> — star #10,000 landed at 09:55 UTC. Now at <span class="hl"><span class="count" data-to="10304" data-at="1.5" data-dur="1.4">0</span></span>.</div>
+    <div class="starwrap R">
+      <div class="badge a pop" style="--d:2.2s"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/></svg><b>10k</b></div>
+      <div class="bars" id="starBars" style="height:calc(46*var(--u))"></div>
+    </div>
+    <div class="small a fade" style="--d:3.4s">Busiest month: <b>January</b>, 46 stars. Best days: 5 stars each on 11 May, 26 June and 15 July.</div>
+  </section>
+
+  <!-- 21 archetype -->
+  <section class="slide center" id="s-persona" data-theme="#140a00,#ffb703,#fb8500,#8ecae6" data-music="2" data-dur="10000" data-cmd="set archetype?" data-msg="  archetype=archaeologist">
+    <div class="kicker a up" style="--d:.1s">IdeaVim's 2026 archetype</div>
+    <div class="tease">?</div>
+    <div class="persona grad reveal a zoom">The Archaeologist</div>
+    <div class="body reveal a up" style="--d:.4s">Digs up ancient tickets and ships them like they were filed yesterday.</div>
+    <div class="traits reveal box a up R" style="--d:.8s;text-align:left">
+      <div><b>2012</b>Fixed VIM-186, VIM-258, VIM-268 — three issues older than most junior devs' careers</div>
+      <div><b>127</b>issues reported this year were also fixed this year</div>
+      <div><b>9d</b>between stable releases, on average</div>
+    </div>
+  </section>
+
+  <!-- 22 summary -->
+  <section class="slide" id="s-summary" data-theme="#0a0a0a,#1ed760,#ff4ecd,#ffd000" data-fx="confetti" data-music="2" data-dur="600000" data-cmd="wq" data-msg='"wrapped-2026.vim" 24L, 2026B written'>
+    <div class="sum a zoom" style="--d:.1s">
+      <div class="head">
+        <div class="cover">VIM<br>2026</div>
+        <div><div class="small">IdeaVim Wrapped</div><div class="mid" style="font-size:calc(6.6*var(--u));white-space:nowrap">2.29 → 2.50</div><div class="small mono">JetBrains/ideavim</div></div>
+      </div>
+      <div class="grid">
+        <div class="a up" style="--d:.5s"><span>Top contributor</span><b>1grzyb1</b><small>834 commits</small></div>
+        <div class="a up" style="--d:.6s"><span>Most-voted fix</span><b>VIM-258</b><small>Tab completion · 163 votes</small></div>
+        <div class="a up" style="--d:.7s"><span>Commits</span><b>1,527</b><small>+232k / −57k lines</small></div>
+        <div class="a up" style="--d:.8s"><span>Issues fixed</span><b>289</b><small>846 years of combined age</small></div>
+        <div class="a up" style="--d:.9s"><span>Releases</span><b>39 + 34 EAP</b><small>one every 9 days</small></div>
+        <div class="a up" style="--d:1s"><span>GitHub stars</span><b>+353</b><small>crossed 10k on 5 Feb</small></div>
+        <div class="a up" style="--d:1.1s"><span>Pair</span><b>× Claude</b><small>387 co-authored</small></div>
+        <div class="a up" style="--d:1.2s"><span>Archetype</span><b>Archaeologist</b><small>oldest fix: 2012</small></div>
+      </div>
+    </div>
+    <div class="btns a up" style="--d:1.6s"><button class="btn" id="bReplay">Replay  (gg)</button><button class="btn g" id="bShot">:wq</button></div>
+  </section>
+    <div id="status"><span class="mode normal">NORMAL</span><span class="file" id="sfile">wrapped.vim</span><span id="showcmd"></span><span class="ft">utf-8 · vim</span><span class="pos" id="spos">1,1  Top</span></div>
+  <div id="cmdline"></div>
+  <div id="tree"><div class="th">" Press ? for help</div><div class="th dim">.. (up a dir)</div><div class="th dir">▾ ideavim-2026/</div><div id="treeList"></div></div>
+
+  <div id="gate">
+    <div class="play"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
+    <h1>IdeaVim<br>Wrapped 2026</h1>
+    <p>Sound on.<br>Tap or press <kbd>Enter</kbd> to start<br><span style="opacity:.7"><kbd>h</kbd> <kbd>l</kbd> to navigate, obviously · <kbd>:help</kbd></span></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const DAILY={"2026-01-02":13,"2026-01-03":13,"2026-01-04":3,"2026-01-05":15,"2026-01-06":18,"2026-01-07":26,"2026-01-08":5,"2026-01-09":10,"2026-01-10":1,"2026-01-12":6,"2026-01-13":7,"2026-01-15":1,"2026-01-16":11,"2026-01-21":3,"2026-01-22":10,"2026-01-23":2,"2026-01-24":1,"2026-01-26":5,"2026-01-27":3,"2026-01-28":5,"2026-01-29":2,"2026-01-30":28,"2026-02-02":8,"2026-02-03":4,"2026-02-04":6,"2026-02-05":3,"2026-02-06":5,"2026-02-09":8,"2026-02-10":4,"2026-02-11":19,"2026-02-17":8,"2026-02-18":1,"2026-02-23":1,"2026-02-24":1,"2026-02-25":5,"2026-02-27":12,"2026-02-28":1,"2026-03-03":1,"2026-03-04":2,"2026-03-06":11,"2026-03-10":3,"2026-03-11":4,"2026-03-12":1,"2026-03-16":1,"2026-03-17":5,"2026-03-18":1,"2026-03-19":1,"2026-03-20":14,"2026-03-24":6,"2026-03-25":8,"2026-03-26":3,"2026-03-30":1,"2026-03-31":4,"2026-04-01":5,"2026-04-02":3,"2026-04-03":9,"2026-04-04":1,"2026-04-05":1,"2026-04-07":10,"2026-04-08":6,"2026-04-09":3,"2026-04-10":8,"2026-04-14":3,"2026-04-15":8,"2026-04-16":5,"2026-04-17":18,"2026-04-18":1,"2026-04-20":2,"2026-04-21":3,"2026-04-22":3,"2026-04-23":3,"2026-04-24":11,"2026-04-27":3,"2026-04-28":6,"2026-04-29":6,"2026-04-30":1,"2026-05-01":3,"2026-05-02":4,"2026-05-03":7,"2026-05-04":6,"2026-05-05":7,"2026-05-06":7,"2026-05-07":5,"2026-05-08":10,"2026-05-09":1,"2026-05-11":1,"2026-05-12":4,"2026-05-13":7,"2026-05-14":8,"2026-05-15":11,"2026-05-16":3,"2026-05-17":1,"2026-05-18":3,"2026-05-19":8,"2026-05-20":23,"2026-05-21":2,"2026-05-22":16,"2026-05-24":1,"2026-05-26":7,"2026-05-27":10,"2026-05-28":9,"2026-05-29":8,"2026-06-01":4,"2026-06-02":3,"2026-06-03":7,"2026-06-05":4,"2026-06-08":2,"2026-06-09":3,"2026-06-10":8,"2026-06-11":2,"2026-06-12":9,"2026-06-13":3,"2026-06-14":1,"2026-06-15":9,"2026-06-16":13,"2026-06-17":8,"2026-06-18":6,"2026-06-19":8,"2026-06-20":2,"2026-06-21":1,"2026-06-22":6,"2026-06-23":8,"2026-06-24":8,"2026-06-25":7,"2026-06-26":7,"2026-06-27":2,"2026-06-29":2,"2026-06-30":9,"2026-07-01":5,"2026-07-02":1,"2026-07-03":1,"2026-07-06":5,"2026-07-07":5,"2026-07-08":4,"2026-07-09":10,"2026-07-10":6,"2026-07-11":1,"2026-07-13":4,"2026-07-14":7,"2026-07-15":6,"2026-07-16":5,"2026-07-17":3,"2026-07-18":1,"2026-07-19":2,"2026-07-20":2,"2026-07-21":10,"2026-07-22":9,"2026-07-23":5,"2026-07-24":6,"2026-07-25":1,"2026-07-27":13,"2026-07-28":8,"2026-07-29":6,"2026-07-31":1,"2026-08-03":4,"2026-08-04":6,"2026-08-05":7,"2026-08-06":3,"2026-08-07":4,"2026-08-08":1,"2026-08-10":1,"2026-08-11":5,"2026-08-12":7,"2026-08-13":3,"2026-08-14":2,"2026-08-15":1,"2026-08-17":4,"2026-08-18":9,"2026-08-19":8,"2026-08-20":3,"2026-08-21":6,"2026-08-22":1,"2026-08-23":1,"2026-08-24":8,"2026-08-25":8,"2026-08-26":8,"2026-08-27":9,"2026-08-28":7,"2026-08-31":8,"2026-09-01":5,"2026-09-02":10,"2026-09-03":4,"2026-09-04":3,"2026-09-05":1,"2026-09-07":3,"2026-09-08":9,"2026-09-09":5,"2026-09-10":2,"2026-09-11":2,"2026-09-14":2,"2026-09-16":3,"2026-09-17":3,"2026-09-21":3,"2026-09-22":2,"2026-09-23":3,"2026-09-24":4,"2026-09-25":3,"2026-09-26":1,"2026-09-28":1,"2026-09-29":2,"2026-09-30":4,"2026-10-01":3,"2026-10-02":7,"2026-10-03":3,"2026-10-05":5,"2026-10-06":5,"2026-10-07":9,"2026-10-08":15,"2026-10-09":5,"2026-10-10":4,"2026-10-11":1,"2026-10-12":3,"2026-10-13":12,"2026-10-14":6,"2026-10-15":5,"2026-10-16":9,"2026-10-17":2,"2026-10-19":2,"2026-10-20":4,"2026-10-21":4,"2026-10-22":4,"2026-10-23":6,"2026-10-26":10,"2026-10-27":11,"2026-10-28":2,"2026-10-29":5,"2026-10-30":9,"2026-11-02":3,"2026-11-03":9,"2026-11-04":7,"2026-11-05":2,"2026-11-06":4,"2026-11-09":8,"2026-11-10":4,"2026-11-11":2,"2026-11-12":9,"2026-11-16":7,"2026-11-17":7,"2026-11-18":7,"2026-11-19":6,"2026-11-20":12,"2026-11-22":3,"2026-11-23":35,"2026-11-24":6,"2026-11-25":2,"2026-11-26":7,"2026-11-27":8,"2026-11-30":8,"2026-12-01":15,"2026-12-02":7,"2026-12-03":4,"2026-12-04":3,"2026-12-07":7,"2026-12-08":5,"2026-12-09":8,"2026-12-10":3,"2026-12-11":6,"2026-12-14":11,"2026-12-15":4,};
+const TAGS=`2026-01-30 2.29.0-eap.8|2026-02-04 2.29.0|2026-02-10 2.30.0-eap.1|2026-02-24 2.30.0|2026-03-24 2.31.0-eap.1|2026-03-31 2.31.0|2026-04-01 2.32.0-eap.1|2026-04-08 2.32.0-eap.2|2026-04-10 2.32.0-eap.3|2026-04-15 2.32.0-eap.4|2026-04-15 2.31.1|2026-04-16 2.32.0|2026-04-24 2.32.1|2026-04-27 2.32.2|2026-04-29 2.33.0-eap.1|2026-04-29 2.33.0|2026-05-04 2.34.0|2026-05-14 2.35.0-eap.1|2026-05-14 2.35.0|2026-05-15 2.36.0-eap.1|2026-05-15 2.35.1|2026-05-18 2.35.2|2026-05-22 2.36.0-eap.2|2026-05-22 2.36.0|2026-05-22 2.37.0-eap.1|2026-05-22 2.37.0-eap.2|2026-05-22 2.37.0-eap.3|2026-06-01 2.37.0-eap.4|2026-06-02 2.37.0-eap.5|2026-06-05 2.37.0-eap.6|2026-06-10 2.37.0-eap.7|2026-06-10 2.37.0|2026-06-10 2.38.0|2026-06-18 2.39.0-eap.1|2026-06-18 2.39.0|2026-06-23 2.39.1|2026-06-25 2.40.0-eap.1|2026-06-25 2.40.0|2026-07-01 2.41.0-eap.1|2026-07-01 2.40.1|2026-07-01 2.41.0|2026-07-01 2.42.0-eap.1|2026-07-01 2.42.0|2026-07-09 2.42.1|2026-07-14 2.43.0|2026-07-21 2.44.0|2026-07-22 2.44.1|2026-07-28 2.45.0|2026-07-29 2.45.1|2026-08-03 2.45.2|2026-08-11 2.46.0-eap.1|2026-08-18 2.46.0-eap.2|2026-08-18 2.46.0|2026-08-21 2.46.1|2026-08-24 2.46.2|2026-09-01 2.47.0-eap.1|2026-09-15 2.47.0-eap.2|2026-09-24 2.47.0|2026-09-25 2.47.1|2026-10-02 2.47.2|2026-10-05 2.47.3|2026-10-06 2.48.0-eap.1|2026-10-14 2.48.0-eap.2|2026-10-20 2.48.0-eap.3|2026-10-29 2.48.0|2026-10-30 2.48.1|2026-11-03 2.49.0-eap.1|2026-11-17 2.49.0-eap.2|2026-11-17 2.49.0-eap.3|2026-11-18 2.49.0|2026-11-20 2.49.1|2026-12-01 2.50.0-eap.1|2026-12-15 2.50.0-eap.2`.split('|').map(s=>{const[d,v]=s.split(' ');return{d,v,eap:v.includes('eap')}});
+const HOURS=[28,18,2,0,2,61,66,34,107,214,234,199,132,39,42,91,54,53,42,18,15,12,15,49];
+const STARS=[46,34,38,23,29,35,37,23,26,23,25,14];
+const WEEK=[247,320,332,199,352,53,24];
+const ARTISTS=[["1grzyb1","1grzyb1",834,"214k lines touched · 194 active days"],["AlexPl292","Alex Plate",234,"CI, UI tests & the release train"],[null,"claude[bot]",161,"+239 PRs · never sleeps"],["citizenmatt","Matt Ellis",140,"VimScript builtins galore"],["AndDe-gourav","AndDe-gourav",32,"visual mode whisperer"]];
+const TRACKS=[["VIM-258","Tab completion in command mode",163,"2012"],["VIM-186","gq reformats comments",132,"2012"],["VIM-268","Completion for :e",91,"2012"],["VIM-1693",":autocmd support",65,"2019"],["VIM-2544","Search match count [2/4]",46,"2021"]];
+const GENRES=[["Add",255],["Update",131],["Fix",105],["Bump",66],["Remove",53],["Implement",24],["Don't",23],["Use",22],["Cover",21],["Move",17],["Keep",14],["Run",14]];
+const YEARS=[[2012,5],[2013,3],[2014,6],[2015,7],[2016,4],[2017,9],[2018,3],[2019,7],[2020,16],[2021,14],[2022,18],[2023,24],[2024,22],[2025,24],[2026,127]];
+const STATES=[["Fixed",289,"#2ec4b6"],["Obsolete",111,"#cbf3f0"],["Closed",31,"#ff9f1c"],["Incomplete",30,"#ffbf69"],["Won't fix",14,"#e76f51"],["Duplicate",14,"#8d99ae"],["Other",20,"#5e6472"]];
+const EXTS=["visual-multi","matchup","targets.vim","YankRing","abolish","CamelCaseMotion","clever-f","fugitive","lion","textobj-quote","textobj-user","textobj-line","indentwise","vim-signature","visual-star-search","youcompleteme","functextobj","classtextobj","keylog"];
+const FEATS=[":autocmd","q: history window","gq & gw","search count [2/4]","abbreviations","'inccommand'","tag stack","'keymap'","'langmap'","g; g,","zA zr zm zf","gx","U","forced motions v V ^V","CTRL-X CTRL-L","CTRL-X CTRL-F",":read !cmd","'wildmenu'","'mouse'","\"% and \"# registers",":help inside the IDE","<C-F> cmdline window",":startinsert","CTRL-W q","'autoindent'","modeless selection","Python console","run/debug console",":function","window resize"];
+const NEWBIES=["1grzyb1","AndDe-gourav","Inf1mum","digitalby","Whitaker Trebella","Vadim Lazukov","Julian Orth","Ameer Taweel","pppobear","valis"];
+
+/* ================= AUDIO ================= */
+const BPM=114, SPB=60/BPM, S16=SPB/4;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const PROG=[
+  {b:33,pad:[57,60,64],arp:[69,72,76,72,81,76,72,76]},
+  {b:29,pad:[57,60,65],arp:[65,69,72,69,77,72,69,72]},
+  {b:36,pad:[55,60,64],arp:[67,72,76,72,79,76,72,76]},
+  {b:31,pad:[55,59,62],arp:[67,71,74,71,79,74,71,74]}];
+const A={ctx:null,muted:false,level:0,drumsOff:0,step:0,next:0,
+  init(){
+    const c=this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    this.master=c.createGain();this.master.gain.value=.85;
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.2;
+    this.master.connect(comp).connect(c.destination);
+    this.music=c.createGain();this.music.gain.value=.55;this.music.connect(this.master);
+    this.sfx=c.createGain();this.sfx.gain.value=.9;this.sfx.connect(this.master);
+    this.rev=c.createConvolver();this.rev.buffer=this.ir(3);const rg=c.createGain();rg.gain.value=.4;this.rev.connect(rg).connect(this.master);
+    this.dly=c.createDelay(2);this.dly.delayTime.value=SPB*.75;const fb=c.createGain();fb.gain.value=.35;const df=c.createBiquadFilter();df.type="lowpass";df.frequency.value=2600;
+    this.dly.connect(df);df.connect(fb);fb.connect(this.dly);const dg=c.createGain();dg.gain.value=.45;df.connect(dg);dg.connect(this.music);
+    const n=c.sampleRate*2;this.noise=c.createBuffer(1,n,c.sampleRate);const d=this.noise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    this.padF=c.createBiquadFilter();this.padF.type="lowpass";this.padF.frequency.value=700;this.padF.Q.value=.7;this.padF.connect(this.music);this.padF.connect(this.rev);
+    this.arpF=c.createBiquadFilter();this.arpF.type="lowpass";this.arpF.frequency.value=1200;this.arpF.connect(this.music);this.arpF.connect(this.dly);
+    this.next=c.currentTime+.08;
+    setInterval(()=>this.sched(),25);
+  },
+  ir(sec){const c=this.ctx,len=c.sampleRate*sec,b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}return b},
+  setLevel(l){if(!this.ctx)return;this.level=l;const t=this.ctx.currentTime;
+    this.padF.frequency.cancelScheduledValues(t);this.padF.frequency.setTargetAtTime([600,1400,2400][l],t,.8);
+    this.arpF.frequency.cancelScheduledValues(t);this.arpF.frequency.setTargetAtTime([900,2200,4200][l],t,.8)},
+  mute(m){this.muted=m;if(this.ctx)this.master.gain.setTargetAtTime(m?0:.85,this.ctx.currentTime,.05)},
+  sched(){const c=this.ctx;if(c.state!=="running")return;while(this.next<c.currentTime+.12){this.play(this.step,this.next);this.next+=S16;this.step++}},
+  play(s,t){const st=s%16,ch=PROG[Math.floor(s/16)%4],L=this.level,dr=L>=1&&t>=this.drumsOff;
+    if(dr){if(st%4===0){this.kick(t);const ms=(t-this.ctx.currentTime)*1000;setTimeout(()=>BG.beat=1,ms)}
+      if(st===4||st===12)this.clap(t,L>=2?.32:.18);
+      if(st%4===2)this.hat(t,.11,.05);else if(L>=2&&st%2===1)this.hat(t,.04,.03);
+      if(L>=2&&Math.floor(s/16)%4===3&&st>=13)this.clap(t,.12)}
+    if(st===0)this.pad(t,ch.pad,S16*16);
+    if(L>=1&&t>=this.drumsOff&&st%2===0)this.bass(t,ch.b+(st%4===2?12:0),S16*1.7);
+    if(st%2===0||L>=2)this.arp(t,ch.arp[(st>>(L>=2?0:1))%8]+(L===0?0:0),L>=2?.05:.06)},
+  g(t,peak,a,d,dst){const g=this.ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(dst);return g},
+  osc(type,f,t,dur,dst){const o=this.ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dst);o.start(t);o.stop(t+dur+.05);return o},
+  nz(t,dur,dst){const s=this.ctx.createBufferSource();s.buffer=this.noise;s.connect(dst);s.start(t,Math.random()*1.5,dur+.05);return s},
+  filt(type,f,q,dst){const b=this.ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;b.connect(dst);return b},
+  kick(t){const g=this.g(t,.95,.003,.36,this.music);const o=this.osc("sine",160,t,.45,g);o.frequency.exponentialRampToValueAtTime(42,t+.12)},
+  clap(t,v){const out=this.filt("bandpass",1600,.9,this.music);this.filt("bandpass",1600,.9,this.rev);
+    for(let k=0;k<3;k++){const g=this.g(t+k*.011,v,.001,k===2?.16:.015,out);this.nz(t+k*.011,.2,g)}},
+  hat(t,v,d){const g=this.g(t,v,.001,d,this.music);this.nz(t,d+.02,this.filt("highpass",7500,0,g))},
+  bass(t,m,d){const g=this.g(t,.2,.006,d,this.music);const f=this.filt("lowpass",180,7,g);f.frequency.setValueAtTime(180,t);f.frequency.exponentialRampToValueAtTime(this.level>=2?1300:800,t+.025);f.frequency.exponentialRampToValueAtTime(160,t+d);
+    this.osc("sawtooth",mtof(m),t,d,f);const sg=this.ctx.createGain();sg.gain.value=.6;sg.connect(f);this.osc("square",mtof(m-12),t,d,sg)},
+  pad(t,notes,d){notes.forEach(m=>[-8,8].forEach(det=>{const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.6);g.gain.setValueAtTime(.035,t+d-.15);g.gain.linearRampToValueAtTime(0,t+d+.5);g.connect(this.padF);
+    const o=this.osc("sawtooth",mtof(m),t,d+.5,g);o.detune.value=det}))},
+  arp(t,m,v){const g=this.g(t,v,.004,.2,this.arpF);this.osc("square",mtof(m),t,.25,g);const g2=this.g(t,v*.6,.004,.3,this.arpF);this.osc("triangle",mtof(m+12),t,.32,g2)},
+  // ---- sfx
+  now(){return this.ctx?this.ctx.currentTime:0},
+  whoosh(dir=1){if(!this.ctx)return;const t=this.now(),c=this.ctx;const p=c.createStereoPanner();p.pan.setValueAtTime(-.8*dir,t);p.pan.linearRampToValueAtTime(.8*dir,t+.6);p.connect(this.sfx);
+    const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.25);g.gain.linearRampToValueAtTime(0,t+.65);g.connect(p);
+    const f=this.filt("bandpass",400,1.6,g);f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(3800,t+.3);f.frequency.exponentialRampToValueAtTime(500,t+.65);this.nz(t,.7,f);
+    const g2=this.g(t,.08,.15,.4,p);const o=this.osc("sine",220,t,.6,g2);o.frequency.exponentialRampToValueAtTime(880,t+.3)},
+  pop(p=1,v=.22){if(!this.ctx)return;const t=this.now();const g=this.g(t,v,.002,.14,this.sfx);const o=this.osc("sine",480*p,t,.18,g);o.frequency.exponentialRampToValueAtTime(1100*p,t+.05);
+    const g2=this.g(t,v*.25,.002,.3,this.rev);this.osc("triangle",1100*p,t,.3,g2)},
+  tick(p=0){if(!this.ctx)return;const t=this.now();const g=this.g(t,.035,.001,.025,this.sfx);this.osc("square",900+900*p,t,.04,g)},
+  key(){if(!this.ctx)return;const t=this.now();const g=this.g(t,.25,.001,.03,this.sfx);this.nz(t,.05,this.filt("bandpass",2500+Math.random()*1500,2,g))},
+  riser(d=2.5){if(!this.ctx)return;const t=this.now(),c=this.ctx;this.drumsOff=t+d;
+    const g=c.createGain();g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.4,t+d);g.gain.linearRampToValueAtTime(0,t+d+.05);g.connect(this.sfx);g.connect(this.rev);
+    const f=this.filt("bandpass",300,3,g);f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(8000,t+d);this.nz(t,d,f);
+    const g2=c.createGain();g2.gain.setValueAtTime(.001,t);g2.gain.exponentialRampToValueAtTime(.07,t+d);g2.gain.linearRampToValueAtTime(0,t+d+.05);g2.connect(this.sfx);
+    const o=this.osc("sawtooth",110,t,d,g2);o.frequency.exponentialRampToValueAtTime(880,t+d);
+    for(let i=0,n=16;i<n;i++){const tt=t+d*(1-Math.pow(1-i/n,.6));this.hat(tt,.05+.12*i/n,.04)}},
+  impact(){if(!this.ctx)return;const t=this.now();const g=this.g(t,1,.003,1.3,this.sfx);const o=this.osc("sine",120,t,1.4,g);o.frequency.exponentialRampToValueAtTime(32,t+.9);
+    const g2=this.g(t,.55,.002,.6,this.sfx);this.nz(t,.7,this.filt("lowpass",1400,0,g2));const g3=this.g(t,.35,.002,1.2,this.rev);this.nz(t,.4,g3);
+    BG.beat=1.6},
+  rewind(d=3){if(!this.ctx)return;const t=this.now(),c=this.ctx;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.2);g.gain.setValueAtTime(.08,t+d-.3);g.gain.linearRampToValueAtTime(0,t+d);g.connect(this.sfx);
+    const f=this.filt("bandpass",1200,4,g);const o=this.osc("sawtooth",300,t,d,f);o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1800,t+d*.6);o.frequency.exponentialRampToValueAtTime(200,t+d);
+    const lfo=c.createOscillator();lfo.frequency.value=14;const lg=c.createGain();lg.gain.value=120;lfo.connect(lg).connect(o.frequency);lfo.start(t);lfo.stop(t+d);
+    const g2=c.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.18,t+.2);g2.gain.linearRampToValueAtTime(0,t+d);g2.connect(this.sfx);this.nz(t,d,this.filt("highpass",3000,0,g2));
+    const mg=this.music.gain;mg.cancelScheduledValues(t);mg.setTargetAtTime(.12,t,.1);mg.setTargetAtTime(.55,t+d,.3)},
+  chime(){if(!this.ctx)return;const t=this.now();[81,85,88,93,97].forEach((m,i)=>{const tt=t+i*.09;const g=this.g(tt,.13,.003,1.8,this.sfx);this.osc("sine",mtof(m),tt,2,g);
+    const g2=this.g(tt,.04,.002,.6,this.rev);this.osc("sine",mtof(m)*2.76,tt,.7,g2)})},
+  glitch(){if(!this.ctx)return;const t=this.now();for(let i=0;i<7;i++){const tt=t+i*.035;const g=this.g(tt,.07,.001,.025,this.sfx);this.osc("square",200+Math.random()*2000,tt,.04,g)}},
+  error(){if(!this.ctx)return;const t=this.now();[0,.12].forEach(o=>{const g=this.g(t+o,.12,.003,.1,this.sfx);this.osc("square",180,t+o,.12,g)})}
+};
+
+/* ================= BACKGROUND ================= */
+const hex2rgb=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const BG={cols:[[5,5,16],[30,215,96],[0,194,255],[123,47,247]],target:null,beat:0,mode:"stars",parts:[],
+  init(){this.bg=$('#bg');this.fx=$('#fx');this.glow=$('#glow');this.b=this.bg.getContext('2d');this.f=this.fx.getContext('2d');this.gl=this.glow.getContext('2d');this.resize();addEventListener('resize',()=>this.resize());this.target=this.cols.map(c=>c.slice());requestAnimationFrame(t=>this.loop(t))},
+  resize(){const r=$('#card').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);this.W=r.width;this.H=r.height;this.bg.width=Math.round(r.width*.35);this.bg.height=Math.round(r.height*.35);this.fx.width=r.width*d;this.fx.height=r.height*d;this.f.setTransform(d,0,0,d,0,0)},
+  theme(s){this.target=s.split(',').map(hex2rgb)},
+  setMode(m){this.mode=m;if(m!=="confetti")this.parts=this.parts.filter(p=>p.k==="conf")},
+  burst(x,y,n=120){const pal=this.cols.slice(1).map(c=>`rgb(${c})`).concat(['#fff']);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*10;this.parts.push({k:"conf",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-6,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:4+Math.random()*6,h:8+Math.random()*8,c:pal[i%pal.length],life:1})}},
+  loop(t){requestAnimationFrame(tt=>this.loop(tt));const T=t/1000;
+    for(let i=0;i<4;i++)for(let j=0;j<3;j++)this.cols[i][j]+=(this.target[i][j]-this.cols[i][j])*.035;
+    const b=this.b,W=this.bg.width,H=this.bg.height,[bg,c1,c2,c3]=this.cols;
+    b.globalCompositeOperation="source-over";b.fillStyle=`rgb(${bg.map(Math.round)})`;b.fillRect(0,0,W,H);
+    b.globalCompositeOperation="screen";const pulse=1+.07*this.beat,blobs=[[c1,.3,.25,.11,.0],[c2,.75,.35,.08,2],[c3,.45,.75,.09,4],[c1,.8,.85,.07,1],[c2,.15,.6,.1,3],[c3,.6,.1,.06,5]];
+    blobs.forEach(([c,x,y,sp,ph],i)=>{const cx=W*(x+.22*Math.sin(T*sp*3+ph)),cy=H*(y+.15*Math.cos(T*sp*2.3+ph*1.7)),r=W*(.55+.12*Math.sin(T*.4+ph))*pulse*(i>2?.8:1);
+      const gr=b.createRadialGradient(cx,cy,0,cx,cy,r);const cc=c.map(Math.round).join(',');gr.addColorStop(0,`rgba(${cc},.85)`);gr.addColorStop(.5,`rgba(${cc},.32)`);gr.addColorStop(1,`rgba(${cc},0)`);b.fillStyle=gr;b.fillRect(0,0,W,H)});
+    this.beat*=.9;
+    this.gl.drawImage(this.bg,0,0,48,27);
+    this.particles(T)},
+  particles(T){const f=this.f,W=this.W,H=this.H;f.clearRect(0,0,W,H);const m=this.mode;
+    if(m==="hex"&&Math.random()<.3)this.parts.push({k:"hex",x:Math.random()*W,y:-20,vy:1+Math.random()*3,s:(Math.random().toString(16)+"0000000").slice(2,9),a:.06+Math.random()*.16,z:9+Math.random()*7});
+    if(m==="stars"&&Math.random()<.25)this.parts.push({k:"star",x:Math.random()*W,y:H+5,vy:-(.2+Math.random()*.6),r:.5+Math.random()*1.6,ph:Math.random()*6});
+    if(m==="keys"&&Math.random()<.07){const K=["hjkl","dd","ciw","yy","gg","G",":wq","%","dap","<C-o>","zz","*","qa","@q",".","u","<Esc>","vip","gq","ZZ"];this.parts.push({k:"note",x:Math.random()*W,y:H+20,vy:-(.5+Math.random()*.8),s:K[Math.floor(Math.random()*K.length)],z:14+Math.random()*16,ph:Math.random()*6})}
+    if(m==="confetti"&&Math.random()<.35){const pal=this.cols.slice(1).map(c=>`rgb(${c.map(Math.round)})`).concat(['#fff']);this.parts.push({k:"conf",x:Math.random()*W,y:-10,vx:(Math.random()-.5)*1.5,vy:1+Math.random()*2,r:Math.random()*6,vr:(Math.random()-.5)*.2,w:4+Math.random()*5,h:7+Math.random()*8,c:pal[Math.floor(Math.random()*pal.length)],life:1,slow:1})}
+    const keep=[];
+    for(const p of this.parts){
+      if(p.k==="hex"){p.y+=p.vy;f.font=`700 ${p.z}px "JetBrains Mono",monospace`;f.fillStyle=`rgba(255,255,255,${p.a})`;f.fillText(p.s,p.x,p.y);if(p.y<H+20&&m==="hex")keep.push(p)}
+      else if(p.k==="star"){p.y+=p.vy;const a=.35+.35*Math.sin(T*3+p.ph);f.fillStyle=`rgba(255,255,255,${a})`;f.beginPath();f.arc(p.x,p.y,p.r*(1+.4*this.beat),0,7);f.fill();if(p.y>-5&&m==="stars")keep.push(p)}
+      else if(p.k==="note"){p.y+=p.vy;f.font=`700 ${p.z}px "JetBrains Mono",monospace`;f.fillStyle=`rgba(255,255,255,.22)`;f.fillText(p.s,p.x+10*Math.sin(T+p.ph),p.y);if(p.y>-30&&m==="keys")keep.push(p)}
+      else if(p.k==="conf"){if(p.slow){p.vy=Math.min(p.vy+.02,2.5)}else{p.vy+=.35;p.vx*=.98;p.life-=.006}p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+        f.save();f.translate(p.x,p.y);f.rotate(p.r);f.scale(1,Math.cos(p.r*2));f.globalAlpha=Math.max(0,Math.min(1,p.life));f.fillStyle=p.c;f.fillRect(-p.w/2,-p.h/2,p.w,p.h);f.restore();if(p.y<H+30&&p.life>0)keep.push(p)}}
+    this.parts=keep}
+};
+
+/* ================= HELPERS ================= */
+const card=$('#card');
+let timers=[];
+const later=(fn,ms)=>{const id=setTimeout(fn,ms);timers.push(id);return id};
+const fmt=(v,dec)=>dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US');
+function avatar(el){const login=el.dataset.av,ini=el.dataset.ini||"?";el.textContent=ini;if(!login||login==="null")return;const img=new Image();img.alt="";img.onload=()=>{el.textContent="";el.appendChild(img)};img.src=`https://github.com/${login}.png?size=240`}
+function splitText(el){if(el.dataset.done)return;const step=parseFloat(el.dataset.step||.05),base=parseFloat(el.style.getPropertyValue('--d'))||0,an=[...el.classList].find(c=>["drop","up","pop","flip","blur","zoom"].includes(c))||"up";
+  el.innerHTML=[...el.textContent].map((c,i)=>`<span class="ch a ${an}" style="--d:${(base+i*step).toFixed(2)}s">${c}</span>`).join('');el.dataset.done=1}
+function runCounts(s){$$('.count',s).forEach(el=>{const to=+el.dataset.to,dec=+(el.dataset.dec||0),at=+(el.dataset.at||0)*1000,dur=+(el.dataset.dur||1.5)*1000,big=el.hasAttribute('data-impact');el.textContent=fmt(0,dec);
+  later(()=>{const t0=performance.now();let lastTick=0;const run=now=>{if(!s.classList.contains('in'))return;const p=Math.max(0,Math.min(1,(now-t0)/dur)),e=1-Math.pow(2,-10*p);el.textContent=fmt(p>=1?to:to*e,dec);
+    if(now-lastTick>55&&p<1){A.tick(e);lastTick=now}if(p<1)requestAnimationFrame(run);else if(big){A.impact();flash()}};requestAnimationFrame(run)},at)})}
+function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+
+/* ================= SLIDE HOOKS ================= */
+const H={
+  "s-intro"(s){const el=$('#introCmd');el.textContent="";const txt=":Wrapped 2026";[...txt].forEach((c,i)=>later(()=>{el.textContent+=c;A.key()},2900+i*95));later(()=>{A.pop(1.5);flash()},2900+txt.length*95+200)},
+  "s-commits"(){},
+  "s-releases"(s){const tl=$('#timeline');tl.innerHTML='<div class="axis"></div>';const t0=Date.parse('2026-01-01'),t1=Date.parse('2026-12-31');const pos=d=>((Date.parse(d)-t0)/(t1-t0)*100);
+    ["Jan","Mar","May","Jul","Sep","Nov"].forEach((m,i)=>{const e=document.createElement('div');e.className='m';e.style.left=(i*2/12*100+4)+'%';e.textContent=m;tl.appendChild(e)});
+    const perDay={};TAGS.forEach((t,i)=>{const k=t.d;perDay[k]=(perDay[k]||0)+1;const n=perDay[k];const e=document.createElement('div');e.className='dot '+(t.eap?'e':'s');e.style.left=pos(t.d)+'%';e.style.top=`calc(50% ${t.eap?'+':'-'} (${(n-1)*2.6+ (t.eap?3:3.4)}*var(--u)))`;tl.appendChild(e);
+      later(()=>{e.classList.add('on');if(!t.eap||i%2===0)A.pop(t.eap?1.6:1+(i/TAGS.length),t.eap?.08:.16)},1400+i*45)});
+    [["2.29.0",'2026-02-04'],["2.37.0",'2026-06-10'],["2.47.0",'2026-09-24'],["2.50 EAP",'2026-12-15']].forEach(([v,d],i)=>{const e=document.createElement('div');e.className='lbl';e.style.left=pos(d)+'%';e.style.top='calc(50% - calc(21*var(--u)))';e.textContent=v;tl.appendChild(e);later(()=>e.classList.add('on'),4600+i*120)})},
+  "s-artist"(s){s.classList.add('reveal-wait');setMode('VISUAL');A.riser(2.6);later(()=>{s.classList.remove('reveal-wait');setMode('NORMAL');A.impact();flash();A.chime();const r=card.getBoundingClientRect();BG.burst(r.width/2,r.height*.4,160)},2700)},
+  "s-artists"(s){const L=$('#artistList');L.innerHTML=ARTISTS.map((a,i)=>`<div class="r a lft" style="--d:${.5+i*.28}s"><div class="n">${i+1}</div><div class="av" data-av="${a[0]}" data-ini="${a[1][0].toUpperCase()}"></div><div class="who"><b>${a[1]}</b><span>${a[3]}</span></div><div class="v">${a[2]}</div></div>`).join('');
+    $$('[data-av]',L).forEach(avatar);ARTISTS.forEach((a,i)=>later(()=>A.pop(1+i*.15),500+i*280))},
+  "s-duo"(s){later(()=>{A.impact();flash()},1900)},
+  "s-genres"(s){const B=$('#bubbles');B.innerHTML='';const max=GENRES[0][1];const spots=[[50,32],[22,62],[78,64],[26,22],[76,22],[50,74],[12,40],[88,42],[38,90],[64,92],[10,86],[90,86]];
+    GENRES.forEach(([w,n],i)=>{const sz=12+30*Math.sqrt(n/max);const e=document.createElement('div');e.className='bub';const [x,y]=spots[i];e.style.cssText=`left:${x}%;top:${y}%;width:calc(${sz}*var(--u));height:calc(${sz}*var(--u));background:${['var(--c1)','var(--c2)','var(--c3)'][i%3]};color:#000;--bd:${3+Math.random()*3}s`;
+      e.innerHTML=`<div class="in2"><b style="font-size:calc(${sz*.24}*var(--u))">${w}</b><span style="font-size:calc(${Math.max(2.4,sz*.13)}*var(--u))">${n}</span></div>`;B.appendChild(e);later(()=>{e.classList.add('on');A.pop(1.6-i*.07)},500+i*170)})},
+  "s-tracks"(s){const L=$('#trackList');L.innerHTML=TRACKS.map((t,i)=>`<div class="r a flip" style="--d:${.5+i*.3}s"><div class="n">${i+1}</div><span class="ds"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="m"></i></span><div class="who"><b>${t[1]}</b><span class="mono">${t[0]} · filed ${t[3]}</span></div><div class="v">${t[2]}<span class="small"> ▲</span></div></div>`).join('');
+    TRACKS.forEach((t,i)=>later(()=>A.pop(1.2+i*.12),500+i*300))},
+  "s-time"(s){const o=$('#odo');o.textContent="2026";o.classList.remove('rw');later(()=>{A.rewind(2.6);o.classList.add('rw');let y=2026;const step=()=>{y--;o.textContent=y;A.tick((2026-y)/14);if(y>2012)later(step,70+Math.pow((2026-y)/14,3)*260);else{o.classList.remove('rw');A.impact();flash()}};later(step,120)},700)},
+  "s-years"(s){const B=$('#yearBars');const max=127;B.innerHTML=YEARS.map(([y,n],i)=>`<div class="c${y===2012?' win':''}" style="--d:${1.4+i*.09}s;--d2:${2+i*.09}s"><em>${n}</em><i style="height:${Math.max(2,n/max*85)}%;--d:${1.4+i*.09}s"></i><span>'${String(y).slice(2)}</span></div>`).join('')},
+  "s-issues"(s){const D=$('#donut'),Lg=$('#legend');const tot=STATES.reduce((a,b)=>a+b[1],0);let acc=0;D.innerHTML='<circle cx="21" cy="21" r="15.9" stroke="rgba(255,255,255,.08)" pathLength="100"/>'+STATES.map(([n,v,c])=>{const p=v/tot*100;const h=`<circle cx="21" cy="21" r="15.9" stroke="${c}" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="${-acc}" data-p="${p}"/>`;acc+=p;return h}).join('');
+    Lg.innerHTML=STATES.map(([n,v,c])=>`<div><i style="background:${c}"></i>${n} <b>${v}</b></div>`).join('');
+    $$('circle[data-p]',D).forEach((c,i)=>later(()=>{c.style.strokeDasharray=`${c.dataset.p} ${100-c.dataset.p}`;A.pop(1+i*.1,.1)},1100+i*160))},
+  "s-clock"(s){const C=$('#clock');const max=Math.max(...HOURS);let h='<circle r="25" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.15)"/>';
+    HOURS.forEach((v,i)=>{const a=i/24*Math.PI*2-Math.PI/2,r0=29,r1=29+Math.max(1.5,v/max*66),col=(i>=22||i<5)?'#8338ec':(i>=8&&i<=12)?'#ffd166':'#3a86ff';
+      h+=`<line class="h" pathLength="1" x1="${(Math.cos(a)*r0).toFixed(2)}" y1="${(Math.sin(a)*r0).toFixed(2)}" x2="${(Math.cos(a)*r1).toFixed(2)}" y2="${(Math.sin(a)*r1).toFixed(2)}" stroke="${col}" style="--d:${.4+i*.05}s"${i===10?' filter="url(#gl)"':''}/>`});
+    [0,6,12,18].forEach(i=>{const a=i/24*Math.PI*2-Math.PI/2;h+=`<text x="${Math.cos(a)*18}" y="${Math.sin(a)*18+2.4}" font-size="7" font-weight="800" fill="rgba(255,255,255,.7)" text-anchor="middle" font-family="JetBrains Mono">${String(i).padStart(2,'0')}</text>`});
+    C.innerHTML='<defs><filter id="gl"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+h;
+    for(let i=0;i<24;i+=2)later(()=>A.tick(i/24),400+i*50)},
+  "s-week"(s){const B=$('#weekBars');const max=Math.max(...WEEK);B.innerHTML=WEEK.map((v,i)=>`<div class="c${i===4?' win':''}"><em style="--d2:${1.4+i*.12}s">${v}</em><i style="height:${v/max*88}%;--d:${.6+i*.12}s"></i><span>${"MTWTFSS"[i]}</span></div>`).join('');later(()=>{A.impact();flash()},1300)},
+  "s-cal"(s){const C=$('#cal');C.innerHTML='';const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];let idx=0;const cells=[];
+    months.forEach((m,mi)=>{const w=document.createElement('div');w.className='mon';const g=document.createElement('div');g.className='g';w.innerHTML=`<b>${m}</b>`;w.appendChild(g);
+      const first=new Date(Date.UTC(2026,mi,1)),days=new Date(Date.UTC(2026,mi+1,0)).getUTCDate(),off=(first.getUTCDay()+6)%7;
+      for(let k=0;k<off;k++){const e=document.createElement('i');e.className='blank';g.appendChild(e)}
+      for(let d=1;d<=days;d++){const key=`2026-${String(mi+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,n=DAILY[key]||0;const e=document.createElement('i');
+        e.className=n===0?'':n<4?'l1':n<9?'l2':n<16?'l3':'l4';if(key>="2026-06-08"&&key<="2026-06-27")e.dataset.streak=1;if(key==="2026-11-23")e.dataset.max=1;g.appendChild(e);cells.push([e,idx++])}
+      C.appendChild(w)});
+    cells.forEach(([e,i])=>later(()=>e.classList.add('on'),300+i*5.5));for(let i=0;i<20;i++)later(()=>A.tick(i/20),300+i*100);
+    later(()=>{$$('[data-streak]',C).forEach((e,i)=>later(()=>{e.classList.add('streak');if(i%2===0)A.pop(1+i*.05,.08)},i*40))},2500);
+    later(()=>{const e=$('[data-max]',C);e&&e.classList.add('max');A.pop(2,.2)},3100)},
+  "s-ext"(s){const C=$('#chips');C.innerHTML=EXTS.map(e=>`<span class="chip">${e}</span>`).join('');$$('.chip',C).forEach((e,i)=>later(()=>{e.classList.add('on');A.pop(.9+((i*7)%12)/10,.14)},900+i*150))},
+  "s-changes"(s){const t=Math.ceil(FEATS.length/3),mk=a=>{const h=a.map(f=>`<span>${f.replace(/</g,'&lt;')}</span>`).join('');return h+h};['#mq1','#mq2','#mq3'].forEach((id,k)=>$(id).innerHTML=mk(FEATS.slice(k*t,(k+1)*t)))},
+  "s-community"(s){const C=$('#newbies');C.innerHTML=NEWBIES.map(n=>`<span class="chip">${n}</span>`).join('');$$('.chip',C).forEach((e,i)=>later(()=>{e.classList.add('on');A.pop(1.2+i*.08,.12)},3100+i*140))},
+  "s-stars"(s){const B=$('#starBars');const max=Math.max(...STARS);B.innerHTML=STARS.map((v,i)=>`<div class="c${i===0?' win':''}"><em style="--d2:${2.6+i*.08}s">${v}</em><i style="height:${v/max*82}%;--d:${2+i*.08}s"></i><span>${"JFMAMJJASOND"[i]}</span></div>`).join('');
+    later(()=>{A.chime();const r=card.getBoundingClientRect();BG.burst(r.width*.72,r.height*.35,90)},2400)},
+  "s-persona"(s){s.classList.add('reveal-wait');setMode('VISUAL');A.riser(2.4);later(()=>{s.classList.remove('reveal-wait');setMode('NORMAL');A.impact();flash();A.glitch();const r=card.getBoundingClientRect();BG.burst(r.width/2,r.height*.35,120)},2500)},
+  "s-summary"(s){later(()=>{A.chime();const r=card.getBoundingClientRect();BG.burst(r.width*.2,r.height*.3,90);BG.burst(r.width*.8,r.height*.3,90)},300)}
+};
+
+/* ================= NAVIGATION ================= */
+const slides=$$('.slide');let cur=-1,paused=false,started=false,elapsed=0,dur=8000,last=performance.now();
+slides.forEach(s=>{const kids=[...s.children],L=document.createElement('div'),R=document.createElement('div');L.className='L';R.className='Rw';
+  kids.forEach((k,i)=>{k.style.order=i;(k.classList.contains('R')?R:L).appendChild(k)});s.appendChild(L);if(R.children.length)s.appendChild(R);else s.classList.add('solo')});
+const barsEl=$('#bars');barsEl.innerHTML=slides.map(()=>'<i><b></b></i>').join('');const barFills=$$('#bars b');
+const NM={artist:'top-contributor',artists:'contributors',duo:'pair',genres:'commit-verbs',tracks:'most-voted',time:'oldest-bug',years:'issue-age',clock:'hours',week:'weekdays',cal:'calendar',repeat:'hot-files',lang:'languages',ext:'extensions',changes:'changelog',community:'users',persona:'archetype'};
+const names=slides.map(s=>{const k=s.id.replace('s-','');return (NM[k]||k)+'.vim'});
+const tree=$('#treeList');tree.innerHTML=names.map((n,i)=>`<div class="tl-row" data-i="${i}"><span class="nr"></span><span class="nm">  ${n}</span></div>`).join('')+Array.from({length:8},()=>'<div class="tl-row tilde"><span class="nr"></span><span class="nm">~</span></div>').join('');
+$$('.tl-row[data-i]',tree).forEach(r=>r.addEventListener('pointerup',e=>{e.stopPropagation();go(+r.dataset.i)}));
+let rnu=true;
+function drawTree(){$$('.tl-row[data-i]',tree).forEach(r=>{const i=+r.dataset.i;r.classList.toggle('cur',i===cur);r.querySelector('.nr').textContent=rnu?(i===cur?i+1:Math.abs(i-cur)):i+1})}
+$$('.split').forEach(splitText);
+$$('#s-artist [data-av],#s-duo [data-av]').forEach(avatar);
+
+/* status line + command line */
+const cl=$('#cmdline'),modeEl=$('#status .mode');let clTimers=[];
+function setMode(m){modeEl.textContent=m;modeEl.className='mode '+m.toLowerCase().replace(/\W.*/,'')}
+function say(msg,kind){clTimers.forEach(clearTimeout);clTimers=[];cl.className=kind||'';cl.textContent=msg}
+function typeCmd(cmd,msg){clTimers.forEach(clearTimeout);clTimers=[];cl.className='';cl.textContent='';if(cmdMode)return;let t=350;
+  if(cmd){const full=':'+cmd;for(let k=1;k<=full.length;k++){clTimers.push(setTimeout(()=>{if(!cmdMode){cl.textContent=full.slice(0,k);if(k%3===0)A.key()}},t));t+=Math.max(12,600/full.length)}t+=450}
+  if(msg)clTimers.push(setTimeout(()=>{if(!cmdMode){cl.textContent=msg;cl.className='msg'}},t))}
+function toast(msg,ok){say(msg,ok?'ok':'err')}
+
+function go(i){
+  if(i<0||i>=slides.length||i===cur)return;
+  const dir=i>cur?1:-1;timers.forEach(clearTimeout);timers=[];
+  const prev=slides[cur];
+  if(prev){prev.classList.remove('in','active','reveal-wait');prev.classList.add(dir>0?'out':'outb');setTimeout(()=>{if(slides[cur]!==prev)prev.classList.remove('out','outb')},650);A.whoosh(dir)}
+  cur=i;const s=slides[i];s.classList.remove('out','outb');s.classList.add('active');void s.offsetWidth;s.classList.add('in');
+  const th=s.dataset.theme.split(',');BG.theme(s.dataset.theme);['--c1','--c2','--c3'].forEach((v,k)=>card.style.setProperty(v,th[k+1]));
+  BG.setMode(s.dataset.fx||'none');A.setLevel(+(s.dataset.music??1));
+  elapsed=0;dur=+(s.dataset.dur||8000);if(!paused)setMode('NORMAL');
+  runCounts(s);H[s.id]&&H[s.id](s);
+  barFills.forEach((b,k)=>b.style.width=k<i?'100%':'0%');
+  const pct=i===0?'Top':i===slides.length-1?'Bot':Math.round(i/(slides.length-1)*100)+'%';
+  $('#spos').textContent=`${i+1},1  ${pct}`;$('#sfile').textContent=names[i]+' [RO]';drawTree();
+  typeCmd(s.dataset.cmd,s.dataset.msg);
+}
+function setPaused(p){paused=p;card.classList.toggle('paused',p);setMode(p?'PAUSED':'NORMAL');
+  if(A.ctx){p?A.ctx.suspend():A.ctx.resume()}}
+function tick(now){requestAnimationFrame(tick);const dt=now-last;last=now;if(!started||paused||cur<0)return;elapsed+=dt;
+  barFills[cur].style.width=Math.min(100,elapsed/dur*100)+'%';if(elapsed>=dur&&cur<slides.length-1)go(cur+1)}
+function start(){if(started)return;started=true;A.init();A.mute(false);$('#gate').classList.add('gone');go(0)}
+BG.init();BG.theme(slides[0].dataset.theme);requestAnimationFrame(tick);
+
+/* pointer: tap left/right, hold = pause */
+let holdT=null,held=false;
+card.addEventListener('pointerdown',e=>{if(!started||e.target.closest('button,#tree'))return;held=false;holdT=setTimeout(()=>{held=true;setPaused(true)},260)});
+card.addEventListener('pointerup',e=>{if(e.target.closest('button,#tree'))return;if(!started){start();return}clearTimeout(holdT);if(held){setPaused(false);return}
+  const r=card.getBoundingClientRect();if(e.clientX-r.left<r.width*.3)go(cur-1);else go(cur+1)});
+$('#bPause').onclick=()=>setPaused(!paused);
+$('#bMute').onclick=()=>{A.mute(!A.muted);$('#bMute').style.opacity=A.muted?.4:1};
+$('#bReplay').onclick=()=>{go(0)};
+$('#bShot').onclick=()=>{say('"wrapped-2026.vim" 24L, 2026B written. See you in 2027.','ok');A.chime();const r=card.getBoundingClientRect();BG.burst(r.width/2,r.height/2,200)};
+
+/* keys: vim, of course */
+let cmdMode=false,cmdKind=':',cmdBuf="",pend="",count="",lastSearch="",recording=false,hist=[],hi=0;
+const RO="E21: Cannot make changes, 'modifiable' is off";
+function search(pat,dir=1){if(!pat)return say("E35: No previous regular expression","err");lastSearch=pat;const q=pat.toLowerCase();
+  for(let k=1;k<=slides.length;k++){const j=((cur+dir*k)%slides.length+slides.length)%slides.length;if(slides[j].textContent.toLowerCase().includes(q)){const wrapped=dir>0?j<=cur:j>=cur;go(j);
+    clTimers.forEach(clearTimeout);clTimers=[];if(wrapped)say(dir>0?"search hit BOTTOM, continuing at TOP":"search hit TOP, continuing at BOTTOM","err");else say((dir>0?'/':'?')+pat);return}}
+  say(`E486: Pattern not found: ${pat}`,"err");A.error()}
+function runCmd(c){c=c.trim();let m;
+  if(c==="q"||c==="quit")return say("E37: No write since last change (add ! to override)","err"),A.error();
+  if(c==="q!"||c==="qa!"||c==="ZQ")return go(slides.length-1);
+  if(["wq","x","w","wqa","xa"].includes(c))return go(slides.length-1);
+  if(/^\d+$/.test(c))return go(Math.min(slides.length,Math.max(1,+c))-1);
+  if(c==="$")return go(slides.length-1);
+  if(c==="intro")return go(0);
+  if(c==="set mute"||c==="set nosound"||c==="set belloff=all")return A.mute(true),say(':'+c);
+  if(c==="set nomute"||c==="set sound")return A.mute(false),say(':'+c);
+  if(c==="set rnu"||c==="set relativenumber")return rnu=true,drawTree();
+  if(c==="set nornu"||c==="set norelativenumber")return rnu=false,drawTree();
+  if(c==="NERDTreeToggle"||c==="NERDTree")return card.classList.toggle('notree');
+  if((m=c.match(/^colo(?:rscheme)?\s*(.*)$/))){const n=m[1]||'';if(!n)return say("default");if(n==="default"){$('#bg').style.filter='';return say(':colorscheme default')}
+    let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;$('#bg').style.filter=`hue-rotate(${h}deg) saturate(1.3)`;return say(':colorscheme '+n)}
+  if(c==="smile")return say("oops!@#$%^&*()  :)   Have a nice 2027.","ok"),A.chime();
+  if(c==="help"||c==="h")return say("h/l j/k  {count}  gg G  /pat n N  u <C-R>  space  m  :{n}  :NERDTreeToggle  :colo {name}","ok");
+  if(c==="version"||c==="ve")return say("IdeaVim 2.50.0 · Wrapped edition · 22,764,442 downloads","ok");
+  if(c==="registers"||c==="reg"||c==="di")return say('"" 1grzyb1 × Claude   "0 1527 commits   "% wrapped.vim   ". :wq',"ok");
+  if(c==="marks")return say("mark line  file\n a 5  VIM-186 (2012)   b 9  VIM-258   ' "+(cur+1),"ok");
+  if(/^(%?s|g|v|d|normal|norm)\b|^\d*,\d*/.test(c))return say(RO,"err"),A.error();
+  if(c==="")return;
+  say(`E492: Not an editor command: ${c}`,"err");A.error()}
+function setCmd(on,kind=':'){cmdMode=on;cmdKind=kind;card.classList.toggle('cmd',on);if(on){clTimers.forEach(clearTimeout);clTimers=[];cl.className='';cl.textContent=kind;setMode('COMMAND')}else setMode(paused?'PAUSED':'NORMAL')}
+const showcmd=()=>$('#showcmd').textContent=count+pend;
+addEventListener('keydown',e=>{
+  if(!started){if(e.key==="Enter"||e.key===" "||e.key==="l"){e.preventDefault();start()}return}
+  if(cmdMode){e.preventDefault();const k=e.key;
+    if(k==="Escape"||(e.ctrlKey&&k==="c")){cmdBuf="";setCmd(false);cl.textContent=""}
+    else if(k==="Enter"){const c=cmdBuf;cmdBuf="";const kind=cmdKind;setCmd(false);cl.textContent="";if(kind===':'){if(c)hist.push(c);hi=hist.length;runCmd(c)}else search(c,kind==='/'?1:-1)}
+    else if(k==="Backspace"){if(!cmdBuf){setCmd(false);cl.textContent=""}else cmdBuf=cmdBuf.slice(0,-1)}
+    else if(k==="ArrowUp"&&cmdKind===':'&&hist.length){hi=Math.max(0,hi-1);cmdBuf=hist[hi]}
+    else if(k==="ArrowDown"&&cmdKind===':'&&hist.length){hi=Math.min(hist.length,hi+1);cmdBuf=hist[hi]||""}
+    else if(e.ctrlKey&&k==="u")cmdBuf="";
+    else if(k==="Tab"&&cmdKind===':'){const all=["NERDTreeToggle","colorscheme","help","intro","marks","quit","registers","set relativenumber","set norelativenumber","set mute","set nomute","smile","version","wq"];const hit=all.find(x=>x.startsWith(cmdBuf));if(hit)cmdBuf=hit}
+    else if(k.length===1&&!e.metaKey){cmdBuf+=k;A.key()}
+    if(cmdMode)cl.textContent=cmdKind+cmdBuf;return}
+  if(e.metaKey||e.altKey)return;
+  const k=e.key,n=Math.max(1,+count||1);
+  if(e.ctrlKey){e.preventDefault();
+    if(k==="c")say("Type  :qa!  and press <Enter> to abandon all changes and exit Vim","msg");
+    else if(k==="r"){go(Math.min(slides.length-1,cur+n));say(`1 change; after #${cur+1}  0 seconds ago`,'msg')}
+    else if(k==="f"||k==="d")go(Math.min(slides.length-1,cur+(k==="f"?5:3)));
+    else if(k==="b"||k==="u")go(Math.max(0,cur-(k==="b"?5:3)));
+    else if(k==="o")go(cur-1);else if(k==="i")go(cur+1);
+    else if(k==="g")say(`"${names[cur]}" [readonly] ${slides.length} lines --${Math.round((cur+1)/slides.length*100)}%--`,'msg');
+    else if(k==="n")card.classList.toggle('notree');
+    count="";pend="";showcmd();return}
+  if(k==="Escape"){count="";pend="";showcmd();return}
+  if(/^[1-9]$/.test(k)||(k==="0"&&count)){count+=k;showcmd();return}
+  if(k===":"||k==="/"||k==="?"){e.preventDefault();cmdBuf="";count="";pend="";showcmd();setCmd(true,k);return}
+  if(pend){const p=pend+k;pend="";
+    if(p==="gg"){go(count?Math.min(slides.length,n)-1:0)}
+    else if(p==="ZZ"||p==="ZQ")go(slides.length-1);
+    else if(p==="dd"||p==="cc"||p==="yy")p==="yy"?say(`1 line yanked: "${names[cur]}"`,'msg'):(say(RO,"err"),A.error());
+    else if(p==="gt")go(Math.min(slides.length-1,cur+1));else if(p==="gT")go(cur-1);
+    else if(p==="zz"||p==="zt"||p==="zb")say('','');
+    count="";showcmd();return}
+  if("gZdcyz".includes(k)&&k.length===1){pend=k;showcmd();return}
+  if(k==="l"||k==="ArrowRight"||k==="j"||k==="w"||k==="Enter"||k==="ArrowDown"||k==="+")go(Math.min(slides.length-1,cur+n));
+  else if(k==="h"||k==="ArrowLeft"||k==="k"||k==="b"||k==="ArrowUp"||k==="-"||k==="Backspace")go(Math.max(0,cur-n));
+  else if(k==="G")go(count?Math.min(slides.length,n)-1:slides.length-1);
+  else if(k==="$"||k==="L"||k==="]")go(slides.length-1);
+  else if(k==="0"||k==="^"||k==="H"||k==="[")go(0);
+  else if(k==="M")go(Math.floor(slides.length/2));
+  else if(k===" "){e.preventDefault();setPaused(!paused)}
+  else if(k==="m"){$('#bMute').click()}
+  else if(k==="n")search(lastSearch,1);else if(k==="N")search(lastSearch,-1);
+  else if(k==="u"){go(Math.max(0,cur-n));say(`1 change; before #${cur+2}  0 seconds ago`,'msg')}
+  else if(k==="q"){recording=!recording;card.classList.toggle('rec',recording);recording?say('recording @q','msg'):say('','')}
+  else if(k==="@")say("E748: No previously used register","err");
+  else if("iaoIAOpPxXrRsSCDJ~".includes(k)){say(RO,"err");A.error()}
+  else if(k==="v"||k==="V"){setMode(k==="v"?'VISUAL':'V-LINE');setTimeout(()=>{if(!paused&&!cmdMode)setMode('NORMAL')},1200)}
+  else if(k==="%")go(slides.length-1-cur);
+  count="";showcmd();
+});
+{const m=location.hash.match(/slide=(\d+)/);if(m){start();go(+m[1]);if(location.hash.includes('hold'))dur=1e9;if(location.hash.includes('static'))card.classList.add('static')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)setPaused(true)});
+</script>
+</body>
+</html>
