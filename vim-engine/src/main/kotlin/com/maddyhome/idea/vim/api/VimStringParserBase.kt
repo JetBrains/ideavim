@@ -466,9 +466,6 @@ abstract class VimStringParserBase : VimStringParser {
         }
 
         VimStringState.SPECIAL -> {
-          if (c.code == 0) {
-            result.append(specialKeyBuilder)
-          }
           if (c == '>') {
             val specialKey = parseSpecialKey(specialKeyBuilder.toString(), 0)
             if (specialKey != null) {
