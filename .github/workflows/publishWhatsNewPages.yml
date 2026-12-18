@@ -16,6 +16,7 @@ on:
       - 'src/main/resources/whatsnew-*.html'
       - 'scripts-ts/src/buildWhatsNewSite.ts'
       - '.github/workflows/publishWhatsNewPages.yml'
+      - 'wrapped/**'
   workflow_dispatch:
 
 permissions:
@@ -54,6 +55,9 @@ jobs:
       - name: Build the site
         run: npx tsx src/buildWhatsNewSite.ts .. ../_site
         working-directory: scripts-ts
+
+      - name: Add IdeaVim Wrapped pages
+        run: cp -r wrapped _site/wrapped
 
       - uses: actions/configure-pages@v5
 
