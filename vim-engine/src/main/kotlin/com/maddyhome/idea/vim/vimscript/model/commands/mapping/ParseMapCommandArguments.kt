@@ -59,7 +59,9 @@ class ParseMapCommandArguments {
      * first two columns (`from` and `to`) are used; any trailing description column is dropped.
      */
     fun parseKeymapEntry(input: String): CommandArguments? =
-      buildArguments(input.split(" ", "\t").dropLastWhile { it.isEmpty() }.take(2))
+      // Columns are separated by white space, and keymap files often align them with several
+      // spaces or tabs (or indent a row), so empty parts between separators are not columns.
+      buildArguments(input.split(" ", "\t").filter { it.isNotEmpty() }.take(2))
 
     private fun buildArguments(parts: List<String>): CommandArguments? {
       if (parts.size < 2) {
