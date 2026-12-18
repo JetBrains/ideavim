@@ -216,7 +216,7 @@ class MotionDownActionTest : VimTestCase() {
   }
 
   @Test
-  fun `test with inlays - move down from line with preceding inlay`() {
+  fun `test with inlays - move down from line with preceding inlay keeps screen column`() {
     val keys = injector.parser.parseKeys("j")
     val before = """
             I found it in a ${c}legendary land
@@ -224,18 +224,16 @@ class MotionDownActionTest : VimTestCase() {
     """.trimIndent()
     val after = """
             I found it in a legendary land
-            all rocks and la${c}vender and tufted grass,
+            all rocks and lavende${c}r and tufted grass,
     """.trimIndent()
     configureByText(before)
-    ApplicationManager.getApplication().invokeAndWait {
-      fixture.editor.inlayModel.addInlineElement(2, HintRenderer("Hello"))
-    }
+    addInlay(offset = 2, relatesToPrecedingText = false, widthInColumns = 5)
     typeText(keys)
     assertState(after)
   }
 
   @Test
-  fun `test with inlays - move down to correct column on line with preceding inlay`() {
+  fun `test with inlays - move down onto line with preceding inlay keeps screen column`() {
     val keys = injector.parser.parseKeys("j")
     val before = """
             I found it in a ${c}legendary land
@@ -243,12 +241,10 @@ class MotionDownActionTest : VimTestCase() {
     """.trimIndent()
     val after = """
             I found it in a legendary land
-            all rocks and la${c}vender and tufted grass,
+            all rocks a${c}nd lavender and tufted grass,
     """.trimIndent()
     configureByText(before)
-    ApplicationManager.getApplication().invokeAndWait {
-      fixture.editor.inlayModel.addInlineElement(before.indexOf("rocks"), HintRenderer("Hello"))
-    }
+    addInlay(before.indexOf("rocks"), relatesToPrecedingText = false, widthInColumns = 5)
     typeText(keys)
     assertState(after)
   }
@@ -339,9 +335,7 @@ class MotionDownActionTest : VimTestCase() {
             all rocks and lavende${c}r
     """.trimIndent()
     configureByText(before)
-    ApplicationManager.getApplication().invokeAndWait {
-      fixture.editor.inlayModel.addInlineElement(before.indexOf("rocks"), HintRenderer("Hello"))
-    }
+    addInlay(before.indexOf("rocks"), relatesToPrecedingText = false, widthInColumns = 5)
     typeText(keys)
     assertState(after)
   }
@@ -453,6 +447,105 @@ class MotionDownActionTest : VimTestCase() {
       """.trimMargin(),
       Mode.NORMAL(),
     )
+  }
+
+  @TestFor(issues = ["VIM-4390"])
+  @Test
+  fun `test with inlays - move down keeps screen column when padding inlay aligns table cells`() {
+    configureByText(
+      """
+        || a | ${c}b |
+        || long text | c |
+      """.trimMargin()
+    )
+    addInlay(offset = "| a ".length, relatesToPrecedingText = true, widthInColumns = 8)
+    typeText("j")
+    assertState(
+      """
+        || a | b |
+        || long text | ${c}c |
+      """.trimMargin()
+    )
+  }
+
+  @TestFor(issues = ["VIM-4390"])
+  @Test
+  fun `test with inlays - move down keeps screen column with parameter hints of different widths`() {
+    configureByText(
+      """
+        |outline(
+        |    slot.x + ${c}left,
+        |    slot.x + left + 16,
+        |)
+      """.trimMargin()
+    )
+    addInlay(offset = "outline(\n    ".length, relatesToPrecedingText = false, widthInColumns = "x = ".length)
+    addInlay(
+      offset = "outline(\n    slot.x + left,\n    ".length,
+      relatesToPrecedingText = false,
+      widthInColumns = "width = ".length,
+    )
+    typeText("j")
+    assertState(
+      """
+        |outline(
+        |    slot.x + left,
+        |    slot.${c}x + left + 16,
+        |)
+      """.trimMargin()
+    )
+  }
+
+  @Test
+  fun `test with inlays - move down ignores inlay inside collapsed fold`() {
+    configureByText(
+      """
+        |foo(bar(x), ${c}yyyyyy)
+        |abcdefghijklmnopqrstuvwxyz
+      """.trimMargin()
+    )
+    addCollapsedFold("bar(x)", "...")
+    addInlay(offset = "foo(bar(".length, relatesToPrecedingText = false, widthInColumns = 6)
+    typeText("j")
+    assertState(
+      """
+        |foo(bar(x), yyyyyy)
+        |abcdefghi${c}jklmnopqrstuvwxyz
+      """.trimMargin()
+    )
+  }
+
+  @Test
+  fun `test with inlays - move down counts inlay after multiline fold`() {
+    configureByText(
+      """
+        |aa{
+        |bb
+        |}cc(x, ${c}yyyyyy)
+        |abcdefghijklmnopqrstuvwxyz
+      """.trimMargin()
+    )
+    addCollapsedFold("{\nbb\n}", "{...}")
+    addInlay(offset = "aa{\nbb\n}cc(".length, relatesToPrecedingText = false, widthInColumns = 6)
+    typeText("j")
+    assertState(
+      """
+        |aa{
+        |bb
+        |}cc(x, yyyyyy)
+        |abcdefghijklmnopqrs${c}tuvwxyz
+      """.trimMargin()
+    )
+  }
+
+  private fun addCollapsedFold(text: String, placeholder: String) {
+    val start = fixture.editor.document.text.indexOf(text)
+    ApplicationManager.getApplication().invokeAndWait {
+      val foldingModel = fixture.editor.foldingModel
+      foldingModel.runBatchFoldingOperation {
+        foldingModel.addFoldRegion(start, start + text.length, placeholder)!!.isExpanded = false
+      }
+    }
   }
 
   @Test

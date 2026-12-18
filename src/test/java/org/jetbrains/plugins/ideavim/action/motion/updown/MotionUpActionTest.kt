@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.action.motion.updown
 
+import com.intellij.idea.TestFor
 import com.intellij.openapi.application.ApplicationManager
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
@@ -15,6 +16,25 @@ import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 
 class MotionUpActionTest : VimTestCase() {
+  @TestFor(issues = ["VIM-4390"])
+  @Test
+  fun `test with inlays - move up keeps screen column when padding inlay aligns table cells`() {
+    configureByText(
+      """
+        || a | b |
+        || long text | ${c}c |
+      """.trimMargin()
+    )
+    addInlay(offset = "| a ".length, relatesToPrecedingText = true, widthInColumns = 8)
+    typeText("k")
+    assertState(
+      """
+        || a | ${c}b |
+        || long text | c |
+      """.trimMargin()
+    )
+  }
+
   @Test
   fun `test last column empty`() {
     val keys = "k"

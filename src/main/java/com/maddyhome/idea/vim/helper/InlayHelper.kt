@@ -11,12 +11,14 @@ package com.maddyhome.idea.vim.helper
 import com.intellij.injected.editor.EditorWindow
 import com.intellij.openapi.editor.Caret
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.VisualPosition
 import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.vim
+import kotlin.math.roundToInt
 
 /**
  * Move the caret to the given offset, handling inline inlays
@@ -74,35 +76,48 @@ private fun getVisualPositionForTextAtOffset(editor: Editor, offset: Int): Visua
 
 val Caret.inlayAwareVisualColumn: Int
   get() {
-    // When an inlay is inserted at an offset, it is placed in a new visual column before the offset. When transforming
-    // an offset to a visual position, both the visual column of the text and the visual column of the inlay are valid.
-    // IdeaVim tries hard to always keep the caret on a text character rather than an inlay, so if we subtract the
-    // number of inlays before the caret from the current visual column, we get a "simplified" visual column. (i.e.,
-    // includes visual columns for folds, but excludes inlays).
-    // However, we can't assume that the caret has been positioned on the correct visual column. Perhaps the inlay has
-    // been added since the last time IdeaVim moved or corrected the caret. In which case, we should re-calculate the
-    // preferred visual column and then subtract.
-    // One scenario where this can happen is when opening a file with the caret on an empty line and the IDE adding an
-    // inlay as a hint for LLM completion. Because the caret hasn't been repositioned, we get a negative visual column.
-    // Make sure that doesn't happen.
-    val textVisualColumn = getVisualPositionForTextAtOffset(this.editor, this.offset).column
-    return (textVisualColumn - this.amountOfInlaysBeforeCaret).coerceAtLeast(0)
+    // An inline inlay takes one visual column whatever its width, so count it as the columns it shifts the text by.
+    // The caret might be on an inlay added after IdeaVim last moved it, so start from the text position.
+    val textPosition = getVisualPositionForTextAtOffset(this.editor, this.offset)
+    val hostEditor = (editor as? EditorWindow)?.delegate ?: editor
+    return textPosition.column + hostEditor.inlineInlaysOnVisualLine(textPosition.line)
+      .filter { it.visualPosition.column < textPosition.column }
+      .sumOf { it.extraColumns }
   }
 
-val Caret.amountOfInlaysBeforeCaret: Int
-  get() {
-    // An inlay associated with an offset is placed in a visual column before the offset, regardless of if it's related
-    // to preceding text or following text. When transforming an offset to a visual position, both the visual column of
-    // the text and the visual column of the inlay are valid.
-    val lineStartOffset: Int = this.editor.document.getLineStartOffset(logicalPosition.line)
-    return this.editor.inlayModel.getInlineElementsInRange(lineStartOffset, this.offset).size
+/**
+ * A column that falls inside an inlay is moved to the text after the inlay.
+ */
+fun Editor.inlayAwareColumnToVisualColumn(visualLine: Int, column: Int): Int {
+  var extraColumns = 0
+  for (inlay in inlineInlaysOnVisualLine(visualLine)) {
+    val inlayVisualColumn = inlay.visualPosition.column
+    val inlayScreenStart = inlayVisualColumn + extraColumns
+    if (column < inlayScreenStart) break
+    if (column < inlayScreenStart + inlay.columnsShiftingText) {
+      val textAfterInlay = inlayVisualColumn + 1
+      return textAfterInlay
+    }
+    extraColumns += inlay.extraColumns
   }
-
-fun Editor.amountOfInlaysBeforeVisualPosition(pos: VisualPosition): Int {
-  val offset = visualPositionToOffset(pos)
-  val lineStartOffset = document.getLineStartOffset(visualToLogicalPosition(pos).line)
-  return this.inlayModel.getInlineElementsInRange(lineStartOffset, offset).size
+  return column - extraColumns
 }
+
+private fun Editor.inlineInlaysOnVisualLine(visualLine: Int): List<Inlay<*>> {
+  val lineStartOffset = visualPositionToOffset(VisualPosition(visualLine, 0))
+  val lineEndOffset = EditorUtil.getVisualLineEndOffset(this, visualLine)
+  return inlayModel.getInlineElementsInRange(lineStartOffset, lineEndOffset)
+    .filter { it.visualPosition.line == visualLine && !foldingModel.isOffsetCollapsed(it.offset) }
+}
+
+private val Inlay<*>.columnsShiftingText: Int
+  get() = if (isAtLineEnd) 0 else (widthInPixels / EditorHelper.getPlainSpaceWidthFloat(editor)).roundToInt()
+
+private val Inlay<*>.extraColumns: Int
+  get() = columnsShiftingText - 1
+
+private val Inlay<*>.isAtLineEnd: Boolean
+  get() = offset == editor.document.getLineEndOffset(editor.document.getLineNumber(offset))
 
 @RequiresEdt
 fun Editor.updateCaretsVisualPosition() {
