@@ -48,6 +48,7 @@ import com.maddyhome.idea.vim.helper.EditorHelper
 import com.maddyhome.idea.vim.helper.exitVisualMode
 import com.maddyhome.idea.vim.helper.keepVisualLineInScrollOffset
 import com.maddyhome.idea.vim.helper.getNormalizedSideScrollOffset
+import com.maddyhome.idea.vim.helper.inlayAwareColumnToVisualColumn
 import com.maddyhome.idea.vim.helper.isEndAllowed
 import com.maddyhome.idea.vim.helper.vimLastColumn
 import com.maddyhome.idea.vim.impl.state.VimStateMachineImpl
@@ -336,7 +337,7 @@ class MotionGroup : VimMotionGroupBase() {
       val oldColumn = editor.caretModel.visualPosition.column
       var col = oldColumn
       if (col >= vimEditor.lineLength(vimEditor.currentCaret().getBufferPosition().line) - 1) {
-        col = editor.caretModel.primaryCaret.vimLastColumn
+        col = editor.inlayAwareColumnToVisualColumn(newVisualLine, editor.caretModel.primaryCaret.vimLastColumn)
       }
       val leftVisualColumn = EditorHelper.getVisualColumnAtLeftOfDisplay(editor, newVisualLine)
       val rightVisualColumn = EditorHelper.getVisualColumnAtRightOfDisplay(editor, newVisualLine)

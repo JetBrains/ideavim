@@ -14,8 +14,7 @@ import java.nio.CharBuffer
 
 // TODO: [visual] try to remove all uses of visual line/position. This is an IntelliJ concept
 interface EngineEditorHelper {
-  // Keep it for now. See the IJ implementation, there are some hacks regarding that
-  fun amountOfInlaysBeforeVisualPosition(editor: VimEditor, pos: VimVisualPosition): Int
+  fun inlayAwareColumnToVisualColumn(editor: VimEditor, visualLine: Int, column: Int): Int
   fun getVisualLineAtTopOfScreen(editor: VimEditor): Int
   fun getVisualLineAtBottomOfScreen(editor: VimEditor): Int
 

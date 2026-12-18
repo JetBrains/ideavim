@@ -104,12 +104,8 @@ abstract class VimMotionGroupBase : VimMotionGroup {
       throw RuntimeException("Line is $line")
     }
 
-    val additionalVisualColumns = injector.engineEditorHelper.amountOfInlaysBeforeVisualPosition(
-      editor,
-      VimVisualPosition(line, intendedColumn, false)
-    )
-
-    val newPos = VimVisualPosition(line, intendedColumn + additionalVisualColumns, false)
+    val visualColumn = injector.engineEditorHelper.inlayAwareColumnToVisualColumn(editor, line, intendedColumn)
+    val newPos = VimVisualPosition(line, visualColumn, false)
     val offset = editor.visualPositionToOffset(newPos)
     val bufferLine = editor.offsetToBufferPosition(offset).line
     if (editor.isVirtualEditActive()) {
@@ -763,17 +759,25 @@ abstract class VimMotionGroupBase : VimMotionGroup {
     line: Int,
     caret: ImmutableVimCaret,
   ): @Range(from = 0, to = Int.MAX_VALUE.toLong()) Int {
-    var c = caret.vimLastColumn
     var l = line
-    if (l < 0) {
+    val c = if (l < 0) {
       l = 0
-      c = 0
+      0
     } else if (l >= editor.lineCount()) {
       l = editor.normalizeLine(editor.lineCount() - 1)
-      c = editor.lineLength(l)
+      editor.lineLength(l)
+    } else {
+      bufferColumnAtIntendedColumn(editor, l, caret.vimLastColumn)
     }
     val newPos = BufferPosition(l, editor.normalizeColumn(l, c, false))
     return editor.bufferPositionToOffset(newPos)
+  }
+
+  private fun bufferColumnAtIntendedColumn(editor: VimEditor, line: Int, intendedColumn: Int): Int {
+    val visualLine = editor.bufferLineToVisualLine(line)
+    val visualColumn = injector.engineEditorHelper.inlayAwareColumnToVisualColumn(editor, visualLine, intendedColumn)
+    val position = editor.visualPositionToBufferPosition(VimVisualPosition(visualLine, visualColumn, false))
+    return if (position.line == line) position.column else intendedColumn
   }
 
   override fun moveCaretToLinePercent(

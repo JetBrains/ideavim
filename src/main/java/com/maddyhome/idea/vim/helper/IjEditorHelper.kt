@@ -9,7 +9,6 @@
 package com.maddyhome.idea.vim.helper
 
 import com.intellij.openapi.editor.ReadOnlyFragmentModificationException
-import com.intellij.openapi.editor.VisualPosition
 import com.intellij.openapi.editor.actionSystem.EditorActionManager
 import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.maddyhome.idea.vim.api.EngineEditorHelperBase
@@ -21,11 +20,10 @@ import com.maddyhome.idea.vim.newapi.vim
 
 
 class IjEditorHelper : EngineEditorHelperBase() {
-  override fun amountOfInlaysBeforeVisualPosition(editor: VimEditor, pos: VimVisualPosition): Int {
-    require(pos.line >= 0)
-    require(pos.column >= 0)
-    val visualPosition = VisualPosition(pos.line, pos.column, pos.leansRight)
-    return editor.ij.amountOfInlaysBeforeVisualPosition(visualPosition)
+  override fun inlayAwareColumnToVisualColumn(editor: VimEditor, visualLine: Int, column: Int): Int {
+    require(visualLine >= 0)
+    require(column >= 0)
+    return editor.ij.inlayAwareColumnToVisualColumn(visualLine, column)
   }
 
   override fun getVisualLineAtTopOfScreen(editor: VimEditor): Int {

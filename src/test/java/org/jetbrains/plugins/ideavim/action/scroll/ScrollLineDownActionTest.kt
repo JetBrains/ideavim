@@ -140,4 +140,14 @@ class ScrollLineDownActionTest : VimTestCase() {
     typeText("<C-E>")
     assertStatusLineCleared()
   }
+
+  @TestWithoutNeovim(SkipNeovimReason.INLAYS)
+  @Test
+  fun `test scroll line down does not move caret after inlays`() {
+    configureByText("foo(xx, yy, ${c}zz)")
+    addInlay(offset = "foo(".length, relatesToPrecedingText = false, widthInColumns = 4)
+    addInlay(offset = "foo(xx, ".length, relatesToPrecedingText = false, widthInColumns = 4)
+    typeText("<C-E>")
+    assertState("foo(xx, yy, ${c}zz)")
+  }
 }

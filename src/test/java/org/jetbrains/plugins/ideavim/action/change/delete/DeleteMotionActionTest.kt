@@ -607,4 +607,20 @@ class DeleteMotionActionTest : VimTestCase() {
   fun `test delete word end at the last character of the file`() {
     doTest("de", "foo ba${c}r", "foo b${c}a")
   }
+
+  @TestWithoutNeovim(SkipNeovimReason.INLAYS)
+  @Test
+  fun `test delete line with nostartofline keeps screen column with inlays`() {
+    configureByText(
+      """
+        |foo(x, ${c}y)
+        |bar(x, y)
+      """.trimMargin()
+    )
+    addInlay(offset = "foo(".length, relatesToPrecedingText = false, widthInColumns = 3)
+    addInlay(offset = "foo(x, y)\nbar(".length, relatesToPrecedingText = false, widthInColumns = 3)
+    enterCommand("set nostartofline")
+    typeText("dd")
+    assertState("bar(x, ${c}y)")
+  }
 }
