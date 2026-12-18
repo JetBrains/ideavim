@@ -127,7 +127,7 @@ class VimDictionaryTest : VimDataTypeTest() {
       "key2" to 2,
       "key3" to toVimList(1, innerList, 3)
     )
-    assertEquals("{'key1': [1, [9, 8, 7], 3], 'key2': 2, 'key3': [1, [...], 3]}", dictionary.toOutputString())
+    assertEquals("{'key1': [1, [9, 8, 7], 3], 'key2': 2, 'key3': [1, [9, 8, 7], 3]}", dictionary.toOutputString())
   }
 
   // Note that these do not test the output for dictionary functions! This only tests the output of a dictionary
@@ -148,7 +148,14 @@ class VimDictionaryTest : VimDataTypeTest() {
   @Test
   fun `test insertable string for simple Dictionary`() {
     val dictionary = toVimDictionary("key1" to 1, "key2" to "value", "key3" to 3.14, "key4" to listOf(1, 2, 3))
-    assertEquals("{'key1': 1, 'key2': 'value', 'key3': 3.14, 'key4': [1, 2, 3]}", dictionary.toOutputString())
+    assertEquals("{'key1': 1, 'key2': 'value', 'key3': 3.14, 'key4': [1, 2, 3]}", dictionary.toInsertableString())
+  }
+
+  @Test
+  fun `test output string for shared Dictionary value`() {
+    val innerDictionary = toVimDictionary("key1" to 1)
+    val dictionary = toVimDictionary("key1" to innerDictionary, "key2" to innerDictionary)
+    assertEquals("{'key1': {'key1': 1}, 'key2': {'key1': 1}}", dictionary.toOutputString())
   }
 
   @Test
