@@ -8,6 +8,11 @@
 
 package org.jetbrains.plugins.ideavim.action.change.shift
 
+import com.intellij.application.options.CodeStyle
+import com.intellij.ide.highlighter.XmlFileType
+import com.intellij.ide.scratch.ScratchRootType
+import com.intellij.lang.xml.XMLLanguage
+import com.intellij.openapi.application.ApplicationManager
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -36,6 +41,24 @@ class ShiftRightTest : VimTestCase() {
               hard by the torrent of a mountain pass.
       """.trimIndent(),
     )
+  }
+
+  // VIM-1249
+  @TestWithoutNeovim(SkipNeovimReason.TABS)
+  @Test
+  fun `test shift in scratch file uses indent size from code style`() {
+    val indentOptions = CodeStyle.getSettings(fixture.project).getIndentOptions(XmlFileType.INSTANCE)
+    val oldIndentSize = indentOptions.INDENT_SIZE
+    indentOptions.INDENT_SIZE = 2
+    try {
+      val scratch = ScratchRootType.getInstance()
+        .createScratchFile(fixture.project, "vim1249.xml", XMLLanguage.INSTANCE, "<a/>\n")!!
+      ApplicationManager.getApplication().invokeAndWait { fixture.configureFromExistingVirtualFile(scratch) }
+      typeText(">>")
+      assertState("  <a/>\n")
+    } finally {
+      indentOptions.INDENT_SIZE = oldIndentSize
+    }
   }
 
   // VIM-407
