@@ -441,7 +441,7 @@ abstract class VimStringParserBase : VimStringParser {
               result.append(vimStringWithForceEnd[i - 1])
             } else {
               if (number != 0) {
-                result.append(number.toChar())
+                appendHexEscape(result, number)
               } else {
                 i = vimStringWithForceEnd.length
               }
@@ -455,7 +455,7 @@ abstract class VimStringParserBase : VimStringParser {
             digitsLeft -= 1
             if (digitsLeft == 0 || i == vimStringWithForceEnd.length - 1) {
               if (number != 0) {
-                result.append(number.toChar())
+                appendHexEscape(result, number)
               } else {
                 i = vimStringWithForceEnd.length
               }
@@ -521,6 +521,16 @@ abstract class VimStringParserBase : VimStringParser {
       c.code - '0'.code
     } else {
       null
+    }
+  }
+
+  private fun appendHexEscape(result: StringBuilder, number: Int) {
+    // A backslash-U escape can name a code point above the BMP, which does not fit in a Char.
+    // Values above the Unicode range keep the previous truncation instead of throwing.
+    if (number <= Character.MAX_CODE_POINT) {
+      result.appendCodePoint(number)
+    } else {
+      result.append(number.toChar())
     }
   }
 
