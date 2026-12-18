@@ -93,6 +93,14 @@ class DoubleQuotedStringTest : VimTestCase() {
   }
 
   @Test
+  fun `test hex escape above the BMP`() {
+    // Code points above U+FFFF need a surrogate pair and must not be truncated to a Char.
+    assertEquals(String(Character.toChars(0x1F600)), injector.parser.parseVimScriptString("\\U0001F600"))
+    assertEquals(String(Character.toChars(0x1F600)) + "z", injector.parser.parseVimScriptString("\\U1F600z"))
+    assertEquals(String(Character.toChars(0x20000)), injector.parser.parseVimScriptString("\\U00020000"))
+  }
+
+  @Test
   fun `test escaped chars`() {
     assertEquals(injector.parser.parseVimScriptString("\\r"), "\r")
     assertEquals(injector.parser.parseVimScriptString("\\n"), "\n")
