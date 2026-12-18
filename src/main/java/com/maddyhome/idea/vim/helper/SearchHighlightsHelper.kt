@@ -30,6 +30,7 @@ import com.maddyhome.idea.vim.state.mode.inVisualMode
 import org.jetbrains.annotations.Contract
 import java.awt.Font
 import java.util.*
+import kotlin.time.Duration.Companion.milliseconds
 
 fun updateSearchHighlights(
   pattern: String?,
@@ -216,7 +217,8 @@ private fun addAllSearchHighlights(
 
 /**
  * Find the match that the in-progress search would move to - Vim's `hl-CurSearch`, and what `c_CTRL-G`/`c_CTRL-T`
- * step through. Returns null if the pattern doesn't match.
+ * step through. Returns null if the pattern doesn't match, or if finding the match takes longer than
+ * [INCSEARCH_TIME_LIMIT], so that typing the pattern doesn't block the editor.
  *
  * This is a real search rather than a lookup among the highlighted matches. The highlights only cover part of the
  * document, and are only rebuilt when something about them changes, but the current match moves while the pattern
@@ -235,8 +237,12 @@ private fun findIncsearchMatch(
   if (shouldIgnoreSmartCase) searchOptions.add(SearchOptions.IGNORE_SMARTCASE)
   if (!forwards) searchOptions.add(SearchOptions.BACKWARDS)
 
-  return injector.searchHelper.findPattern(editor, pattern, initialOffset, count1, searchOptions)
+  return searchWithin(INCSEARCH_TIME_LIMIT) { isCancelled ->
+    injector.searchHelper.findPattern(editor, pattern, initialOffset, count1, searchOptions, isCancelled)
+  }
 }
+
+private val INCSEARCH_TIME_LIMIT = 500.milliseconds
 
 /**
  * Remove current search highlights if hlSearch is false, or if the pattern is changed

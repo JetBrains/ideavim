@@ -23,8 +23,16 @@ internal interface SimulationStrategy {
    * @param editor            The editor that is used for the simulation
    * @param startIndex        The index where the simulation should start
    * @param isCaseInsensitive Whether the simulation should ignore case
+   * @param isCancelled       May be polled while the simulation runs, which then stops with a
+   *                          [kotlin.coroutines.cancellation.CancellationException] if it returns true
    *
    * @return The resulting match result
    */
-  fun simulate(nfa: NFA, editor: VimEditor, startIndex: Int, isCaseInsensitive: Boolean): SimulationResult
+  fun simulate(
+    nfa: NFA,
+    editor: VimEditor,
+    startIndex: Int,
+    isCaseInsensitive: Boolean,
+    isCancelled: () -> Boolean,
+  ): SimulationResult
 }

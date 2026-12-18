@@ -9,6 +9,7 @@
 package org.jetbrains.plugins.ideavim.group.search
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -709,6 +710,25 @@ class SearchHighlightsTest : VimTestCase() {
     // ...and back to the top
     typeText("1G")
     assertTrue(0 in highlightedLines(), "The first line is on screen again, so its match should be highlighted")
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test pattern that backtracks catastrophically stops being highlighted instead of blocking the editor`() {
+    configureByText("${c}ab")
+    enterCommand("set hlsearch")
+    val pattern = "\\v(a+)+b"
+    enterSearch(pattern)
+    assertSearchHighlights(pattern, "«ab»")
+
+    // A long run of `a` without a `b` makes every match attempt on that line exponential
+    ApplicationManager.getApplication().invokeAndWait {
+      WriteCommandAction.runWriteCommandAction(fixture.project) {
+        fixture.editor.document.insertString(0, "a".repeat(24) + "\n")
+      }
+    }
+
+    assertNoSearchHighlights()
   }
 
   /** The lines that have a search highlight on them, as the markup model actually has it. */

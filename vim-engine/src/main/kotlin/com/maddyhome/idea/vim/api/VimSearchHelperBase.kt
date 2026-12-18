@@ -274,6 +274,25 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     startOffset: Int,
     count: Int,
     searchOptions: EnumSet<SearchOptions>?,
+  ): TextRange? = interruptibly(editor) { isCancelled ->
+    findPattern(editor, pattern, startOffset, count, searchOptions, isCancelled)
+  }
+
+  /**
+   * Runs [search] so that the user can interrupt it, e.g. when a pattern backtracks for too long
+   *
+   * @return The result of [search], or null if it was interrupted
+   */
+  protected open fun interruptibly(editor: VimEditor, search: (isCancelled: () -> Boolean) -> TextRange?): TextRange? =
+    search { false }
+
+  override fun findPattern(
+    editor: VimEditor,
+    pattern: String?,
+    startOffset: Int,
+    count: Int,
+    searchOptions: EnumSet<SearchOptions>?,
+    isCancelled: () -> Boolean,
   ): TextRange? {
     if (pattern.isNullOrEmpty()) return null
 
@@ -304,9 +323,9 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     }
 
     var result = if (dir === Direction.FORWARDS) {
-      findNextWithWrapscan(editor, regex, startOffset, options, wrap, showMessages)
+      findNextWithWrapscan(editor, regex, startOffset, options, wrap, showMessages, isCancelled)
     } else {
-      findPreviousWithWrapscan(editor, regex, startOffset, options, wrap, showMessages)
+      findPreviousWithWrapscan(editor, regex, startOffset, options, wrap, showMessages, isCancelled)
     }
 
     if (result is VimMatchResult.Failure) {
@@ -329,9 +348,9 @@ abstract class VimSearchHelperBase : VimSearchHelper {
       val nextOffset = (result as VimMatchResult.Success).range.startOffset
       result =
         if (dir === Direction.FORWARDS) {
-          findNextWithWrapscan(editor, regex, nextOffset, options, wrap, showMessages)
+          findNextWithWrapscan(editor, regex, nextOffset, options, wrap, showMessages, isCancelled)
         } else {
-          findPreviousWithWrapscan(editor, regex, nextOffset, options, wrap, showMessages)
+          findPreviousWithWrapscan(editor, regex, nextOffset, options, wrap, showMessages, isCancelled)
         }
       if (result is VimMatchResult.Failure) {
         // We know this isn't pattern not found...
@@ -360,8 +379,9 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     options: EnumSet<VimRegexOptions>,
     wrapscan: Boolean,
     showMessages: Boolean,
+    isCancelled: () -> Boolean,
   ): VimMatchResult {
-    val result = regex.findNext(editor, startIndex, options)
+    val result = regex.findNext(editor, startIndex, options, isCancelled)
     if (result is VimMatchResult.Failure && wrapscan) {
       if (showMessages) {
         // search hit BOTTOM, continuing at TOP
@@ -369,7 +389,7 @@ abstract class VimSearchHelperBase : VimSearchHelper {
       }
       // Start searching from the start of the file, but accept a match at the start offset
       val newOptions = options.clone().also { it.add(VimRegexOptions.CAN_MATCH_START_LOCATION) }
-      return regex.findNext(editor, 0, newOptions)
+      return regex.findNext(editor, 0, newOptions, isCancelled)
     }
     return result
   }
@@ -381,14 +401,15 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     options: EnumSet<VimRegexOptions>,
     wrapscan: Boolean,
     showMessages: Boolean,
+    isCancelled: () -> Boolean,
   ): VimMatchResult {
-    val result = regex.findPrevious(editor, startIndex, options)
+    val result = regex.findPrevious(editor, startIndex, options, isCancelled)
     if (result is VimMatchResult.Failure && wrapscan) {
       if (showMessages) {
         // search hit TOP, continuing at BOTTOM
         injector.messages.showMessage(editor, injector.messages.message("message.search.hit.top"))
       }
-      return regex.findPrevious(editor, editor.fileSize().toInt() - 1, options)
+      return regex.findPrevious(editor, editor.fileSize().toInt() - 1, options, isCancelled)
     }
     return result
   }

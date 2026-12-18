@@ -36,6 +36,16 @@ class IncsearchTests : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.OPTION)
   @Test
+  fun `test incsearch gives up on a pattern that backtracks catastrophically`() {
+    // A long run of `a` without a `b` makes the match attempt on the first line exponential
+    configureByText("${c}" + "a".repeat(24) + "\nab")
+    enterCommand("set incsearch")
+    typeText("/", "\\v(a+)+b")
+    assertPosition(0, 0)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.OPTION)
+  @Test
   fun `test incsearch does not search the text of an expression prompt`() {
     configureByText(
       """I found it in a legendary land

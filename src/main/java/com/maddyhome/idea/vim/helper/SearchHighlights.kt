@@ -23,6 +23,10 @@ import com.maddyhome.idea.vim.api.normalizeVisualLine
 import com.maddyhome.idea.vim.api.visualLineToBufferLine
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.newapi.vim
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Owns the `'hlsearch'`/`'incsearch'` highlighters of a single editor.
@@ -80,6 +84,12 @@ internal class SearchHighlights(private val editor: Editor) {
   private var adopted: RangeHighlighter? = null
 
   /**
+   * True if the search for [pattern] ran out of time. Nothing is highlighted for it from then on, because every
+   * scroll and edit would block the UI for as long again.
+   */
+  private var timedOut = false
+
+  /**
    * True if the pattern being highlighted matches anywhere in the document - what `v:hlsearch` reports.
    *
    * Deliberately not "is there a highlighter?". The highlights only cover the viewport, but `v:hlsearch` is about the
@@ -88,7 +98,7 @@ internal class SearchHighlights(private val editor: Editor) {
    */
   fun hasMatches(): Boolean {
     if (highlighters.isNotEmpty()) return true
-    if (mode != Mode.ALL_MATCHES) return false
+    if (mode != Mode.ALL_MATCHES || timedOut) return false
     val pattern = pattern ?: return false
     val lines = searchRangeLines() ?: return false
     return injector.searchHelper.findAll(editor.vim, pattern, lines.first, lines.last, ignoreCase, 1).isNotEmpty()
@@ -109,6 +119,7 @@ internal class SearchHighlights(private val editor: Editor) {
       searchStartLine == this.searchStartLine &&
       searchEndLine == this.searchEndLine
 
+    if (!sameRequest) timedOut = false
     mode = Mode.ALL_MATCHES
     this.pattern = pattern
     this.ignoreCase = ignoreCase
@@ -186,6 +197,7 @@ internal class SearchHighlights(private val editor: Editor) {
     searchEndLine = -1
     realized = null
     currentMatch = null
+    timedOut = false
   }
 
   private fun rebuild(desired: IntRange?) {
@@ -240,13 +252,26 @@ internal class SearchHighlights(private val editor: Editor) {
   /** Highlight the matches in [lines], skipping any start offset already in [known]. */
   private fun addMatches(lines: IntRange, known: MutableSet<Int>) {
     val pattern = pattern ?: return
+    if (timedOut) return
+    val matches = findMatchesInTime(pattern, lines)
+    if (matches == null) {
+      timedOut = true
+      removeAll()
+      return
+    }
     val limit = highlighterLimit()
-    for (match in injector.searchHelper.findAll(editor.vim, pattern, lines.first, lines.last, ignoreCase)) {
+    for (match in matches) {
       if (highlighters.size >= limit) break
       if (!known.add(match.startOffset)) continue
       highlighters.add(createSearchMatchHighlighter(editor, match.startOffset, match.endOffset, pattern))
     }
   }
+
+  /** The matches of [pattern] in [lines], or null if finding them takes longer than [SEARCH_TIME_LIMIT]. */
+  private fun findMatchesInTime(pattern: String, lines: IntRange): List<TextRange>? =
+    searchWithin(SEARCH_TIME_LIMIT) { isCancelled ->
+      injector.searchHelper.findAll(editor.vim, pattern, lines.first, lines.last, ignoreCase, Int.MAX_VALUE, isCancelled)
+    }
 
   private fun applyCurrentMatch() {
     // Work out the new current match first - it can drop a previously adopted highlighter, which must not then be
@@ -271,7 +296,7 @@ internal class SearchHighlights(private val editor: Editor) {
    * already - or deliberately hasn't, because Visual is active and the selection says the same thing.
    */
   private fun adoptCurrentMatch(match: TextRange): RangeHighlighter? {
-    if (mode != Mode.ALL_MATCHES) return null
+    if (mode != Mode.ALL_MATCHES || timedOut) return null
     val pattern = pattern ?: return null
     val line = editor.offsetToLogicalPosition(match.startOffset).line
     if (realized?.contains(line) == true) return null
@@ -389,6 +414,18 @@ internal fun createSearchMatchHighlighter(editor: Editor, start: Int, end: Int, 
 /** True if this highlighter is for the current match, i.e. it is styled as Vim's `hl-CurSearch`. */
 val RangeHighlighter.isVimCurrentSearchMatch: Boolean
   get() = getUserData(CURRENT_SEARCH_MATCH) == true
+
+private val SEARCH_TIME_LIMIT = 2.seconds
+
+/** The result of [search], or null if it takes longer than [limit] */
+internal fun <T> searchWithin(limit: Duration, search: (isCancelled: () -> Boolean) -> T): T? {
+  val deadline = TimeSource.Monotonic.markNow() + limit
+  return try {
+    search { deadline.hasPassedNow() }
+  } catch (_: CancellationException) {
+    null
+  }
+}
 
 /** Marks the highlighter of the current match, so we can find and restyle it as the caret moves. */
 private val CURRENT_SEARCH_MATCH = Key.create<Boolean>("ideavim.search.currentMatch")

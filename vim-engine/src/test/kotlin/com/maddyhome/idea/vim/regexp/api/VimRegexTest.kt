@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.*
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.fail
 
@@ -137,6 +138,18 @@ class VimRegexTest {
       )
     }
 
+    @Test
+    fun `test find next stops a catastrophic backtracking match attempt when cancelled`() {
+      val text = "a".repeat(14)
+      val editor = mockEditorFromText(text)
+      val regex = VimRegex("\\v(a+)+b")
+      var checks = 0
+      // The first check is made before the match attempt starts, so only a check inside it can cancel
+      assertThrows<CancellationException> {
+        regex.findNext(editor, 0, enumSetOf()) { ++checks > 1 }
+      }
+    }
+
     private fun doTest(
       text: CharSequence,
       pattern: String,
@@ -213,6 +226,18 @@ class VimRegexTest {
       """.trimMargin(),
         "Lorem"
       )
+    }
+
+    @Test
+    fun `test find previous stops a catastrophic backtracking match attempt when cancelled`() {
+      val text = "a".repeat(14)
+      val editor = mockEditorFromText(text)
+      val regex = VimRegex("\\v(a+)+b")
+      var checks = 0
+      // The first check is made before the match attempt starts, so only a check inside it can cancel
+      assertThrows<CancellationException> {
+        regex.findPrevious(editor, text.length, enumSetOf()) { ++checks > 1 }
+      }
     }
 
     private fun doTest(
@@ -321,6 +346,18 @@ class VimRegexTest {
         "Lorem Ipsum",
         options = enumSetOf(VimRegexOptions.IGNORE_CASE, VimRegexOptions.SMART_CASE)
       )
+    }
+
+    @Test
+    fun `test find all stops a catastrophic backtracking match attempt when cancelled`() {
+      val text = "a".repeat(14)
+      val editor = mockEditorFromText(text)
+      val regex = VimRegex("\\v(a+)+b")
+      var checks = 0
+      // The first check is made before the match attempt starts, so only a check inside it can cancel
+      assertThrows<CancellationException> {
+        regex.findAll(editor, 0, text.length, enumSetOf(), Int.MAX_VALUE) { ++checks > 1 }
+      }
     }
 
     private fun doTest(

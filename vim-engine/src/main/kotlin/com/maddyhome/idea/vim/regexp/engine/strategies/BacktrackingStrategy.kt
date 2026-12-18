@@ -17,6 +17,7 @@ import com.maddyhome.idea.vim.regexp.engine.nfa.NFAState
 import com.maddyhome.idea.vim.regexp.engine.nfa.matcher.MatcherResult
 import com.maddyhome.idea.vim.regexp.match.VimMatchGroupCollection
 import com.maddyhome.idea.vim.regexp.match.VimMatchResult
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 
 /**
@@ -38,9 +39,20 @@ internal class BacktrackingStrategy : SimulationStrategy {
    */
   private val captureUndoStack: MutableList<Pair<Int, VimMatchGroupCollection.Snapshot>> = mutableListOf()
 
-  override fun simulate(nfa: NFA, editor: VimEditor, startIndex: Int, isCaseInsensitive: Boolean): SimulationResult {
+  private var isCancelled: () -> Boolean = { false }
+  private var stepsSinceCancellationCheck = 0
+
+  override fun simulate(
+    nfa: NFA,
+    editor: VimEditor,
+    startIndex: Int,
+    isCaseInsensitive: Boolean,
+    isCancelled: () -> Boolean,
+  ): SimulationResult {
     groups.clear()
     captureUndoStack.clear()
+    this.isCancelled = isCancelled
+    stepsSinceCancellationCheck = 0
     if (simulate(
         editor,
         startIndex,
@@ -93,6 +105,7 @@ internal class BacktrackingStrategy : SimulationStrategy {
     stack.add(SimulationStackFrame(index, state, NfaStateList.empty, groups.version))
 
     while (stack.isNotEmpty()) {
+      checkCancelled()
       val currFrame = stack.removeLast()
       // Undo the captures of the branches that were explored since this frame was pushed. They did not lead to a
       // match, so a \zs, \ze or capture group on them must not affect this branch
@@ -132,6 +145,13 @@ internal class BacktrackingStrategy : SimulationStrategy {
       }
     }
     return NFASimulationResult(false, index)
+  }
+
+  /** Polls [isCancelled] only now and then, since it is called for every step of the simulation. */
+  private fun checkCancelled() {
+    if (++stepsSinceCancellationCheck < CANCELLATION_CHECK_INTERVAL) return
+    stepsSinceCancellationCheck = 0
+    if (isCancelled()) throw CancellationException("Search cancelled")
   }
 
   /**
@@ -295,6 +315,8 @@ private data class NFASimulationResult(
    */
   val index: Int,
 )
+
+private const val CANCELLATION_CHECK_INTERVAL = 1024
 
 private data class SimulationStackFrame(
   val currentIndex: Int,
