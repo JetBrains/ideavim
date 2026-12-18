@@ -91,6 +91,8 @@ usual beta standards.
 * [VIM-3438](https://youtrack.jetbrains.com/issue/VIM-3438) Fixed an error from `]m` and `[m` in Java classes with Lombok annotations such as `@Slf4j`
 * [VIM-3294](https://youtrack.jetbrains.com/issue/VIM-3294) Fixed `%` finding no match for a brace in an interpolated string such as `$"{ S(" ") } "`
 * [VIM-2959](https://youtrack.jetbrains.com/issue/VIM-2959) Fixed a mouse drag that starts on the last character of a line leaving that character out of the selection
+* [VIM-4387](https://youtrack.jetbrains.com/issue/VIM-4387) Fixed the IDE freezing for seconds while loading `.ideavimrc` or running `:source` with a `let` of a long variable name made of many words joined by underscores, such as `g:my_plugin_option_name_path`
+* [VIM-4392](https://youtrack.jetbrains.com/issue/VIM-4392) Fixed keys not reaching the editor after closing the output of a shell command such as `:!echo shell` with `<Enter>`
 
 ### Changes:
 * [VIM-531](https://youtrack.jetbrains.com/issue/VIM-531) With soft wrap, `j`, `k`, `<Down>` and `<Up>` now move by lines of the file, as in Vim, so a Visual block over a wrapped line covers the right lines. `gj` and `gk` still move by screen lines
