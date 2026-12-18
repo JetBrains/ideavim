@@ -134,6 +134,13 @@ class DoubleQuotedStringTest : VimTestCase() {
   }
 
   @Test
+  fun `test unclosed special key at the end of the string`() {
+    assertEquals("<abc", injector.parser.parseVimScriptString("\\<abc"))
+    assertEquals("hi<abc", injector.parser.parseVimScriptString("hi\\<abc"))
+    assertEquals("<", injector.parser.parseVimScriptString("\\<"))
+  }
+
+  @Test
   fun `test CR is a carriage return`() {
     // Java's VK_ENTER is 10, but Vim's <CR> is 13. `char2nr("\<CR>")` is 13 in Vim
     assertEquals(13.toChar().toString(), injector.parser.parseVimScriptString("\\<CR>"))
