@@ -121,4 +121,25 @@ class StringListOptionTest : VimTestCase() {
     enterCommand("set virtualedit-=block,onemore")
     assertEquals("all,onemore,block", getOptionValue())
   }
+
+  @Test
+  fun `test remove matching sublist keeps later repeated values`() {
+    enterCommand("set virtualedit=all,onemore,all")
+    enterCommand("set virtualedit-=all,onemore")
+    assertEquals("all", getOptionValue())
+  }
+
+  @Test
+  fun `test remove single value keeps other occurrences`() {
+    enterCommand("set virtualedit=all,all")
+    enterCommand("set virtualedit-=all")
+    assertEquals("all", getOptionValue())
+  }
+
+  @Test
+  fun `test append empty value does not modify`() {
+    enterCommand("set virtualedit=all")
+    enterCommand("set virtualedit+=")
+    assertEquals("all", getOptionValue())
+  }
 }
