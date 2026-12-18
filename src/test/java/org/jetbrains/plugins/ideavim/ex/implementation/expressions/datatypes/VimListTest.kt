@@ -89,6 +89,13 @@ class VimListTest : VimDataTypeTest() {
   }
 
   @Test
+  fun `test output string for shared inner List`() {
+    val innerList = toVimList(9, 8, 7)
+    val list = toVimList(innerList, innerList)
+    assertEquals("[[9, 8, 7], [9, 8, 7]]", list.toOutputString())
+  }
+
+  @Test
   fun `test output string for recursive List`() {
     val list = toVimList(1, 2, 3)
     list.values[1] = list
