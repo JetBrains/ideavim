@@ -23,6 +23,12 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Fixes:
+* [VIM-4385](https://youtrack.jetbrains.com/issue/VIM-4385) Fixed patterns such as `\v(a+)+b` freezing the editor during search highlighting and incsearch. Highlighting gives up on such a pattern after a few seconds, and a slow `/`, `n` or `*` search can be stopped with `<Esc>`
+* [VIM-4390](https://youtrack.jetbrains.com/issue/VIM-4390) Fixed `j` and `k` shifting the caret on screen across inline inlays of different widths, such as parameter hints or the padding of Markdown tables in 2026.3
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
@@ -91,6 +97,8 @@ usual beta standards.
 * [VIM-3438](https://youtrack.jetbrains.com/issue/VIM-3438) Fixed an error from `]m` and `[m` in Java classes with Lombok annotations such as `@Slf4j`
 * [VIM-3294](https://youtrack.jetbrains.com/issue/VIM-3294) Fixed `%` finding no match for a brace in an interpolated string such as `$"{ S(" ") } "`
 * [VIM-2959](https://youtrack.jetbrains.com/issue/VIM-2959) Fixed a mouse drag that starts on the last character of a line leaving that character out of the selection
+* [VIM-4392](https://youtrack.jetbrains.com/issue/VIM-4392) Fixed keys going to the main menu instead of the editor after closing the output of a shell command such as `:!ls` with Enter
+* [VIM-4387](https://youtrack.jetbrains.com/issue/VIM-4387) Fixed `.ideavimrc` taking seconds to load when a `let` uses a long variable name with many underscores
 
 ### Changes:
 * [VIM-531](https://youtrack.jetbrains.com/issue/VIM-531) With soft wrap, `j`, `k`, `<Down>` and `<Up>` now move by lines of the file, as in Vim, so a Visual block over a wrapped line covers the right lines. `gj` and `gk` still move by screen lines
