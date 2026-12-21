@@ -82,15 +82,22 @@ object EditorHelper {
   fun getVisualLineAtMiddleOfScreen(editor: Editor): Int {
     // The editor will return line numbers of virtual space if the text doesn't reach the end of the visible area
     // (either because it's too short, or it's been scrolled up)
-    val lastLineBaseline = editor.logicalPositionToXY(LogicalPosition(IjVimEditor(editor).lineCount(), 0)).y
+    val lastLineBaseline = editor.logicalPositionToXY(LogicalPosition(getTextLineCount(editor), 0)).y
     val visibleArea = getVisibleArea(editor)
     val height = min(lastLineBaseline - visibleArea.y, visibleArea.height)
-    val middle = visibleArea.y + height / 2
+    // With an even number of lines, the middle is the last line of the upper half
+    val middle = visibleArea.y + (height - 1) / 2
     val line = editor.yToVisualLine(middle)
     // The block inlays between two lines count half below the first line and half above the second
     val belowLine = middle - editor.visualLineToYRange(line)[1]
     val gap = editor.visualLineToY(line + 1) - editor.visualLineToYRange(line)[1]
     return if (belowLine > 0 && belowLine * 2 >= gap && line < editor.lastVisualLine) line + 1 else line
+  }
+
+  // The empty line after a trailing line separator holds no text
+  private fun getTextLineCount(editor: Editor): Int {
+    val lineCount = IjVimEditor(editor).lineCount()
+    return if (lineCount > 1 && editor.document.charsSequence.endsWith('\n')) lineCount - 1 else lineCount
   }
 
   @JvmStatic

@@ -33,7 +33,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     setEditorVisibleSize(screenWidth, 34)
     setPositionAndScroll(0, 0)
     typeText("M")
-    assertPosition(17, 4)
+    assertPosition(16, 4)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -53,7 +53,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     configureByLines(20, "    I found it in a legendary land")
     setPositionAndScroll(0, 0)
     typeText("M")
-    assertPosition(10, 4)
+    assertPosition(9, 4)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -73,7 +73,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     setEditorVisibleSize(screenWidth, 34)
     setPositionAndScroll(0, 0)
     typeText("M")
-    assertPosition(10, 4)
+    assertPosition(9, 4)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -93,7 +93,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     setEditorVirtualSpace()
     setPositionAndScroll(20, 20)
     typeText("M")
-    assertPosition(25, 4)
+    assertPosition(24, 4)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -124,7 +124,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     setPositionAndScroll(0, 4, 10)
     typeText("dM")
     assertPosition(4, 4)
-    assertLineCount(13)
+    assertLineCount(14)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -135,7 +135,7 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     setPositionAndScroll(0, 4, 10)
     typeText("dM")
     assertPosition(4, 10)
-    assertLineCount(13)
+    assertLineCount(14)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
@@ -177,6 +177,31 @@ class MotionMiddleScreenLineActionTest : VimTestCase() {
     addBlockInlay(fixture.editor.vim.getOffset(5, 5), true, 5)
     setPositionAndScroll(0, 0)
     typeText("M")
-    assertPosition(8, 4)
+    assertPosition(7, 4)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test move caret to middle line of short file with even number of lines`() {
+    configureByLines(4, "    I found it in a legendary land")
+    setPositionAndScroll(0, 0)
+    typeText("M")
+    assertPosition(1, 4)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test move caret to middle line of short file ending with newline`() {
+    configureByText("one\ntwo\nthree\nfour\nfive\n")
+    typeText("M")
+    assertPosition(2, 0)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test move caret to middle line of short file with even number of lines ending with newline`() {
+    configureByText("one\ntwo\nthree\nfour\n")
+    typeText("M")
+    assertPosition(1, 0)
   }
 }
