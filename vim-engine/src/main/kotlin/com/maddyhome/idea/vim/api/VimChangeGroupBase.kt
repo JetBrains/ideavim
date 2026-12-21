@@ -50,6 +50,7 @@ import com.maddyhome.idea.vim.register.RegisterConstants.LAST_INSERTED_TEXT_REGI
 import com.maddyhome.idea.vim.state.mode.CtrlXCompletionMode
 import com.maddyhome.idea.vim.state.mode.Mode
 import com.maddyhome.idea.vim.state.mode.SelectionType
+import com.maddyhome.idea.vim.state.whileExecuting
 import com.maddyhome.idea.vim.undo.VimKeyBasedUndoService
 import com.maddyhome.idea.vim.undo.VimTimestampBasedUndoService
 import com.maddyhome.idea.vim.vimscript.model.commands.SortOption
@@ -313,7 +314,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
             }
 
             is EditorActionHandlerBase -> {
-              injector.actionExecutor.executeVimAction(editor, stroke, context, OperatorArguments(0, editor.mode))
+              replayVimAction(editor, context, stroke)
               strokes.add(stroke)
             }
 
@@ -323,6 +324,14 @@ abstract class VimChangeGroupBase : VimChangeGroup {
           }
         }
       }
+    }
+  }
+
+  /** Insert mode can be left outside any command, e.g. by a listener, and an action needs a command to run in */
+  private fun replayVimAction(editor: VimEditor, context: ExecutionContext, action: EditorActionHandlerBase) {
+    val state = injector.vimState
+    state.whileExecuting(state.executingCommand ?: Command(null, 0, action, null, action.type, action.flags)) {
+      injector.actionExecutor.executeVimAction(editor, action, context, OperatorArguments(0, editor.mode))
     }
   }
 

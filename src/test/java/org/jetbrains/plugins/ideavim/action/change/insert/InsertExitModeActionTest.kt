@@ -8,6 +8,10 @@
 
 package org.jetbrains.plugins.ideavim.action.change.insert
 
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.CommandProcessor
+import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
@@ -23,6 +27,22 @@ class InsertExitModeActionTest : VimTestCase() {
   @Test
   fun `test exit visual mode on line start`() {
     doTest("i<Esc>", "${c}123", "${c}123", Mode.NORMAL())
+  }
+
+  @Test
+  fun `test counted insert with Enter is repeated when Insert mode is left outside a command`() {
+    configureByText("${c}x")
+    typeText("2ia<CR>")
+
+    ApplicationManager.getApplication().invokeAndWait {
+      CommandProcessor.getInstance().executeCommand(fixture.project, {
+        val editor = fixture.editor.vim
+        editor.exitInsertMode(injector.executionContextManager.getEditorExecutionContext(editor))
+      }, null, null)
+    }
+
+    assertMode(Mode.NORMAL())
+    assertState("a\na\n${c}x")
   }
 
   @ParameterizedTest

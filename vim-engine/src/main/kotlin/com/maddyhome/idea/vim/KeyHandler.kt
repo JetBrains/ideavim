@@ -41,6 +41,7 @@ import com.maddyhome.idea.vim.key.consumers.StartSelectRegisterConsumer
 import com.maddyhome.idea.vim.state.KeyHandlerState
 import com.maddyhome.idea.vim.state.VimStateMachine
 import com.maddyhome.idea.vim.state.mode.Mode
+import com.maddyhome.idea.vim.state.whileExecuting
 import org.jetbrains.annotations.ApiStatus
 import java.util.concurrent.ConcurrentLinkedDeque
 import javax.swing.KeyStroke
@@ -357,8 +358,6 @@ class KeyHandler {
       editor.resetOpPending()
     }
 
-    // Save off the command we are about to execute
-    editorState.executingCommand = command
     val type = command.type
     if (type.isWrite) {
       if (!editor.isWritable()) {
@@ -373,12 +372,14 @@ class KeyHandler {
       ActionRunner(editor, context, command, keyState, operatorArguments, isSingleCommandFromInsert)
     val cmdAction = command.action
     val name = cmdAction.id
-    if (cmdAction.executesNestedCommands) {
-      // Macro-like actions must not hold an open command while replaying keystrokes, otherwise a replayed `u` can't
-      // undo an earlier change made by the same macro. See [EditorActionHandlerBase.executesNestedCommands].
-      action.run()
-    } else {
-      injector.actionExecutor.executeCommand(editor, action, name, action)
+    editorState.whileExecuting(command) {
+      if (cmdAction.executesNestedCommands) {
+        // Macro-like actions must not hold an open command while replaying keystrokes, otherwise a replayed `u` can't
+        // undo an earlier change made by the same macro. See [EditorActionHandlerBase.executesNestedCommands].
+        action.run()
+      } else {
+        injector.actionExecutor.executeCommand(editor, action, name, action)
+      }
     }
   }
 
