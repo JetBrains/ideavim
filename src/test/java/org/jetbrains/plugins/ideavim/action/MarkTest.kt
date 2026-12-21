@@ -916,6 +916,31 @@ class MarkTest : VimTestCase() {
     kotlin.test.assertEquals(1, mark.line)
   }
 
+  @TestFor(issues = ["VIM-1301"])
+  @Test
+  fun `test visual start mark follows the selection after putting lines above it`() {
+    configureByText(
+      """
+      ${c}first
+      second
+
+      third
+      """.trimIndent(),
+    )
+    typeText("V}yP" + "`<")
+    assertState(
+      """
+      first
+      second
+
+      ${c}first
+      second
+
+      third
+      """.trimIndent(),
+    )
+  }
+
   private fun markA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'a')
 
   private fun globalMarkA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'A')
