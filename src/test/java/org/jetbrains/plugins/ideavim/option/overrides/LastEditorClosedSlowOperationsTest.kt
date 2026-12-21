@@ -13,11 +13,11 @@ import com.intellij.openapi.components.ComponentManagerEx
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.impl.FileEditorManagerImpl
 import com.intellij.openapi.util.registry.Registry
-import com.intellij.util.SlowOperations
 import com.intellij.platform.util.coroutines.childScope
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import com.intellij.testFramework.replaceService
+import com.intellij.util.SlowOperations
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -45,7 +45,6 @@ class LastEditorClosedSlowOperationsTest : VimTestCase() {
       (fixture.project as ComponentManagerEx).getCoroutineScope().childScope(name = "LastEditorClosedSlowOperationsTest")
     )
     fixture.project.replaceService(FileEditorManager::class.java, fileEditorManager, fixture.testRootDisposable)
-    System.setProperty(SlowOperations.FORBID_SLOW_OPS_PROPERTY, "true")
     configureByText("\n")
   }
 
@@ -61,6 +60,7 @@ class LastEditorClosedSlowOperationsTest : VimTestCase() {
 
   @Test
   fun `test closing the last editor does not run slow operations on the EDT`() {
+    System.setProperty(SlowOperations.FORBID_SLOW_OPS_PROPERTY, "true")
     Registry.get("ide.slow.operations.assertion.known-issues").setValue(true, fixture.testRootDisposable)
 
     val virtualFile = fixture.editor.virtualFile!!
