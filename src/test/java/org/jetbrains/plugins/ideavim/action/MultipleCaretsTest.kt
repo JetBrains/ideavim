@@ -2759,4 +2759,22 @@ rtyfg${c}hzxc"""
     """.trimIndent()
     assertState(after)
   }
+
+  @Test
+  @TestFor(issues = ["VIM-1390"])
+  fun `delete a word with all carets on separate lines in normal mode`() {
+    val before = """
+            ${c}alpha bravo charlie
+            ${c}alpha bravo charlie
+            ${c}alpha bravo charlie
+    """.trimIndent()
+    configureByText(before)
+    typeText("daw")
+    val after = """
+            ${c}bravo charlie
+            ${c}bravo charlie
+            ${c}bravo charlie
+    """.trimIndent()
+    assertState(after)
+  }
 }
