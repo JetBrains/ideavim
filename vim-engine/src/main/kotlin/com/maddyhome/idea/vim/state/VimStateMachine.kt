@@ -43,3 +43,14 @@ interface VimStateMachine {
 
   fun reset()
 }
+
+/** Sets [command] only for the duration of [block], so code running after it, e.g. a listener, doesn't see it */
+inline fun VimStateMachine.whileExecuting(command: Command, block: () -> Unit) {
+  val previousCommand = executingCommand
+  executingCommand = command
+  try {
+    block()
+  } finally {
+    executingCommand = previousCommand
+  }
+}

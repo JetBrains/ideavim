@@ -1100,6 +1100,26 @@ class TemplateTest : VimJavaTestCase() {
     assertTemplateFinished()
   }
 
+  @Test
+  fun `test template entering Insert mode ignores count of previous command`() {
+    configureByJavaText("\n\n\n\n${c}\n")
+    typeText("4k")
+
+    val manager = TemplateManager.getInstance(fixture.project)
+    val template = manager.createTemplate("vn", "user", $$"var x = $V1$;")
+    template.addVariable("V1", "", "\"\"", true)
+
+    startTemplate(manager, template)
+
+    assertMode(Mode.INSERT)
+    typeText("1")
+    moveToNextVariable()
+    typeText("<Esc>")
+
+    assertMode(Mode.NORMAL())
+    assertState("var x = 1${c};\n\n\n\n\n")
+  }
+
   // 'idearefactormode'=visual
   @Test
   fun `test template with visual option enters Visual mode for each variable and ends in Normal mode`() {
