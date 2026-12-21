@@ -38,6 +38,26 @@ class SplitDirectoryTest : VimSplitWindowTestCase() {
     assertEquals("\"${directory.path}\" is a directory", VimPlugin.getMessage())
   }
 
+  @Test
+  fun `test vsplit with a trailing backslash does not open an empty split`() {
+    configureByText("lorem ipsum")
+
+    enterCommand("vs\\")
+
+    assertEquals(1, fileEditorManager.windows.size)
+    assertEquals("\"\\\" is a directory", VimPlugin.getMessage())
+  }
+
+  @Test
+  fun `test split with a trailing backslash does not open an empty split`() {
+    configureByText("lorem ipsum")
+
+    enterCommand("sp\\")
+
+    assertEquals(1, fileEditorManager.windows.size)
+    assertEquals("\"\\\" is a directory", VimPlugin.getMessage())
+  }
+
   private fun createDirectory(name: String): VirtualFile {
     var directory: VirtualFile? = null
     ApplicationManager.getApplication().invokeAndWait {
