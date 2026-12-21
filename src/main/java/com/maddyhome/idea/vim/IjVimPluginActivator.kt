@@ -28,6 +28,7 @@ import com.maddyhome.idea.vim.vimscript.model.functions.IntellijFunctionProvider
 import com.maddyhome.idea.vim.vimscript.parser.VimscriptParser
 import com.maddyhome.idea.vim.vimscript.services.FunctionStorage
 import com.maddyhome.idea.vim.vimscript.services.VimRcService.executeIdeaVimRc
+import java.util.concurrent.Future
 
 /**
  * Handles the frontend-facing plugin activation/deactivation lifecycle.
@@ -149,22 +150,7 @@ internal class IjVimPluginActivator : VimPluginActivator {
     if (VimPlugin.isEnabled() && !ApplicationManager.getApplication().isUnitTestMode) {
       stateUpdated = true
       if (SystemInfo.isMac) {
-        val enabled = MacKeyRepeat.isEnabled
-        val isKeyRepeat = VimPlugin.getEditor().isKeyRepeat()
-        if ((enabled == null || !enabled) && (isKeyRepeat == null || isKeyRepeat)) {
-          // This system property is used in IJ ui robot to hide the startup tips
-          val showNotification =
-            System.getProperty("ide.show.tips.on.startup.default.value", "true").toBoolean()
-          log.info("Do not show mac repeat notification because ide.show.tips.on.startup.default.value=false")
-          if (showNotification) {
-            if (VimPlugin.getNotifications(null).enableRepeatingMode() == Messages.YES) {
-              VimPlugin.getEditor().setKeyRepeat(true)
-              MacKeyRepeat.isEnabled = true
-            } else {
-              VimPlugin.getEditor().setKeyRepeat(false)
-            }
-          }
-        }
+        checkMacKeyRepeat()
       }
 
       val previousStateVersion = VimPlugin.getInstance().previousStateVersion
@@ -184,6 +170,30 @@ internal class IjVimPluginActivator : VimPluginActivator {
       }
       if (previousStateVersion > 0 && previousStateVersion < 4) {
         VimPlugin.getNotifications(null).noVimrcAsDefault()
+      }
+    }
+  }
+
+  internal fun checkMacKeyRepeat(readSystemSetting: () -> Boolean? = { MacKeyRepeat.isEnabled }): Future<*> =
+    ApplicationManager.getApplication().executeOnPooledThread {
+      val enabled = readSystemSetting()
+      ApplicationManager.getApplication().invokeLater { suggestMacKeyRepeat(enabled) }
+    }
+
+  private fun suggestMacKeyRepeat(enabled: Boolean?) {
+    val isKeyRepeat = VimPlugin.getEditor().isKeyRepeat()
+    if ((enabled == null || !enabled) && (isKeyRepeat == null || isKeyRepeat)) {
+      // This system property is used in IJ ui robot to hide the startup tips
+      val showNotification =
+        System.getProperty("ide.show.tips.on.startup.default.value", "true").toBoolean()
+      log.info("Do not show mac repeat notification because ide.show.tips.on.startup.default.value=false")
+      if (showNotification) {
+        if (VimPlugin.getNotifications(null).enableRepeatingMode() == Messages.YES) {
+          VimPlugin.getEditor().setKeyRepeat(true)
+          ApplicationManager.getApplication().executeOnPooledThread { MacKeyRepeat.isEnabled = true }
+        } else {
+          VimPlugin.getEditor().setKeyRepeat(false)
+        }
       }
     }
   }
