@@ -2139,6 +2139,9 @@ zf                      Create a closed fold over the Visual selection.
                                                                  *:wa* *:wall*
 :wa[ll]                 Save all modified files.
 
+                                                             *:winc* *:wincmd*
+:winc[md]               Execute the window command CTRL-W [count] {arg}.
+
                                                                 *:wn* *:wnext*
 :wn[ext]                Save the current file and go to the [count]th next
                         editor tab.
