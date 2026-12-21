@@ -489,6 +489,9 @@
   "wa[ll]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteAllCommand"
   },
+  "winc[md]": {
+    "className": "com.maddyhome.idea.vim.vimscript.model.commands.WincmdCommand"
+  },
   "wn[ext]": {
     "className": "com.maddyhome.idea.vim.vimscript.model.commands.WriteNextFileCommand"
   },
