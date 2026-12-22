@@ -24,6 +24,7 @@ sealed class PutTextBaseAction(
   private val insertTextBeforeCaret: Boolean,
   private val indent: Boolean,
   private val caretAfterInsertedText: Boolean,
+  private val adjustIndentToCurrentLine: Boolean = false,
 ) : ChangeEditorActionHandler.SingleExecution() {
   override val type: Command.Type = Command.Type.OTHER_SELF_SYNCHRONIZED
 
@@ -62,7 +63,15 @@ sealed class PutTextBaseAction(
     }
     val register = caret.registerStorage.getRegister(editor, context, registerChar)
     val textData = register?.let { TextData(register) }
-    return PutData(textData, null, count, insertTextBeforeCaret, indent, caretAfterInsertedText, -1)
+    return PutData(
+      textData,
+      visualSelection = null,
+      count = count,
+      insertTextBeforeCaret = insertTextBeforeCaret,
+      rawIndent = indent,
+      caretAfterInsertedText = caretAfterInsertedText,
+      adjustIndentToCurrentLine = adjustIndentToCurrentLine,
+    )
   }
 }
 
@@ -85,14 +94,24 @@ class PutTextAfterCursorActionMoveCursor : PutTextBaseAction(insertTextBeforeCar
   modes = [Mode.NORMAL],
   description = "Like p, but adjust the indent of the put text to the current line."
 )
-class PutTextAfterCursorNoIndentAction : PutTextBaseAction(insertTextBeforeCaret = false, indent = false, caretAfterInsertedText = false)
+class PutTextAfterCursorAdjustIndentAction : PutTextBaseAction(
+  insertTextBeforeCaret = false,
+  indent = false,
+  caretAfterInsertedText = false,
+  adjustIndentToCurrentLine = true,
+)
 
 @CommandOrMotion(
   keys = ["[P", "]P", "[p"],
   modes = [Mode.NORMAL],
   description = "Like P, but adjust the indent of the put text to the current line."
 )
-class PutTextBeforeCursorNoIndentAction : PutTextBaseAction(insertTextBeforeCaret = true, indent = false, caretAfterInsertedText = false)
+class PutTextBeforeCursorAdjustIndentAction : PutTextBaseAction(
+  insertTextBeforeCaret = true,
+  indent = false,
+  caretAfterInsertedText = false,
+  adjustIndentToCurrentLine = true,
+)
 
 @CommandOrMotion(
   keys = ["P"],

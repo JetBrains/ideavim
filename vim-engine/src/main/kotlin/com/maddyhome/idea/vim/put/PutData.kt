@@ -28,6 +28,7 @@ data class PutData(
   val putToLine: Int = -1,
   val putBeforeLine: Boolean = false,
   val putAfterClosedFold: Boolean = true,
+  val adjustIndentToCurrentLine: Boolean = false,
 ) {
   val indent: Boolean =
     if (rawIndent && textData?.typeInRegister != SelectionType.LINE_WISE && visualSelection?.typeInEditor != SelectionType.LINE_WISE) false else rawIndent
