@@ -16,6 +16,7 @@ import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.vim
 import com.maddyhome.idea.vim.state.mode.Mode
+import com.maddyhome.idea.vim.ui.ex.ExEntryPanel
 import org.jetbrains.plugins.ideavim.OnlyThrowLoggedErrorProcessor
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
@@ -251,6 +252,22 @@ class ExEntryTest : VimExTestCase() {
     configureByText("")
     typeText(":echo <C-V>x80")
     assertRenderedExText("echo <80>")
+  }
+
+  @Test
+  fun `test disabling IdeaVim releases the command line panel`() {
+    typeText(":")
+    assertExIsActive()
+
+    ApplicationManager.getApplication().invokeAndWait {
+      assertNotNull(ExEntryPanel.instance)
+      try {
+        VimPlugin.setEnabled(false)
+        assertNull(ExEntryPanel.instance)
+      } finally {
+        VimPlugin.setEnabled(true)
+      }
+    }
   }
 
   // VIM-4115: closing the command line alongside fullReset() must clear editor mode and the
