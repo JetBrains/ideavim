@@ -43,6 +43,34 @@ class ActionCommandTest : VimTestCase() {
     assertState("f<caret>oo\n" + "bar\n")
   }
 
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `normal mapping runs every action in the chain`() {
+    configureByText("<caret>foo\n")
+    val manager = ActionManager.getInstance()
+    val actionIds = listOf("VimTestBuild", "VimTestRunTests", "VimTestReformat")
+    val performed = mutableListOf<String>()
+    for (id in actionIds) {
+      manager.registerAction(id, object : AnAction() {
+        override fun actionPerformed(e: AnActionEvent) {
+          performed.add(id)
+        }
+      })
+    }
+    try {
+      val reversedTail = listOf(actionIds[0], actionIds[2], actionIds[1])
+      enterCommand("nmap ,a " + actionIds.joinToString("") { ":action $it<CR>" })
+      enterCommand("nmap ,b " + reversedTail.joinToString("") { ":action $it<CR>" })
+
+      typeText(",a")
+      typeText(",b")
+
+      assertEquals(actionIds + reversedTail, performed)
+    } finally {
+      actionIds.forEach(manager::unregisterAction)
+    }
+  }
+
   // VIM-1578
   @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
   @Test
