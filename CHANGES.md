@@ -23,6 +23,18 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Features:
+* [VIM-1020](https://youtrack.jetbrains.com/issue/VIM-1020) Added [`:wincmd`](https://vimhelp.org/windows.txt.html#%3Awincmd), which runs a `CTRL-W` window command, e.g. `:wincmd w` or `:2wincmd w`
+
+### Fixes:
+* [VIM-4385](https://youtrack.jetbrains.com/issue/VIM-4385) Fixed the editor freezing on a search pattern that backtracks for a long time, such as `\v(a+)+b`. Search highlighting gives up on such a pattern, and a slow `/`, `n` or `*` can be stopped with `<Esc>`
+* [VIM-4390](https://youtrack.jetbrains.com/issue/VIM-4390) Fixed `j` and `k` not keeping the caret's position on screen across lines with inline inlays of different widths, such as parameter hints or aligned Markdown tables
+* [VIM-4388](https://youtrack.jetbrains.com/issue/VIM-4388) Fixed text typed in a live template or rename being repeated on `<Esc>` with the count of the previous command, e.g. after `4k`, which could freeze the IDE for large counts
+* [VIM-4393](https://youtrack.jetbrains.com/issue/VIM-4393) Fixed the IDE freezing on startup on macOS while IdeaVim reads the key repeat setting
+* [VIM-1302](https://youtrack.jetbrains.com/issue/VIM-1302) Fixed `M` going one line below the middle in a short file that ends with a newline or has an even number of lines
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
@@ -91,6 +103,9 @@ usual beta standards.
 * [VIM-3438](https://youtrack.jetbrains.com/issue/VIM-3438) Fixed an error from `]m` and `[m` in Java classes with Lombok annotations such as `@Slf4j`
 * [VIM-3294](https://youtrack.jetbrains.com/issue/VIM-3294) Fixed `%` finding no match for a brace in an interpolated string such as `$"{ S(" ") } "`
 * [VIM-2959](https://youtrack.jetbrains.com/issue/VIM-2959) Fixed a mouse drag that starts on the last character of a line leaving that character out of the selection
+* [VIM-4392](https://youtrack.jetbrains.com/issue/VIM-4392) Fixed keys not reaching the editor after closing the output of a `:!` command with Enter
+* [VIM-4387](https://youtrack.jetbrains.com/issue/VIM-4387) Fixed `.ideavimrc` taking seconds to load when it uses a `let` with a long variable name containing many underscores
+* Fixed `round()` returning wrong results for values such as `0.49999999999999994`, and `float2nr()` for large negative values and NaN, to match Vim
 
 ### Changes:
 * [VIM-531](https://youtrack.jetbrains.com/issue/VIM-531) With soft wrap, `j`, `k`, `<Down>` and `<Up>` now move by lines of the file, as in Vim, so a Visual block over a wrapped line covers the right lines. `gj` and `gk` still move by screen lines
