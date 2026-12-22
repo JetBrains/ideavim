@@ -118,6 +118,45 @@ class RepeatWithCompletionTest : VimJavaTestCase() {
   }
 
   @Test
+  fun `test dot replays a completion that replaced the rest of the identifier`() {
+    // VIM-4366: `<Tab>` also deletes the identifier tail after the caret, which used to make the recorded range negative
+    configureByJavaText(
+      """
+        |class Foo {
+        |  void fooBar() {}
+        |  void fooBaz() {}
+        |  void fooLong() {}
+        |
+        |  void test() {
+        |    fooB${c}xxxxxxxxxxxx;
+        |    fooBxxxxxxxxxxxx;
+        |  }
+        |}
+      """.trimMargin(),
+    )
+    typeText("i")
+    completeBasic()
+    acceptThroughActionSystem(IdeActions.ACTION_CHOOSE_LOOKUP_ITEM_REPLACE)
+    typeText("<Esc>")
+    typeText("j", "0", "w", "4l", ".")
+
+    assertState(
+      """
+        |class Foo {
+        |  void fooBar() {}
+        |  void fooBaz() {}
+        |  void fooLong() {}
+        |
+        |  void test() {
+        |    fooBar();
+        |    fooBar(${c});
+        |  }
+        |}
+      """.trimMargin(),
+    )
+  }
+
+  @Test
   fun `test dot inserts the completed text where the prefix completes to nothing`() {
     // `fooB` resolves to nothing in `Other`, so nothing could be completed there. `.` replays the text that was
     // completed, exactly as Vim's redo replays the characters an insert produced rather than re-running completion
@@ -433,9 +472,9 @@ class RepeatWithCompletionTest : VimJavaTestCase() {
   }
 
   /** Accepts the selected item the way `<Tab>` and `<Enter>` do, through the action the listener is attached to. */
-  private fun acceptThroughActionSystem() {
+  private fun acceptThroughActionSystem(actionId: String = IdeActions.ACTION_CHOOSE_LOOKUP_ITEM) {
     ApplicationManager.getApplication().invokeAndWait {
-      fixture.performEditorAction(IdeActions.ACTION_CHOOSE_LOOKUP_ITEM)
+      fixture.performEditorAction(actionId)
       PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
     }
   }
