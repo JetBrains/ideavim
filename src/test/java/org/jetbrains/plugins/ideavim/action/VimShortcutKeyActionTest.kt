@@ -39,11 +39,24 @@ import org.jetbrains.plugins.ideavim.air.AirPrompt
 import org.junit.jupiter.api.Test
 import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
+import javax.swing.JTable
 import javax.swing.KeyStroke
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class VimShortcutKeyActionTest : VimTestCase() {
+
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test page keys stay with a focused dialog table when an editor is in the data context`() {
+    configureByText("sample")
+    val table = JTable()
+    for (keyCode in listOf(KeyEvent.VK_PAGE_UP, KeyEvent.VK_PAGE_DOWN)) {
+      val key = KeyStroke.getKeyStroke(keyCode, 0)
+      assertTrue(isEnabledFor(key), "Vim should handle $key in the editor")
+      assertFalse(isEnabledFor(key, component = table), "The dialog table should keep $key")
+    }
+  }
 
   @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
   @Test
@@ -300,10 +313,13 @@ class VimShortcutKeyActionTest : VimTestCase() {
     AirPrompt.mark(fixture.editor, fixture.testRootDisposable)
   }
 
-  private fun isEnabledFor(keyStroke: KeyStroke, editor: Editor = fixture.editor): Boolean {
+  private fun isEnabledFor(
+    keyStroke: KeyStroke,
+    editor: Editor = fixture.editor,
+    component: java.awt.Component = editor.contentComponent,
+  ): Boolean {
     var enabled = false
     ApplicationManager.getApplication().invokeAndWait {
-      val component = editor.contentComponent
       val keyEvent = KeyEvent(
         component,
         KeyEvent.KEY_PRESSED,
