@@ -1432,7 +1432,7 @@
   },
   {
     "keys": "[P",
-    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorNoIndentAction",
+    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorAdjustIndentAction",
     "modes": "N"
   },
   {
@@ -1467,7 +1467,7 @@
   },
   {
     "keys": "[p",
-    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorNoIndentAction",
+    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorAdjustIndentAction",
     "modes": "N"
   },
   {
@@ -1502,7 +1502,7 @@
   },
   {
     "keys": "]P",
-    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorNoIndentAction",
+    "class": "com.maddyhome.idea.vim.action.copy.PutTextBeforeCursorAdjustIndentAction",
     "modes": "N"
   },
   {
@@ -1537,7 +1537,7 @@
   },
   {
     "keys": "]p",
-    "class": "com.maddyhome.idea.vim.action.copy.PutTextAfterCursorNoIndentAction",
+    "class": "com.maddyhome.idea.vim.action.copy.PutTextAfterCursorAdjustIndentAction",
     "modes": "N"
   },
   {

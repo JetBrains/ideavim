@@ -14,6 +14,7 @@ import com.maddyhome.idea.vim.api.MutableVimEditor
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.VirtualBufferKind
+import com.maddyhome.idea.vim.api.getLeadingWhitespace
 import com.maddyhome.idea.vim.api.getLineEndForOffset
 import com.maddyhome.idea.vim.api.getLineEndOffset
 import com.maddyhome.idea.vim.api.getText
@@ -542,12 +543,13 @@ abstract class VimPutBase : VimPut {
     notifyAboutIdeaPut(editor)
     if (data.visualSelection?.typeInEditor?.isLine == true && editor.isOneLineMode()) return updated
     updated = fillVirtualSpace(updated, data, text)
+    val textToPut = getTextToPut(data, text, editor, updated)
     val startOffsets = prepareDocumentAndGetStartOffsets(editor, updated, text.typeInRegister, data, additionalData)
 
     startOffsets.forEach { startOffset ->
       val selectionType = data.visualSelection?.typeInEditor ?: SelectionType.CHARACTER_WISE
       val (endOffset, updatedCaret) = putTextInternal(
-        editor, updated, context, text.copiedText.text, text.typeInRegister, selectionType,
+        editor, updated, context, textToPut, text.typeInRegister, selectionType,
         startOffset, data.count, data.indent, data.caretAfterInsertedText,
       )
       updated = updatedCaret
@@ -564,6 +566,39 @@ abstract class VimPutBase : VimPut {
     }
     return updated
   }
+
+  private fun getTextToPut(
+    data: PutData,
+    text: ProcessedTextData,
+    editor: VimEditor,
+    updated: VimCaret,
+  ): String = if (shouldAdjustsIndent(data, text)) {
+    adjustIndentToLine(editor, updated.getBufferPosition().line, text.copiedText.text)
+  } else {
+    text.copiedText.text
+  }
+
+  private fun shouldAdjustsIndent(data: PutData, text: ProcessedTextData) =
+    data.adjustIndentToCurrentLine && text.typeInRegister.isLine
+
+  private fun adjustIndentToLine(editor: VimEditor, line: Int, text: String): String {
+    val indentConfig = editor.indentConfig
+    val textLines = text.split('\n')
+    val firstIndentedLine = textLines.firstOrNull { it.isNotEmpty() } ?: return text
+    val shift = indentConfig.getIndentWidth(editor.getLeadingWhitespace(line)) -
+      indentConfig.getIndentWidth(firstIndentedLine.leadingWhitespace())
+    return textLines.joinToString("\n") { textLine ->
+      if (textLine.isEmpty()) {
+        textLine
+      } else {
+        val leadingWhitespace = textLine.leadingWhitespace()
+        val shiftedWidth = max(0, indentConfig.getIndentWidth(leadingWhitespace) + shift)
+        indentConfig.createIndentBySize(shiftedWidth) + textLine.substring(leadingWhitespace.length)
+      }
+    }
+  }
+
+  private fun String.leadingWhitespace() = takeWhile { it == ' ' || it == '\t' }
 
   @VimLockLabel.SelfSynchronized
   override fun putTextForCaret(
@@ -604,7 +639,7 @@ abstract class VimPutBase : VimPut {
     val visualSelection = data.visualSelection
     val selectionType = visualSelection?.typeInEditor ?: SelectionType.CHARACTER_WISE
     editor.nativeCarets().forEach { fillVirtualSpace(it, data, text) }
-    if (injector.globalOptions().clipboard.contains(OptionConstants.clipboard_ideaput)) {
+    if (!shouldAdjustsIndent(data, text) && injector.globalOptions().clipboard.contains(OptionConstants.clipboard_ideaput)) {
       val idePasteProvider = getProviderForPasteViaIde(editor, text.typeInRegister, data)
       if (idePasteProvider != null) {
         logger.debug("Perform put via idea paste")

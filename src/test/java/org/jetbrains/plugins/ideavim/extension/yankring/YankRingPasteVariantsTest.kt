@@ -65,12 +65,6 @@ class YankRingPasteVariantsTest : VimTestCase() {
     assertState("one two three\ntwo${c}AB")
   }
 
-  /**
-   * Note the pasted line keeps its own indent rather than taking the current line's. In Vim `]p`
-   * adjusts the indent; IdeaVim models it as `indent = false`, meaning "paste raw". That is
-   * IdeaVim's behaviour for plain `]p`, so the test takes it as given rather than asserting Vim's
-   * semantics through the yank ring.
-   */
   // C3
   @TestWithoutNeovim(SkipNeovimReason.PLUGIN)
   @Test
@@ -82,10 +76,10 @@ class YankRingPasteVariantsTest : VimTestCase() {
     typeText("j")
 
     typeText("]p")
-    assertState("foo\nbaz\n    bar\n${c}baz\n")
+    assertState("foo\nbaz\n    bar\n    ${c}baz\n")
 
     typeText("<C-P>")
-    assertState("foo\nbaz\n    bar\n${c}foo\n")
+    assertState("foo\nbaz\n    bar\n    ${c}foo\n")
   }
 
   // C4
