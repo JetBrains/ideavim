@@ -190,10 +190,15 @@ internal object IdeaSpecifics {
             isGreedyToLeft = true
           }
 
+          // Follows the end of the inserted text, so the identifier tail deleted by `<Tab>` is not mistaken for it
+          val completionEndMarker = hostEditor.document.createRangeMarker(caretOffset, caretOffset).apply {
+            isGreedyToRight = true
+          }
+
           completionData = CompletionData(
             completionStartMarker,
+            completionEndMarker,
             completionStartOffset,
-            caretOffset,
             documentLength - charsToRemove
           )
         }
@@ -351,28 +356,31 @@ internal object IdeaSpecifics {
 
     private data class CompletionData(
       val completionStartMarker: RangeMarker,
+      val completionEndMarker: RangeMarker,
       val originalStartOffset: Int,
-      val originalCaretOffset: Int,
       val originalDocumentLength: Int,
     ) {
       fun recordCompletion(editor: Editor) {
-        if (!completionStartMarker.isValid) {
+        if (!completionStartMarker.isValid || !completionEndMarker.isValid) {
           return
         }
 
         val completionStartOffset = completionStartMarker.startOffset
+        val completionEndOffset = completionEndMarker.endOffset
+        if (completionEndOffset < completionStartOffset) {
+          return
+        }
         val caretOffset = editor.caretModel.primaryCaret.offset
-        val completedCharCount =
-          editor.document.textLength - originalDocumentLength - (completionStartOffset - originalStartOffset)
-        val completionEndOffset = completionStartOffset + completedCharCount
+        val completedCharCount = completionEndOffset - completionStartOffset
+        val deletedTailLength = originalDocumentLength + (completionStartOffset - originalStartOffset) +
+          completedCharCount - editor.document.textLength
 
-        val completedText = editor.document.getText(
-          TextRange(
-            completionStartOffset,
-            completionEndOffset
-          )
-        )
+        if (deletedTailLength > 0) {
+          val deleteKey = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0)
+          recordSynthesizedKeys(List(deletedTailLength) { deleteKey })
+        }
 
+        val completedText = editor.document.getText(TextRange(completionStartOffset, completionEndOffset))
         recordSynthesizedKeys(injector.parser.stringToKeys(completedText))
 
         val caretShift = completedCharCount - (caretOffset - completionStartOffset)
@@ -384,6 +392,7 @@ internal object IdeaSpecifics {
 
       fun dispose() {
         completionStartMarker.dispose()
+        completionEndMarker.dispose()
       }
     }
   }
