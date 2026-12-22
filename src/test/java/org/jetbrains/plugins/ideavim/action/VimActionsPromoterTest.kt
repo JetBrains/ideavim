@@ -47,4 +47,24 @@ class VimActionsPromoterTest : VimTestCase() {
 
     assertEquals(listOf(vimWrapper), promoted)
   }
+
+  @Test
+  fun `test vim action wins over IDE action on Ctrl+H used by a window mapping`() {
+    configureByText("${c}foo")
+    enterCommand("nnoremap <C-h> <C-w>h")
+
+    val findInPath = object : AnAction() {
+      override fun actionPerformed(e: AnActionEvent) {}
+    }
+    findInPath.shortcutSet = CustomShortcutSet(KeyboardShortcut(KeyStroke.getKeyStroke("ctrl H"), null))
+    val vimWrapper = AnActionWrapper(VimShortcutKeyAction())
+
+    val context = SimpleDataContext.builder().add(CommonDataKeys.EDITOR, fixture.editor).build()
+    var promoted: List<AnAction>? = null
+    ApplicationManager.getApplication().invokeAndWait {
+      promoted = VimActionsPromoter().promote(listOf(findInPath, vimWrapper), context)
+    }
+
+    assertEquals(listOf(vimWrapper), promoted)
+  }
 }
