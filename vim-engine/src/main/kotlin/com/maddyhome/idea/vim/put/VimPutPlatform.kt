@@ -18,7 +18,7 @@ interface VimPutPlatform {
   /** Indents the lines of [range] and returns the new end offset of the put text */
   fun indentLines(editor: VimEditor, context: ExecutionContext, range: TextRange): Int
 
-  fun notifyAboutIdeaPut(editor: VimEditor)
+  fun notifyAboutIdeaPut(editor: VimEditor?)
 
   /** Puts the text with the paste of the IDE ('ideaput'). Returns false if the IDE can't paste it */
   @VimLockLabel.SelfSynchronized
