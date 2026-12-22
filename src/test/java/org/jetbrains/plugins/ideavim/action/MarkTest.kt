@@ -22,6 +22,21 @@ import kotlin.test.assertNotNull
 
 @Suppress("SpellCheckingInspection")
 class MarkTest : VimTestCase() {
+  @Test
+  fun `test mappings return to the saved position after opening a line`() {
+    configureByText("first line\nseco<caret>nd line\nthird line\n")
+    enterCommand("nnoremap - m`o<Esc>``")
+    enterCommand("nnoremap _ m`O<Esc>``")
+
+    typeText("-")
+    assertState("first line\nseco<caret>nd line\n\nthird line\n")
+    assertState(Mode.NORMAL())
+
+    typeText("_")
+    assertState("first line\n\nseco<caret>nd line\n\nthird line\n")
+    assertState(Mode.NORMAL())
+  }
+
   // |m|
   @Test
   fun testLocalMark() {
