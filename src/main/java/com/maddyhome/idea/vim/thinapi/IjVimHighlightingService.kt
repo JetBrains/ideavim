@@ -22,7 +22,7 @@ import java.awt.Font
 import java.awt.Color as AwtColor
 
 internal class IjHighlightId(
-  internal var ijHighlighter: RangeHighlighter,
+  internal val ijHighlighter: RangeHighlighter,
 ) : HighlightId
 
 private fun Color.toAwtColor(): AwtColor = AwtColor(r, g, b, a)
