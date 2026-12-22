@@ -25,6 +25,12 @@ class InsertBeforeCursorActionTest : VimTestCase() {
     assertCaretsVisualAttributes()
   }
 
+  @TestFor(issues = ["VIM-1515"])
+  @Test
+  fun `test caret moves in normal mode and inserts in insert mode`() {
+    doTest("^i^", "    alpha ${c}bravo", "    ^${c}alpha bravo", Mode.INSERT)
+  }
+
   @TestFor(issues = ["VIM-1603"])
   @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
   @Test
