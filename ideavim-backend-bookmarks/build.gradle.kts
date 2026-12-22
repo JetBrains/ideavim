@@ -52,6 +52,12 @@ dependencies {
   kotlinCompilerPluginClasspath("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin:$kotlinVersion")
   kotlinCompilerPluginClasspath("com.jetbrains.fleet:rpc-compiler-plugin:$fleetRpcVersion")
 
+  testRuntimeOnly(project(":ideavim-common")) // BookmarkRemoteApi and its RPC descriptor
+  testImplementation("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
+  testImplementation("org.junit.jupiter:junit-jupiter-api:6.0.0")
+  testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.0.0")
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.0")
+
   intellijPlatform {
     var useInstaller = "EAP-SNAPSHOT" !in ideaVersion
     if (ideaType == "RD") {
@@ -63,6 +69,10 @@ dependencies {
     bundledModule("intellij.platform.rpc.backend")
     if (bookmarksIsSeparatePlugin) bundledModule("intellij.platform.bookmarks")
   }
+}
+
+tasks.test {
+  useJUnitPlatform()
 }
 
 java {
