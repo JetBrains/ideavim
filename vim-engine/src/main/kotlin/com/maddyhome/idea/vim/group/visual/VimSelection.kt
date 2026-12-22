@@ -31,7 +31,7 @@ import kotlin.math.min
  *   Actually [vimStart] - initial caret position when visual mode entered and [vimEnd] - current caret position.
  *
  * This selection has direction. That means that by moving in left-up direction (e.g. `vbbbb`)
- *   [vimStart] will be greater then [vimEnd].
+ *   [vimStart] will be greater than [vimEnd].
  *
  * All starts are included and ends are excluded
  */
@@ -183,7 +183,7 @@ class VimBlockSelection(
     )
     val lineRange =
       if (startPosition.line > endPosition.line) endPosition.line..startPosition.line else startPosition.line..endPosition.line
-    lineRange.map { line ->
+    lineRange.forEach { line ->
       val start = editor.bufferPositionToOffset(BufferPosition(line, startPosition.column))
       val end = if (toLineEnd) {
         editor.getLineEndOffset(line, true)
