@@ -87,7 +87,7 @@ internal class IjPutPlatform : VimPutPlatform {
     return true
   }
 
-  private fun findPasteProvider(editor: VimEditor, typeInRegister: SelectionType, data: PutData): PasteProvider? {
+  fun findPasteProvider(editor: VimEditor, typeInRegister: SelectionType, data: PutData): PasteProvider? {
     val visualSelection = data.visualSelection
     if (visualSelection != null && visualSelection.typeInEditor.isBlock) return null
     if ((typeInRegister.isLine || typeInRegister.isChar) && data.count == 1) {
@@ -99,7 +99,7 @@ internal class IjPutPlatform : VimPutPlatform {
   }
 
   @VimLockLabel.SelfSynchronized
-  private fun pasteAtCarets(
+  fun pasteAtCarets(
     pasteProvider: PasteProvider,
     vimEditor: VimEditor,
     vimContext: ExecutionContext,
@@ -308,8 +308,8 @@ internal class IjPutPlatform : VimPutPlatform {
     return editor.getLineEndOffset(endLine, true)
   }
 
-  override fun notifyAboutIdeaPut(editor: VimEditor) {
-    val project = editor.ij.project
+  override fun notifyAboutIdeaPut(editor: VimEditor?) {
+    val project = editor?.ij?.project
     if (VimPlugin.getVimState().isIdeaPutNotified || ClipboardOptionHelper.ideaputDisabled ||
       injector.globalOptions().clipboard.contains(OptionConstants.clipboard_ideaput)
     ) {

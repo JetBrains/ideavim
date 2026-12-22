@@ -28,9 +28,9 @@ import com.maddyhome.idea.vim.state.mode.isChar
 import com.maddyhome.idea.vim.state.mode.isLine
 import kotlin.math.min
 
-class VimPutService(private val platform: VimPutPlatform) : VimPut {
+class VimPutService(private val platform: VimPutPlatform) {
   @VimLockLabel.SelfSynchronized
-  override fun putText(
+  fun putText(
     editor: VimEditor,
     context: ExecutionContext,
     data: PutData,
@@ -40,13 +40,13 @@ class VimPutService(private val platform: VimPutPlatform) : VimPut {
     val blockArea = VisualBlockArea.of(editor, data)
     deleteSelections(editor, context, data, modifyRegister)
     val text = prepareText(editor, data) ?: return false
-    putAtAllCarets(editor, context, data, text, blockArea)
+    putAtCarets(editor, context, data, text, blockArea)
     if (updateVisualMarks) markPutText(editor.currentCaret(), data)
     return true
   }
 
   @VimLockLabel.SelfSynchronized
-  override fun putTextForCaret(
+  fun putTextForCaret(
     editor: VimEditor,
     caret: VimCaret,
     context: ExecutionContext,
@@ -112,7 +112,7 @@ class VimPutService(private val platform: VimPutPlatform) : VimPut {
   }
 
   @VimLockLabel.SelfSynchronized
-  private fun putAtAllCarets(
+  fun putAtCarets(
     editor: VimEditor,
     context: ExecutionContext,
     data: PutData,
