@@ -472,6 +472,13 @@ internal object IdeaSpecifics {
             IdeaRefactorModeHelper.correctEditorSelection(templateState.editor)
             adjustCaretIntoTemplateRange(vimEditor)
           } else {
+            if (newIndex >= 0 && !template.myIsInline() && vimEditor.isIdeaRefactorModeSelect &&
+              vimEditor.mode is Mode.INSERT && editor.selectionModel.hasSelection()
+            ) {
+              vimEditor.exitMode()
+              selectTemplateVariable(templateState)
+            }
+
             // The editor places the caret at the exclusive end of the variable. For Visual, unless we've enabled
             // exclusive selection, move it to the inclusive end.
             // Note that "keep" does this as part of IdeaRefactorModeHelper
@@ -510,6 +517,16 @@ internal object IdeaSpecifics {
               }
             }
           }
+        }
+
+        private fun selectTemplateVariable(state: TemplateState) {
+          // Leaving Insert moves the caret and can replay a counted insertion. Restore the updated field.
+          val range = state.currentVariableRange ?: return
+          editor.caretModel.moveToOffset(range.endOffset)
+          editor.selectionModel.setSelection(range.startOffset, range.endOffset)
+          val visualMotion = VimPlugin.getVisualMotion()
+          visualMotion.enterSelectMode(editor.vim, visualMotion.detectSelectionType(editor.vim))
+          KeyHandler.getInstance().reset(editor.vim)
         }
 
         private fun adjustCaretIntoTemplateRange(vimEditor: VimEditor) {

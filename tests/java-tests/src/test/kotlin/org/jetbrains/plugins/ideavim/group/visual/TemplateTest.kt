@@ -1003,6 +1003,125 @@ class TemplateTest : VimJavaTestCase() {
   }
 
   // 'idearefactormode'=select
+  private fun expandColorInInsertMode() {
+    configureByJavaText("\nnext")
+    typeText("i")
+    val manager = TemplateManager.getInstance(fixture.project)
+    val template = manager.createTemplate("c", "user", $$"color: #$COLOR$;")
+    template.addVariable("COLOR", "", "\"000\"", true)
+    startTemplate(manager, template)
+  }
+
+  private fun startNameTemplate() {
+    val manager = TemplateManager.getInstance(fixture.project)
+    val template = manager.createTemplate("vn", "user", $$"$NAME$")
+    template.addVariable("NAME", "", "\"foo\"", true)
+    startTemplate(manager, template)
+  }
+
+  @Test
+  fun `test escape from template records last insertion`() {
+    configureByJavaText("")
+    typeText("iX")
+    startNameTemplate()
+    typeText("<Esc>")
+    assertRegister('.', "Xfoo")
+  }
+
+  @Test
+  fun `test gi returns to template insertion point`() {
+    expandColorInInsertMode()
+    typeText("<Esc>", "j", "gi")
+    assertState("color: #000${c};\nnext")
+  }
+
+  @Test
+  fun `test dot repeats typed prefix before template expansion`() {
+    configureByJavaText("\nnext")
+    typeText("iX")
+    startNameTemplate()
+    typeText("<Esc>", "j0")
+    assertMode(Mode.NORMAL())
+    typeText(".")
+    assertEquals("Xfoo\nXnext", fixture.editor.document.text)
+  }
+
+  @Test
+  fun `test dot repeats text replacing a template variable`() {
+    expandColorInInsertMode()
+    typeText("abc", "<Esc>", "j0", ".")
+    assertEquals("color: #abc;\nabcnext", fixture.editor.document.text)
+  }
+
+  @Test
+  fun `test escape from counted template insertion`() {
+    configureByJavaText("")
+    typeText("2i")
+    startNameTemplate()
+    typeText("<Esc>")
+    assertEquals("foofoo", fixture.editor.document.text)
+  }
+
+  @Test
+  fun `test escape from block template insertion`() {
+    configureByJavaText("x\ny")
+    typeText("<C-V>jI")
+    startNameTemplate()
+    typeText("<Esc>")
+    assertEquals("foox\nfooy", fixture.editor.document.text)
+  }
+
+  @Test
+  fun `test navigating template fields after typing in Insert mode`() {
+    configureByJavaText("")
+    typeText("i")
+    val manager = TemplateManager.getInstance(fixture.project)
+    val template = manager.createTemplate("vn", "user", $$"$V1$ = $V2$;")
+    template.addVariable("V1", "", "\"foo\"", true)
+    template.addVariable("V2", "", "\"239\"", true)
+    startTemplate(manager, template)
+    typeText("bar")
+    moveToNextVariable()
+    assertState("bar = ${s}239${c}${se};")
+    moveToPreviousVariable()
+    assertState("${s}bar${c}${se} = 239;")
+    typeText("<Esc>")
+    assertMode(Mode.NORMAL())
+  }
+
+  @Test
+  fun `test escape from a template variable expanded in Insert mode enters Normal mode`() {
+    expandColorInInsertMode()
+    assertMode(Mode.SELECT(SelectionType.CHARACTER_WISE))
+    assertState("color: #${s}000${c}${se};\nnext")
+
+    typeText("<Esc>")
+
+    assertMode(Mode.NORMAL())
+    assertState("color: #000${c};\nnext")
+    assertTemplateActive()
+  }
+
+  @Test
+  fun `test escape from manual selection inside a template returns to Insert mode`() {
+    configureByJavaText("")
+    enterCommand("set selectmode=key keymodel=startsel,stopsel")
+    typeText("i")
+    val manager = TemplateManager.getInstance(fixture.project)
+    val template = manager.createTemplate("vn", "user", $$"var $NAME$;")
+    template.addVariable("NAME", "", "\"foo\"", true)
+
+    startTemplate(manager, template)
+    typeText("<Left>", "<S-Right><S-Right><S-Right>")
+    assertMode(Mode.SELECT(SelectionType.CHARACTER_WISE, returnTo = Mode.INSERT))
+    assertState("var ${s}foo${c}${se};")
+
+    typeText("<Esc>")
+
+    assertMode(Mode.INSERT)
+    assertTemplateActive()
+  }
+
   @Test
   fun `test template with select option enters Select mode for each variable and ends in Insert mode`() {
     configureByJavaText("")
@@ -1472,6 +1591,13 @@ class TemplateTest : VimJavaTestCase() {
     }
 
     // The selection (and Vim mode) is not guaranteed to be updated. We've just waited long enough for it to be change
+    waitUntilSelectionUpdated(fixture.editor)
+  }
+
+  private fun moveToPreviousVariable() {
+    ApplicationManager.getApplication().invokeAndWait {
+      checkNotNull(TemplateManagerImpl.getTemplateState(fixture.editor)).previousTab()
+    }
     waitUntilSelectionUpdated(fixture.editor)
   }
 
