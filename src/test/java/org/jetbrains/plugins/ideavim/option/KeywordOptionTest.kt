@@ -95,6 +95,13 @@ class KeywordOptionTest : VimTestCase() {
   }
 
   @Test
+  fun testTrailingCommaIsInvalid() {
+    setKeyword("a,")
+    assertPluginError(true)
+    assertPluginErrorMessage("E474: Invalid argument: iskeyword=a,")
+  }
+
+  @Test
   fun testTwoAdjacentLettersAreInvalid() {
     setKeyword("ab")
     assertPluginError(true)
