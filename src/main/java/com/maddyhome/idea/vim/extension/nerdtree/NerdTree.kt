@@ -13,6 +13,7 @@ import com.intellij.ide.projectView.impl.ProjectViewImpl
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.startup.ProjectActivity
@@ -122,9 +123,10 @@ internal class NerdTree : VimExtension {
       enabled = false
       // TODO remove ex-commands
       ProjectManager.getInstance().openProjects.forEach { project ->
+        val dispatcher = project.serviceIfCreated<NerdDispatcher>() ?: return@forEach
         val component = (ProjectView.getInstance(project) as ProjectViewImpl).component
         if (component != null) {
-          NerdDispatcher.getInstance(project).unregisterCustomShortcutSet(component)
+          dispatcher.unregisterCustomShortcutSet(component)
         } else {
           LOG.error("$project: project view component is null")
         }
