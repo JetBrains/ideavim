@@ -121,6 +121,17 @@ class LoadKeymapCommandTest : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.MAPPING)
   @Test
+  fun `test loadkeymap parses columns aligned with extra white space`() {
+    configureByText("\n")
+    // Keymap files often align the columns with several spaces or tabs, and a row may be indented.
+    sourceScript("loadkeymap\na  x  DESCRIPTION\nb\t\ty\tDESCRIPTION\n  c z\n")
+    assertMappingExists("a", "x", MappingMode.L)
+    assertMappingExists("b", "y", MappingMode.L)
+    assertMappingExists("c", "z", MappingMode.L)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.MAPPING)
+  @Test
   fun `test loadkeymap drops the description column when typed`() {
     configureByText("${c}\n")
     sourceScript(
