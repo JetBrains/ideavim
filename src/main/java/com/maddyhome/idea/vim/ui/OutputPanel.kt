@@ -235,7 +235,9 @@ internal class OutputPanel private constructor(private val editor: Editor) : JBP
       scrollPane.border = null
       promptComponent.foreground = textPane.foreground
       statusComponent.foreground = textPane.foreground
-      positionPanel(isInitialPosition = false)
+      if (active) {
+        positionPanel(isInitialPosition = false)
+      }
     }
   }
 
@@ -535,7 +537,7 @@ internal class OutputPanel private constructor(private val editor: Editor) : JBP
     return SwingUtilities.getAncestorOfClass(JScrollPane::class.java, editor.contentComponent) as? JScrollPane
   }
 
-  private fun getTextAreaWidth(panelWidth: Int = width): Int {
+  private fun getTextAreaWidth(panelWidth: Int = getMaxPanelSize()?.width ?: width): Int {
     val availableWidth = when {
       scrollPane.viewport.width > 0 -> scrollPane.viewport.width
       panelWidth > 0 -> panelWidth - getStatusComponentWidth()
