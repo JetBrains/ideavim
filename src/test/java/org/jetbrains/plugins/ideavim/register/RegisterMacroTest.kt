@@ -31,4 +31,23 @@ class RegisterMacroTest : VimTestCase() {
       """.trimMargin()
     )
   }
+
+  @Test
+  fun `test that a macro recorded in register 0 can be played back`() {
+    doTest(
+      "q0\$as<esc><down>as<esc>q<down>@0",
+      """
+        1
+        2
+        3
+        4
+      """.trimMargin(),
+      """
+        1s
+        2s
+        3s
+        4s
+      """.trimMargin()
+    )
+  }
 }
