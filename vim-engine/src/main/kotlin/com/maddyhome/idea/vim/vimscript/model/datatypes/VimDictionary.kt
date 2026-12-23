@@ -51,20 +51,26 @@ class VimDictionary(val dictionary: LinkedHashMap<VimString, VimDataType>) : Vim
     }
     else {
       visited.add(this)
-      builder.run {
-        append("{")
-        var count = 0
-        dictionary.forEach { (key, value) ->
-          if (count > 0) append(", ")
-          if (value is VimString) {
-            append("'${key.value}': '${value.value}'")
-          } else {
-            append("'${key.value}': ")
-            value.buildOutputString(this, visited)
+      try {
+        builder.run {
+          append("{")
+          var count = 0
+          dictionary.forEach { (key, value) ->
+            if (count > 0) append(", ")
+            if (value is VimString) {
+              append("'${key.value}': '${value.value}'")
+            } else {
+              append("'${key.value}': ")
+              value.buildOutputString(this, visited)
+            }
+            count++
           }
-          count++
+          append("}")
         }
-        append("}")
+      } finally {
+        // Only ancestors count as recursive. The same dictionary used again elsewhere is not
+        // recursive and should be printed in full each time.
+        visited.remove(this)
       }
     }
   }
@@ -82,7 +88,7 @@ class VimDictionary(val dictionary: LinkedHashMap<VimString, VimDataType>) : Vim
       var count = 0
       dictionary.forEach { (key, value) ->
         if (count > 0) append(", ")
-        append("'").append(key.value).append("'")
+        append("'").append(key.value).append("': ")
         if (value is VimString) {
           append("'").append(value.value).append("'")
         }
