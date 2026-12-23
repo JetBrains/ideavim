@@ -24,10 +24,10 @@ val Mode.hasVisualSelection
 /**
  * The [Mode.returnTo] target when a platform selection change enters Visual or Select mode.
  *
- * If the editor was already in Visual or Select, return to the prior mode instead of nesting
- * `VISUAL(returnTo = VISUAL(...))`, which is not a valid mode construction.
+ * A new selection replaces the previous selection or cancels a pending operator.
  */
-fun Mode.returnToAfterSelectionChange(): Mode = if (hasVisualSelection) returnTo else this
+fun Mode.returnToAfterSelectionChange(): Mode =
+  if (hasVisualSelection || this is Mode.OP_PENDING) returnTo else this
 
 val Mode.inNormalMode: Boolean
   get() = this is Mode.NORMAL

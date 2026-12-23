@@ -36,6 +36,23 @@ import kotlin.test.assertFalse
 class NonVimVisualChangeTest : VimTestCase() {
   @TestWithoutNeovim(reason = SkipNeovimReason.NOT_VIM_TESTING)
   @Test
+  fun `test mouse selection cancels pending delete`() {
+    configureByText("${c}alpha bravo charlie")
+    typeText("d")
+    assertMode(Mode.OP_PENDING(Mode.NORMAL()))
+    ApplicationManager.getApplication().invokeAndWait {
+      fixture.editor.selectionModel.setSelection(0, 5)
+      val mode = IdeaSelectionControl.predictMode(fixture.editor, VimListenerManager.SelectionSource.MOUSE)
+      assertEquals(Mode.VISUAL(SelectionType.CHARACTER_WISE), mode)
+    }
+    waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE))
+    typeText("<Esc>")
+    assertMode(Mode.NORMAL())
+    assertEquals("alpha bravo charlie", fixture.editor.document.text)
+  }
+
+  @TestWithoutNeovim(reason = SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
   fun `test save mode after removing text`() {
     // PyCharm uses BackspaceHandler.deleteToTargetPosition to remove indent
     // See https://github.com/JetBrains/ideavim/pull/186#issuecomment-486656093
