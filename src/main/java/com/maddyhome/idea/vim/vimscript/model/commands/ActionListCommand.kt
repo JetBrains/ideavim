@@ -10,6 +10,7 @@ package com.maddyhome.idea.vim.vimscript.model.commands
 
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.KeyboardShortcut
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.vim.annotations.ExCommand
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.ImmutableVimCaret
@@ -45,7 +46,11 @@ internal data class ActionListCommand(val range: Range, val modifier: CommandMod
       .sortedWith(String.CASE_INSENSITIVE_ORDER)
       .map { actionName ->
         val shortcuts = actionManager.getAction(actionName).shortcutSet.shortcuts.joinToString(" ") {
-          if (it is KeyboardShortcut) injector.parser.toKeyNotation(it.firstKeyStroke) else it.toString()
+          if (it is KeyboardShortcut) {
+            injector.parser.toKeyNotation(it.firstKeyStroke)
+          } else {
+            KeymapUtil.getShortcutText(it)
+          }
         }
         if (shortcuts.isBlank()) actionName else "${actionName.padEnd(50)} $shortcuts"
       }

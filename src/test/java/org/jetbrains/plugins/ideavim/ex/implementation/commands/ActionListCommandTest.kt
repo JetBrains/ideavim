@@ -8,11 +8,13 @@
 package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.MouseShortcut
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.TextEditor
+import com.intellij.openapi.keymap.KeymapUtil
 import com.maddyhome.idea.vim.vimscript.model.commands.ActionListBuffer
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.helper.CmdwinKeys
@@ -27,6 +29,19 @@ import kotlin.test.assertTrue
 
 @Suppress("SpellCheckingInspection")
 class ActionListCommandTest : VimTestCase() {
+  @Test
+  fun `mouse shortcuts use the IDE display text`() {
+    configureByText("\n")
+    val actionId = "EditorAddOrRemoveCaret"
+    val shortcuts = ActionManager.getInstance().getAction(actionId).shortcutSet.shortcuts
+    val mouse = shortcuts.filterIsInstance<MouseShortcut>().first()
+
+    typeText(commandToKeys("actionlist $actionId"))
+
+    val line = parseActionListOutput().single { it.startsWith("$actionId ") }
+    assertTrue(line.contains(KeymapUtil.getShortcutText(mouse)), line)
+  }
+
   @Test
   fun testListAllActions() {
     configureByText("\n")
