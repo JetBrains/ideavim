@@ -13,6 +13,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.KeyboardShortcut
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.options.advanced.AdvancedSettings
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.ui.TreeSpeedSearch
@@ -38,6 +39,17 @@ import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 
 class NerdTreeTest : VimTestCase() {
+  @Test
+  fun `test disposing an unused extension does not create the dispatcher`() {
+    onEdt {
+      assertNull(fixture.project.serviceIfCreated<NerdTree.NerdDispatcher>())
+
+      NerdTree().dispose()
+
+      assertNull(fixture.project.serviceIfCreated<NerdTree.NerdDispatcher>())
+    }
+  }
+
   @Test
   fun `test collapse recursively advanced setting id`() {
     assertDoesNotThrow {
