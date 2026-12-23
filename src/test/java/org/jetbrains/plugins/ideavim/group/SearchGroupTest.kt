@@ -254,6 +254,21 @@ class SearchGroupTest : VimTestCase() {
   }
 
   @Test
+  fun `test search with count and no matches`() {
+    configureByText(
+      """
+        one
+        ${c}two
+        three
+      """.trimIndent()
+    )
+    typeText("2", "/banana<CR>")
+    assertPluginError(true)
+    assertPluginErrorMessage("E486: Pattern not found: banana")
+    assertPosition(1, 0)
+  }
+
+  @Test
   fun `test backwards search with wrapscan`() {
     doTest(
       searchCommand("?three"),

@@ -329,16 +329,16 @@ abstract class VimSearchHelperBase : VimSearchHelper {
     }
 
     if (result is VimMatchResult.Failure) {
-      if (!showMessages) {
-        return null
+      if (showMessages) {
+        if (wrap) {
+          injector.messages.showErrorMessage(editor, injector.messages.message("E486", pattern))
+        } else if (dir === Direction.FORWARDS) {
+          injector.messages.showErrorMessage(editor, injector.messages.message("E385", pattern))
+        } else {
+          injector.messages.showErrorMessage(editor, injector.messages.message("E384", pattern))
+        }
       }
-      if (wrap) {
-        injector.messages.showErrorMessage(editor, injector.messages.message("E486", pattern))
-      } else if (dir === Direction.FORWARDS) {
-        injector.messages.showErrorMessage(editor, injector.messages.message("E385", pattern))
-      } else {
-        injector.messages.showErrorMessage(editor, injector.messages.message("E384", pattern))
-      }
+      return null
     }
 
     // When trying to find the end position for a match, we're allowed to match the current position. But if we do that
