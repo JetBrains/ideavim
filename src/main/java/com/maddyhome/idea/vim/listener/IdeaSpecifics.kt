@@ -440,106 +440,108 @@ internal object IdeaSpecifics {
       if (VimPlugin.isNotEnabled()) return
       val editor = state.editor ?: return
 
-      state.addTemplateStateListener(object : TemplateEditingAdapter() {
-        override fun currentVariableChanged(
-          templateState: TemplateState,
-          template: Template?,
-          oldIndex: Int,
-          newIndex: Int,
+      state.addTemplateStateListener(TemplateVariableListener(editor))
+    }
+
+    private class TemplateVariableListener(private val editor: Editor) : TemplateEditingAdapter() {
+      private val vimEditor: VimEditor = editor.vim
+
+      override fun currentVariableChanged(
+        templateState: TemplateState,
+        template: Template?,
+        oldIndex: Int,
+        newIndex: Int,
+      ) {
+        // The end marker is not a variable, even when the template has no editable fields.
+        val atEnd = newIndex == -1
+        when {
+          vimEditor.isIdeaRefactorModeKeep -> keepMode(templateState)
+          vimEditor.isIdeaRefactorModeSelect -> {
+            val isInline = template is TemplateImpl && template.isInline
+            updateSelectMode(templateState, atEnd, isInline)
+          }
+          else -> updateVisualMode(templateState, atEnd)
+        }
+      }
+
+      private fun keepMode(state: TemplateState) {
+        // Restore the mode before syncing the editor selection. Template selection changes can alter it.
+        modeBeforeAction?.let { savedMode ->
+          if (vimEditor.mode != savedMode) vimEditor.mode = savedMode
+        }
+        IdeaRefactorModeHelper.correctEditorSelection(state.editor)
+        adjustCaretIntoTemplateRange()
+      }
+
+      private fun updateSelectMode(state: TemplateState, atEnd: Boolean, isInline: Boolean) {
+        when {
+          atEnd && isInline -> finishRename()
+          atEnd || hasNoSelection() -> enterInsertMode()
+          !isInline && vimEditor.mode is Mode.INSERT && editor.selectionModel.hasSelection() -> {
+            exitMode()
+            selectTemplateVariable(state)
+          }
+        }
+      }
+
+      private fun updateVisualMode(state: TemplateState, atEnd: Boolean) {
+        val selection = editor.selectionModel
+        // The IDE places the caret at the exclusive end of the variable.
+        if (selection.hasSelection() && state.currentVariableRange?.endOffset == editor.caretModel.offset &&
+          !injector.options(vimEditor).selection.contains("exclusive")
         ) {
-          fun VimEditor.exitMode() = when (this.mode) {
-            is Mode.SELECT -> this.exitSelectMode(adjustCaretPosition = false)
-            is Mode.VISUAL -> this.exitVisualMode()
-            is Mode.INSERT -> this.exitInsertMode(injector.executionContextManager.getEditorExecutionContext(this))
-            else -> Unit
-          }
+          vimEditor.primaryCaret().moveToInlayAwareOffset((selection.selectionEnd - 1).coerceAtLeast(selection.selectionStart))
+        }
+        if (atEnd || hasNoSelection()) vimEditor.mode = Mode.NORMAL()
+      }
 
-          fun Template?.myIsInline() = this is TemplateImpl && this.isInline
+      // Moving between empty fields produces no selection event for IdeaSelectionControl.
+      private fun hasNoSelection() = !editor.selectionModel.hasSelection() && !vimEditor.mode.hasVisualSelection
 
-          val vimEditor = editor.vim
+      private fun finishRename() {
+        if (vimEditor.mode is Mode.NORMAL) return
+        exitMode()
+        vimEditor.mode = Mode.NORMAL()
+      }
 
-          // This function is called when moving between variables. It is called with oldIndex == -1 when moving to the
-          // first variable, and newIndex == -1 just before ending, when moving to the end of the template text, or to
-          // $END$ (which is treated as a segment, but not a variable). If there are no variables, it is called with
-          // oldIndex == newIndex == -1.
-          if (vimEditor.isIdeaRefactorModeKeep) {
-            // Restore the mode captured before the current action (see IdeaSpecifics.modeBeforeAction) in case the
-            // template's selection churn drifted it. Must run before correctEditorSelection, which syncs the editor
-            // selection to whatever the current Vim mode is.
-            modeBeforeAction?.let { savedMode ->
-              if (vimEditor.mode != savedMode) vimEditor.mode = savedMode
-            }
-            IdeaRefactorModeHelper.correctEditorSelection(templateState.editor)
-            adjustCaretIntoTemplateRange(vimEditor)
-          } else {
-            if (newIndex >= 0 && !template.myIsInline() && vimEditor.isIdeaRefactorModeSelect &&
-              vimEditor.mode is Mode.INSERT && editor.selectionModel.hasSelection()
-            ) {
-              vimEditor.exitMode()
-              selectTemplateVariable(templateState)
-            }
+      private fun enterInsertMode() {
+        if (vimEditor.mode is Mode.INSERT) return
+        exitMode()
+        injector.application.runReadAction {
+          val context = injector.executionContextManager.getEditorExecutionContext(vimEditor)
+          VimPlugin.getChange().insertBeforeCaret(vimEditor, context)
+        }
+      }
 
-            // The editor places the caret at the exclusive end of the variable. For Visual, unless we've enabled
-            // exclusive selection, move it to the inclusive end.
-            // Note that "keep" does this as part of IdeaRefactorModeHelper
-            if (editor.selectionModel.hasSelection()
-              && !editor.vim.isIdeaRefactorModeSelect
-              && templateState.currentVariableRange?.endOffset == editor.caretModel.offset
-              && !injector.options(vimEditor).selection.contains("exclusive")
-            ) {
-              vimEditor.primaryCaret()
-                .moveToInlayAwareOffset((editor.selectionModel.selectionEnd - 1).coerceAtLeast(editor.selectionModel.selectionStart))
-            }
+      private fun exitMode() {
+        when (vimEditor.mode) {
+          is Mode.SELECT -> vimEditor.exitSelectMode(adjustCaretPosition = false)
+          is Mode.VISUAL -> vimEditor.exitVisualMode()
+          is Mode.INSERT -> vimEditor.exitInsertMode(injector.executionContextManager.getEditorExecutionContext(vimEditor))
+          else -> Unit
+        }
+      }
 
-            if (newIndex == -1 && template.myIsInline() && vimEditor.isIdeaRefactorModeSelect) {
-              // Rename refactoring has just completed with 'idearefactormode' in "select". Return to Normal instead of
-              // our default behaviour of switching to Insert
-              if (vimEditor.mode !is Mode.NORMAL) {
-                vimEditor.exitMode()
-                vimEditor.mode = Mode.NORMAL()
-              }
-            } else {
-              // IdeaSelectionControl will not be called if we're moving to a new variable with no change in selection.
-              // And if we're moving to the end of the template, the change in selection will reset us to Normal because
-              // IdeaSelectionControl will be called when the template is no longer active.
-              if ((!editor.selectionModel.hasSelection() && !vimEditor.mode.hasVisualSelection) || newIndex == -1) {
-                if (vimEditor.isIdeaRefactorModeSelect) {
-                  if (vimEditor.mode !is Mode.INSERT) {
-                    vimEditor.exitMode()
-                    injector.application.runReadAction {
-                      val context = injector.executionContextManager.getEditorExecutionContext(editor.vim)
-                      VimPlugin.getChange().insertBeforeCaret(editor.vim, context)
-                    }
-                  }
-                } else {
-                  vimEditor.mode = Mode.NORMAL()
-                }
-              }
-            }
+      private fun selectTemplateVariable(state: TemplateState) {
+        // Leaving Insert moves the caret and can replay a counted insertion. Restore the updated field.
+        val range = state.currentVariableRange ?: return
+        editor.caretModel.moveToOffset(range.endOffset)
+        editor.selectionModel.setSelection(range.startOffset, range.endOffset)
+        val visualMotion = VimPlugin.getVisualMotion()
+        visualMotion.enterSelectMode(vimEditor, visualMotion.detectSelectionType(vimEditor))
+        KeyHandler.getInstance().reset(vimEditor)
+      }
+
+      private fun adjustCaretIntoTemplateRange() {
+        ApplicationManager.getApplication().invokeLater {
+          if (editor.isDisposed) return@invokeLater
+          if (vimEditor.mode !is Mode.NORMAL) return@invokeLater
+          val range = TemplateManagerImpl.getTemplateState(editor)?.currentVariableRange ?: return@invokeLater
+          if (!range.isEmpty && editor.caretModel.offset >= range.endOffset) {
+            editor.caretModel.moveToOffset(range.endOffset - 1)
           }
         }
-
-        private fun selectTemplateVariable(state: TemplateState) {
-          // Leaving Insert moves the caret and can replay a counted insertion. Restore the updated field.
-          val range = state.currentVariableRange ?: return
-          editor.caretModel.moveToOffset(range.endOffset)
-          editor.selectionModel.setSelection(range.startOffset, range.endOffset)
-          val visualMotion = VimPlugin.getVisualMotion()
-          visualMotion.enterSelectMode(editor.vim, visualMotion.detectSelectionType(editor.vim))
-          KeyHandler.getInstance().reset(editor.vim)
-        }
-
-        private fun adjustCaretIntoTemplateRange(vimEditor: VimEditor) {
-          ApplicationManager.getApplication().invokeLater {
-            if (editor.isDisposed) return@invokeLater
-            if (vimEditor.mode !is Mode.NORMAL) return@invokeLater
-            val range = TemplateManagerImpl.getTemplateState(editor)?.currentVariableRange ?: return@invokeLater
-            if (!range.isEmpty && editor.caretModel.offset >= range.endOffset) {
-              editor.caretModel.moveToOffset(range.endOffset - 1)
-            }
-          }
-        }
-      })
+      }
     }
   }
   //endregion
