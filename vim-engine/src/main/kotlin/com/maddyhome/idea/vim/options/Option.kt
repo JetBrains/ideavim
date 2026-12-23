@@ -225,6 +225,9 @@ open class StringListOption(
   }
 
   open fun appendValue(currentValue: VimString, value: VimString): VimString {
+    if (value.value.isEmpty()) {
+      return currentValue
+    }
     val valuesToAppend = split(value.value)
     val elements = split(currentValue.value).toMutableList()
     if (Collections.indexOfSubList(elements, valuesToAppend) != -1) {
@@ -234,6 +237,9 @@ open class StringListOption(
   }
 
   open fun prependValue(currentValue: VimString, value: VimString): VimString {
+    if (value.value.isEmpty()) {
+      return currentValue
+    }
     val valuesToPrepend = split(value.value)
     val elements = split(currentValue.value).toMutableList()
     if (Collections.indexOfSubList(elements, valuesToPrepend) != -1) {
@@ -243,11 +249,18 @@ open class StringListOption(
   }
 
   open fun removeValue(currentValue: VimString, value: VimString): VimString {
+    if (value.value.isEmpty()) {
+      return currentValue
+    }
     val valuesToRemove = split(value.value)
     val elements = split(currentValue.value).toMutableList()
-    if (Collections.indexOfSubList(elements, valuesToRemove) != -1) {
-      elements.removeAll(valuesToRemove)
+    val index = Collections.indexOfSubList(elements, valuesToRemove)
+    if (index == -1) {
+      return currentValue
     }
+    // Only remove the matching sequence. The same values may occur again elsewhere in the list,
+    // and those occurrences should be left alone.
+    elements.subList(index, index + valuesToRemove.size).clear()
     return VimString(elements.joinToString(separator = ","))
   }
 
@@ -302,13 +315,18 @@ open class KeyValuePairOption(
 
   protected open fun checkIfPairValid(key: String, value: String, token: String) {}
 
-  fun splitToPairs(string: String): List<Pair<String, String?>> = split(string).map {
-    val index = it.indexOf(':')
-    if (index == -1) {
-      Pair(it, null)
+  fun splitToPairs(string: String): List<Pair<String, String?>> {
+    if (string.isEmpty()) {
+      return emptyList()
     }
-    else {
-      Pair(it.substring(0, index), it.substring(index + 1))
+    return split(string).map {
+      val index = it.indexOf(':')
+      if (index == -1) {
+        Pair(it, null)
+      }
+      else {
+        Pair(it.substring(0, index), it.substring(index + 1))
+      }
     }
   }
 
