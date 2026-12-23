@@ -23,6 +23,21 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Features:
+* [VIM-1020](https://youtrack.jetbrains.com/issue/VIM-1020) Added [`:wincmd`](https://vimhelp.org/windows.txt.html#%3Awincmd), which runs a `CTRL-W` window command, e.g. `:wincmd w` or `:2wincmd w`
+
+### Fixes:
+* [VIM-1417](https://youtrack.jetbrains.com/issue/VIM-1417) Fixed `]p`, `[p`, `]P` and `[P` keeping the indent the text had when it was yanked. The put lines now get the indent of the current line
+* [VIM-4385](https://youtrack.jetbrains.com/issue/VIM-4385) Fixed the editor freezing on a search pattern that backtracks for a long time, such as `\v(a+)+b`. Search highlighting and incsearch give up on such a pattern, and a slow `/`, `n` or `*` can be stopped with `<Esc>`
+* [VIM-4390](https://youtrack.jetbrains.com/issue/VIM-4390) Fixed `j` and `k` not keeping the caret's screen column across inline inlays of different widths, such as parameter hints or the cell padding of Markdown tables
+* [VIM-1302](https://youtrack.jetbrains.com/issue/VIM-1302) Fixed `M` moving one line below the middle in a file shorter than the window
+* [VIM-4388](https://youtrack.jetbrains.com/issue/VIM-4388) Fixed text typed in a live template or rename being inserted several times, or the IDE freezing, on `<Esc>` after a command with a count such as `5j`
+* [VIM-4366](https://youtrack.jetbrains.com/issue/VIM-4366) Fixed `.` and macros repeating a truncated insert, or an error, after accepting a completion with Tab that replaces the rest of the word
+* [VIM-4393](https://youtrack.jetbrains.com/issue/VIM-4393) Fixed the IDE freezing on startup on macOS while IdeaVim checked the key repeat setting
+* [VIM-4394](https://youtrack.jetbrains.com/issue/VIM-4394) Fixed an error when setting a global mark with `'ideamarks'` enabled in 2026.2 and later
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
