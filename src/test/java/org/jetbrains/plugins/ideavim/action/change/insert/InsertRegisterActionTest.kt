@@ -9,9 +9,11 @@
 package org.jetbrains.plugins.ideavim.action.change.insert
 
 import com.intellij.ide.highlighter.XmlFileType
+import com.intellij.openapi.ide.CopyPasteManager
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
+import java.awt.datatransfer.StringSelection
 
 class InsertRegisterActionTest : VimTestCase() {
   @Test
@@ -35,5 +37,23 @@ class InsertRegisterActionTest : VimTestCase() {
       Mode.INSERT,
       XmlFileType.INSTANCE,
     )
+  }
+
+  @Test
+  fun `test inserting Python class from clipboard preserves method parameters`() {
+    val code = """
+      |class Example:
+      |    def method(self):
+      |        pass
+      |
+      |    def other(self, value):
+      |        return value
+    """.trimMargin()
+    configureByText(c)
+    CopyPasteManager.getInstance().setContents(StringSelection(code))
+
+    typeText("i<C-R>+")
+
+    assertState("$code$c")
   }
 }
