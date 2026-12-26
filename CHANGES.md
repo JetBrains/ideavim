@@ -23,6 +23,24 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Features:
+* [VIM-1020](https://youtrack.jetbrains.com/issue/VIM-1020) Added [`:wincmd`](https://vimhelp.org/windows.txt.html#%3Awincmd), which runs a `CTRL-W` window command, e.g. `:wincmd w` or `:wincmd v`. A count can come before the command or the argument, e.g. `:2wincmd w` or `:wincmd 2 w`
+
+### Fixes:
+* [VIM-1417](https://youtrack.jetbrains.com/issue/VIM-1417) Fixed [`]p`](https://vimhelp.org/change.txt.html#%5Dp), `[p`, `]P` and `[P` keeping the indent the text had when it was yanked. The put lines now get the indent of the current line
+* [VIM-1302](https://youtrack.jetbrains.com/issue/VIM-1302) Fixed `M` moving one line below the middle in a file shorter than the window
+* [VIM-4366](https://youtrack.jetbrains.com/issue/VIM-4366) Fixed an error, or a truncated `.` repeat, after accepting a completion with Tab that replaces the rest of the identifier
+* [VIM-4388](https://youtrack.jetbrains.com/issue/VIM-4388) Fixed the IDE freezing on `<Esc>` from a live template or rename started after a command with a large count, as the typed text was repeated that many times
+* [VIM-1694](https://youtrack.jetbrains.com/issue/VIM-1694) Fixed the first `<Esc>` from a selected live template field going back to Insert mode instead of Normal mode
+* [VIM-4345](https://youtrack.jetbrains.com/issue/VIM-4345) Fixed selecting text with the mouse while an operator such as `d` is pending leaving IdeaVim in a broken mode. The operator is now cancelled
+* [VIM-4394](https://youtrack.jetbrains.com/issue/VIM-4394) Fixed an error when setting a global mark with `ideamarks` enabled in 2026.2 and later
+* [VIM-4393](https://youtrack.jetbrains.com/issue/VIM-4393) Fixed the IDE freezing on startup on macOS while IdeaVim checks the key repeat setting
+* [VIM-4258](https://youtrack.jetbrains.com/issue/VIM-4258) Fixed an error when changing the IDE theme after the output panel had been shown
+* [VIM-4192](https://youtrack.jetbrains.com/issue/VIM-4192) Fixed an error from the `NERDTree` extension when IdeaVim is disabled or unloaded
+* [VIM-1594](https://youtrack.jetbrains.com/issue/VIM-1594) Fixed `:actionlist` showing mouse shortcuts as internal codes. They are now shown as in the IDE keymap
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
@@ -91,6 +109,10 @@ usual beta standards.
 * [VIM-3438](https://youtrack.jetbrains.com/issue/VIM-3438) Fixed an error from `]m` and `[m` in Java classes with Lombok annotations such as `@Slf4j`
 * [VIM-3294](https://youtrack.jetbrains.com/issue/VIM-3294) Fixed `%` finding no match for a brace in an interpolated string such as `$"{ S(" ") } "`
 * [VIM-2959](https://youtrack.jetbrains.com/issue/VIM-2959) Fixed a mouse drag that starts on the last character of a line leaving that character out of the selection
+* [VIM-4390](https://youtrack.jetbrains.com/issue/VIM-4390) Fixed `j` and `k` not keeping the caret's position on screen across lines with inline hints of different widths, such as aligned Markdown tables or parameter hints
+* [VIM-4385](https://youtrack.jetbrains.com/issue/VIM-4385) Fixed the editor freezing when searching or highlighting a pattern that backtracks a lot, such as `\v(a+)+b`. Highlighting now gives up on such a pattern, and a long search can be stopped with `<Esc>`
+* [VIM-4387](https://youtrack.jetbrains.com/issue/VIM-4387) Fixed `.ideavimrc` taking seconds to load when a `let` uses a long variable name with many underscores
+* [VIM-4392](https://youtrack.jetbrains.com/issue/VIM-4392) Fixed keys not reaching the editor after closing the output of a shell command such as `:!ls` with Enter
 
 ### Changes:
 * [VIM-531](https://youtrack.jetbrains.com/issue/VIM-531) With soft wrap, `j`, `k`, `<Down>` and `<Up>` now move by lines of the file, as in Vim, so a Visual block over a wrapped line covers the right lines. `gj` and `gk` still move by screen lines
