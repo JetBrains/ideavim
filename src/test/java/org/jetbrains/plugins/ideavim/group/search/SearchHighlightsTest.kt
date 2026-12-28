@@ -10,6 +10,7 @@ package org.jetbrains.plugins.ideavim.group.search
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.util.DocumentUtil
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -729,6 +730,29 @@ class SearchHighlightsTest : VimTestCase() {
     }
 
     assertNoSearchHighlights()
+  }
+
+  // VIM-4399
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test search highlights are refreshed after bulk document update`() {
+    configureByText("${c}lorem ipsum lorem ipsum")
+    enterCommand("set hlsearch")
+    val pattern = "lorem"
+    enterSearch(pattern)
+
+    ApplicationManager.getApplication().invokeAndWait {
+      WriteCommandAction.runWriteCommandAction(fixture.project) {
+        val document = fixture.editor.document
+        DocumentUtil.executeInBulk(document) {
+          document.insertString(0, "lorem dolor\n")
+          val lastMatch = document.text.lastIndexOf(pattern)
+          document.deleteString(lastMatch, lastMatch + 1)
+        }
+      }
+    }
+
+    assertSearchHighlights(pattern, "«lorem» dolor\n«lorem» ipsum orem ipsum")
   }
 
   /** The lines that have a search highlight on them, as the markup model actually has it. */
