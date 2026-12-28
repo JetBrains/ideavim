@@ -187,4 +187,44 @@ class DeleteVisualActionTest : VimTestCase() {
     """.trimIndent()
     doTest(keys, before, after, Mode.NORMAL())
   }
+
+  // VIM-4396
+  @TestWithoutNeovim(SkipNeovimReason.NOT_VIM_TESTING)
+  @Test
+  fun `test delete IDE selection made in Insert mode stores text in register`() {
+    val selectedText = "alpha "
+    configureByText("${c}${selectedText}bravo charlie")
+    typeText("i")
+    ApplicationManager.getApplication().invokeAndWait {
+      fixture.editor.selectionModel.setSelection(0, selectedText.length)
+    }
+    waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE, returnTo = Mode.INSERT))
+    typeText("d")
+    assertState("${c}bravo charlie")
+    assertMode(Mode.INSERT)
+    assertRegister('"', selectedText)
+    assertRegister('-', selectedText)
+  }
+
+  // VIM-4396
+  @Test
+  fun `test put text deleted in Insert Visual mode`() {
+    doTest(
+      listOf("i", "<C-O>v", "e", "d", "<Esc>", "$", "p"),
+      "${c}alpha bravo charlie",
+      " bravo charliealph${c}a",
+      Mode.NORMAL(),
+    )
+  }
+
+  // VIM-4396
+  @Test
+  fun `test put text changed in Insert Visual mode`() {
+    doTest(
+      listOf("i", "<C-O>v", "e", "c", "<Esc>", "$", "p"),
+      "${c}alpha bravo charlie",
+      " bravo charliealph${c}a",
+      Mode.NORMAL(),
+    )
+  }
 }

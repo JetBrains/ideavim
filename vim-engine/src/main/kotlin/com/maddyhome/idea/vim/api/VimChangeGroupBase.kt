@@ -204,7 +204,6 @@ abstract class VimChangeGroupBase : VimChangeGroup {
    * @param editor The editor to delete from
    * @param range  The range to delete
    * @param type   The type of deletion
-   * @param saveToRegister True if deleted text should be saved to register
    * @return true if able to delete the text, false if not
    */
   protected fun deleteText(
@@ -213,31 +212,39 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     range: TextRange,
     type: SelectionType?,
     caret: VimCaret,
-    saveToRegister: Boolean = true,
   ): Boolean {
-    var updatedRange = range
-
-    // Fix for https://youtrack.jetbrains.net/issue/VIM-35
-    if (!range.normalize(editor.fileSize().toInt())) {
-      updatedRange = if (range.startOffset == range.endOffset
-        && range.startOffset == editor.fileSize().toInt()
-        && range.startOffset != 0
-      ) {
-        TextRange(range.startOffset - 1, range.endOffset)
-      } else {
-        return false
-      }
-    }
-
-    val isInsertMode = editor.mode is Mode.INSERT || editor.mode == Mode.REPLACE
-    val shouldYank = type != null && !isInsertMode && saveToRegister
-    if (shouldYank && !caret.registerStorage.storeText(editor, context, updatedRange, type, isDelete = true)) {
+    val deletableRange = getDeletableRange(editor, range) ?: return false
+    if (type != null && !caret.registerStorage.storeText(editor, context, deletableRange, type, isDelete = true)) {
       return false
     }
+    removeText(editor, deletableRange, type, caret)
+    return true
+  }
 
-    val startOffsets = updatedRange.startOffsets
-    val endOffsets = updatedRange.endOffsets
-    for (i in updatedRange.size() - 1 downTo 0) {
+  private fun deleteTextWithoutYank(
+    editor: VimEditor,
+    range: TextRange,
+    type: SelectionType?,
+    caret: VimCaret,
+  ): Boolean {
+    val deletableRange = getDeletableRange(editor, range) ?: return false
+    removeText(editor, deletableRange, type, caret)
+    return true
+  }
+
+  private fun getDeletableRange(editor: VimEditor, range: TextRange): TextRange? {
+    val fileSize = editor.fileSize().toInt()
+    if (range.normalize(fileSize)) return range
+
+    // Fix for https://youtrack.jetbrains.net/issue/VIM-35
+    val isEmptyRangeAtFileEnd = range.startOffset == range.endOffset && range.startOffset == fileSize && fileSize != 0
+    return if (isEmptyRangeAtFileEnd) TextRange(fileSize - 1, fileSize) else null
+  }
+
+  private fun removeText(editor: VimEditor, range: TextRange, type: SelectionType?, caret: VimCaret) {
+    val startOffsets = range.startOffsets
+    val endOffsets = range.endOffsets
+    for (i in range.size() - 1 downTo 0) {
       val (newRange, _) = editor.search(
         startOffsets[i] to endOffsets[i],
         editor,
@@ -248,11 +255,10 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       }
     }
     if (type != null) {
-      val start = updatedRange.startOffset
+      val start = range.startOffset
       injector.markService.setMark(caret, MARK_CHANGE_POS, start)
       injector.markService.setChangeMarks(caret, TextRange(start, start + 1))
     }
-    return true
   }
 
   /**
@@ -1361,7 +1367,6 @@ abstract class VimChangeGroupBase : VimChangeGroup {
    * @param range    The range to delete
    * @param type     The type of deletion
    * @param isChange Is from a change action
-   * @param saveToRegister True if deleted text should be saved to register
    * @return true if able to delete the text, false if not
    */
   override fun deleteRange(
@@ -1371,7 +1376,30 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     range: TextRange,
     type: SelectionType?,
     isChange: Boolean,
-    saveToRegister: Boolean,
+  ): Boolean = deleteRangeAndMoveCaret(editor, caret, range, type, isChange) {
+    deleteText(editor, context, range, type, caret)
+  }
+
+  /**
+   * Same as [deleteRange], but leaves the registers untouched.
+   */
+  override fun deleteRangeWithoutYank(
+    editor: VimEditor,
+    caret: VimCaret,
+    range: TextRange,
+    type: SelectionType?,
+    isChange: Boolean,
+  ): Boolean = deleteRangeAndMoveCaret(editor, caret, range, type, isChange) {
+    deleteTextWithoutYank(editor, range, type, caret)
+  }
+
+  private fun deleteRangeAndMoveCaret(
+    editor: VimEditor,
+    caret: VimCaret,
+    range: TextRange,
+    type: SelectionType?,
+    isChange: Boolean,
+    delete: () -> Boolean,
   ): Boolean {
     val intendedColumn = caret.vimLastColumn
 
@@ -1383,7 +1411,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     }
 
     val removeLastNewLine = removeLastNewLine(editor, range, type)
-    val res = deleteText(editor, context, range, type, caret, saveToRegister)
+    val res = delete()
     var processedCaret = editor.findLastVersionOfCaret(caret) ?: caret
     if (removeLastNewLine) {
       val textLength = editor.fileSize().toInt()
@@ -2535,7 +2563,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
               pos++
             }
             if (pos > wsoff) {
-              deleteText(editor, context, TextRange(wsoff, pos), null, caret, true)
+              deleteText(editor, context, TextRange(wsoff, pos), null, caret)
             }
           }
         }
