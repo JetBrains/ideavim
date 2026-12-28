@@ -12,6 +12,7 @@ import com.maddyhome.idea.vim.group.rpc.VimRemoteApiResolver
 import fleet.rpc.RemoteApi
 import fleet.rpc.Rpc
 import fleet.rpc.remoteApiDescriptor
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import org.jetbrains.annotations.ApiStatus
 
@@ -46,6 +47,16 @@ interface ProcessRemoteApi : RemoteApi<Unit> {
     shellxescape: String,
     shellxquote: String,
   ): ProcessResult
+
+  /** Output chunks for :! followed by a final result with the exit code. */
+  suspend fun streamCommand(
+    command: String,
+    currentDirectoryPath: String?,
+    shell: String,
+    shellcmdflag: String,
+    shellxescape: String,
+    shellxquote: String,
+  ): Flow<ProcessResult>
 
   companion object {
     @JvmStatic
