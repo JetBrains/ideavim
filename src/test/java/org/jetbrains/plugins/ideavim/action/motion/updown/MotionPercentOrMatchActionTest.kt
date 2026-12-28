@@ -512,4 +512,26 @@ $c("("")")
     typeText("``")
     assertState("x.foreach$c(a, b)")
   }
+
+  @Test
+  @TestFor(issues = ["VIM-1701"])
+  fun `test percent match on call after multiline string with templates`() {
+    configureByText(
+      "println(\"\"\"\n" +
+        "    \${s}func m\${c}y\${se}Func() {\n" +
+        "\"\"\".trimIndent$c())\n",
+    )
+    typeText("%")
+    assertState(
+      "println(\"\"\"\n" +
+        "    \${s}func m\${c}y\${se}Func() {\n" +
+        "\"\"\".trimIndent($c))\n",
+    )
+    typeText("%")
+    assertState(
+      "println(\"\"\"\n" +
+        "    \${s}func m\${c}y\${se}Func() {\n" +
+        "\"\"\".trimIndent$c())\n",
+    )
+  }
 }
