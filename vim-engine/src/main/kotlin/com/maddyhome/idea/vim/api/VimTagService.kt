@@ -62,6 +62,8 @@ interface VimTagService {
    */
   fun moveDown(scopeId: String, count: Int, departureLine: Int, departureCol: Int): TagStackMove
 
+  fun shiftTags(shift: LineShift)
+
   fun clear(scopeId: String)
 
   fun copyTagStack(fromId: String, toId: String)

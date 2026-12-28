@@ -9,21 +9,24 @@
 package com.maddyhome.idea.vim.group.changelist
 
 import com.intellij.platform.rpc.topics.ProjectRemoteTopic
+import com.maddyhome.idea.vim.api.LineShift
 import kotlinx.serialization.Serializable
 
-/**
- * Backend-to-frontend change-list event. Line/col are pre-computed on the
- * backend so the frontend doesn't need a VirtualFile lookup -- which can race
- * with editor loading in split mode (mirrors the `JumpInfo` pattern).
- */
+/** Shifts and new entries travel together so the frontend applies them in document order. */
 @Serializable
-data class ChangeListInfo(
-  val line: Int,
-  val col: Int,
-  val filepath: String,
-  val protocol: String,
-  val timestamp: Long,
-)
+sealed interface ChangeListEvent {
+  @Serializable
+  data class Add(
+    val line: Int,
+    val col: Int,
+    val filepath: String,
+    val protocol: String,
+    val timestamp: Long,
+  ) : ChangeListEvent
 
-val CHANGE_LIST_REMOTE_TOPIC: ProjectRemoteTopic<ChangeListInfo> =
-  ProjectRemoteTopic("ideavim.changelist", ChangeListInfo.serializer())
+  @Serializable
+  data class Shift(val shift: LineShift) : ChangeListEvent
+}
+
+val CHANGE_LIST_REMOTE_TOPIC: ProjectRemoteTopic<ChangeListEvent> =
+  ProjectRemoteTopic("ideavim.changelist", ChangeListEvent.serializer())

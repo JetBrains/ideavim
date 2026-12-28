@@ -9,6 +9,7 @@
 package com.maddyhome.idea.vim.group.changelist
 
 import com.intellij.openapi.components.Service
+import com.maddyhome.idea.vim.api.LineShift
 import org.jetbrains.annotations.TestOnly
 
 /**
@@ -53,6 +54,16 @@ internal class ChangeListService {
     }
     projectToIndex[projectId] = list.size
     addedChanges++
+  }
+
+  @Synchronized
+  fun shiftChanges(projectId: String, shift: LineShift) {
+    projectToChanges[projectId]?.replaceAll { it.shiftedBy(shift) }
+  }
+
+  private fun Change.shiftedBy(shift: LineShift): Change {
+    val newLine = shift.shiftedLine(filepath, protocol, line) ?: return this
+    return copy(line = newLine)
   }
 
   @Synchronized

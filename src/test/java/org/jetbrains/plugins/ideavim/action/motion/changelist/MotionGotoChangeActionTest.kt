@@ -38,6 +38,24 @@ import kotlin.test.assertTrue
 class MotionGotoChangeActionTest : VimTestCase() {
 
   @Test
+  fun `test older change follows its line after inserting above it`() {
+    doChangeListTest(
+      listOf("rB", "ggOheader<Esc>", "2g;"),
+      "aaa\n${c}bbb\nccc",
+      "header\naaa\n${c}Bbb\nccc",
+    )
+  }
+
+  @Test
+  fun `test newer change follows its line after deleting above it`() {
+    doChangeListTest(
+      listOf("rB", "jrC", "ggdd", "3g;", "g,"),
+      "aaa\n${c}bbb\nccc\nddd",
+      "Bbb\n${c}Ccc\nddd",
+    )
+  }
+
+  @Test
   fun `test g_semicolon returns to last change after moving away`() {
     val before = """
       aaa

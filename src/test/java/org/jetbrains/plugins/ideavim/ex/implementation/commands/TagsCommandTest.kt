@@ -108,11 +108,10 @@ class TagsCommandTest : VimTestCase() {
 
   @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
   @Test
-  fun `test does not fail when the line jumped from no longer exists`() {
+  fun `test tags shows the first line after deleting the whole buffer`() {
     configureByText(text)
     typeText("3j0")
     typeText("<C-]>")
-    // Entries keep the line number they were recorded with, so this leaves the entry pointing past the end of the file
     typeText("ggdG")
 
     // The line is gone, so there is no text to show after the line number
@@ -120,7 +119,7 @@ class TagsCommandTest : VimTestCase() {
     assertPluginError(false)
     assertExOutput(
       """  # TO tag         FROM line  in file/text
-        |  1  1 hard                4${"  "}
+        |  1  1 hard                1${"  "}
         |>
       """.trimMargin(),
     )
