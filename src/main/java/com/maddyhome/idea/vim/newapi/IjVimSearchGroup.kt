@@ -12,9 +12,9 @@ import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.RoamingType
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.editor.event.DocumentEvent
-import com.intellij.openapi.editor.event.DocumentListener
+import com.intellij.openapi.editor.event.BulkAwareDocumentListener
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.maddyhome.idea.vim.VimPlugin
@@ -231,15 +231,17 @@ open class IjVimSearchGroup : VimSearchGroupBase(), PersistentStateComponent<Ele
 
 
   /**
-   * Rebuilds the search highlights of the changed document, since the edit may have created or destroyed matches
+   * Rebuilds the search highlights of the changed document, since the edit may have created or destroyed matches.
+   *
+   * Bulk-aware because the editor's viewport can't be queried during a bulk update.
    */
-  class DocumentSearchListener @Contract(pure = true) private constructor() : DocumentListener {
-    override fun documentChanged(event: DocumentEvent) {
+  class DocumentSearchListener @Contract(pure = true) private constructor() : BulkAwareDocumentListener.Simple {
+    override fun afterDocumentChange(document: Document) {
       // Loop over all local editors for the changed document, across all projects, and update search highlights.
       // Note that the change may have come from a remote guest in Code With Me scenarios (in which case
       // ClientId.current will be a guest ID), but we don't care - we still need to add/remove highlights for the
       // changed text. Make sure we only update local editors, though.
-      for (vimEditor in injector.editorGroup.getEditors(IjVimDocument(event.document))) {
+      for (vimEditor in injector.editorGroup.getEditors(IjVimDocument(document))) {
         val editor = vimEditor.ij
         if (!editor.vimSearchHighlights.isActive) continue
 

@@ -503,6 +503,10 @@ object VimListenerManager {
       IjVimRedrawService.RedrawListener.documentChanged(event)
     }
 
+    override fun bulkUpdateFinished(document: Document) {
+      IjVimSearchGroup.DocumentSearchListener.INSTANCE.bulkUpdateFinished(document)
+    }
+
     /**
      * Saves the pristine line for the "U" command before it is changed. We only work out which line
      * is about to change here; the snapshot itself is owned by [injector.lineChange]. Only single-line
