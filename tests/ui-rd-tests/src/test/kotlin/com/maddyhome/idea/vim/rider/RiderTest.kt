@@ -49,6 +49,18 @@ class RiderTest : IdeaVimRiderTestBase() {
     )
   }
 
+  @Test
+  fun `enter right after an opening brace puts the caret between the braces`() {
+    setText("")
+
+    typeVim("ivoid Foo() {")
+    enter()
+
+    val expected = "void Foo()\n{\n    \n}"
+    assertText(expected)
+    assertEquals(expected.indexOf("    ") + 4, caretOffset())
+  }
+
   // Control for the test below: starting on any other letter, the selection grows past `foo`
   @Test
   fun `extend selection from the first letter of a word before a dot`() {
