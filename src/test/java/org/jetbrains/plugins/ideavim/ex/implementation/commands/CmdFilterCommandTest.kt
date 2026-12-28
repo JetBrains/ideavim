@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.nio.file.Path
+import javax.swing.Timer
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.createFile
 import kotlin.io.path.exists
@@ -52,6 +53,37 @@ class CmdFilterCommandTest : VimTestCase() {
     // redirects stdin to /dev/null. We have no terminal to hand over, so the command must see an immediate EOF and
     // exit, rather than blocking forever waiting for input that can never arrive.
     assertCommandOutput("!sort", ":!sort\n")
+  }
+
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.SEE_DESCRIPTION, description = "Observes the IdeaVim output panel")
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses a POSIX shell")
+  fun `bang shows partial output before the process exits`() {
+    configureByText("")
+    val signal = tempDir.resolve("continue")
+    val command = "printf FIRST; for i in 1 2 3 4 5 6 7 8 9 10; do " +
+      "[ -f '$signal' ] && { echo LAST; exit; }; sleep 0.2; done; echo TIMEOUT"
+    val observer = Timer(20) {
+      if (injector.outputPanel.getCurrentOutputPanel()?.text == ":!$command\nFIRST" && !signal.exists()) {
+        signal.createFile()
+      }
+    }
+    observer.start()
+    try {
+      assertCommandOutput("!$command", ":!$command\nFIRSTLAST")
+    } finally {
+      observer.stop()
+    }
+  }
+
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.SEE_DESCRIPTION, description = "Observes the IdeaVim output panel")
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses a POSIX shell")
+  fun `bang shows stderr and the exit code after stdout`() {
+    configureByText("")
+    val command = "echo FIRST; echo LAST >&2; exit 7"
+    assertCommandOutput("!$command", ":!$command\nFIRST\nLAST\n\nShell returned 7")
+    assertPluginError(true)
   }
 
   // % filename modifier expansion in :!

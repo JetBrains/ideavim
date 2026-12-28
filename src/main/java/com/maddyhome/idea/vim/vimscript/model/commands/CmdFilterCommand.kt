@@ -21,6 +21,7 @@ import com.maddyhome.idea.vim.command.OperatorArguments
 import com.maddyhome.idea.vim.ex.ExException
 import com.maddyhome.idea.vim.ex.ranges.Range
 import com.maddyhome.idea.vim.ex.ranges.toTextRange
+import com.maddyhome.idea.vim.group.process.streamCommand
 import com.maddyhome.idea.vim.newapi.ij
 import com.maddyhome.idea.vim.vimscript.model.ExecutionResult
 
@@ -78,19 +79,16 @@ internal data class CmdFilterCommand(val range: Range, val modifier: CommandModi
     val workingDirectory = editor.ij.project?.basePath
     val options = injector.globalOptions()
     return try {
-      if (range.size() == 0) {
+      val exitCode = if (range.size() == 0) {
         // Show command output in a window. Vim always shows the hit-enter prompt when running an external command, and
         // it always shows the command
-        injector.processGroup.executeCommand(editor, command, null, workingDirectory, options)?.let {
-          val outputPanel = injector.outputPanel.getOrCreate(editor, context)
+        val outputPanel = injector.outputPanel.getOrCreate(editor, context)
+        streamCommand(command, workingDirectory, options) { output ->
           outputPanel.clearText()
           outputPanel.addText(":!$command\n")
-          outputPanel.addText(it)
+          outputPanel.addText(output)
           outputPanel.show(requireHitEnter = true)
         }
-        showExitCodeMessage(editor)
-        lastCommand = command
-        ExecutionResult.Success
       } else {
         // Filter
         val range = getLineRange(editor).toTextRange(editor)
@@ -106,10 +104,11 @@ internal data class CmdFilterCommand(val range: Range, val modifier: CommandModi
             }
           }
         }
-        showExitCodeMessage(editor)
-        lastCommand = command
-        ExecutionResult.Success
+        injector.processGroup.lastExitCode
       }
+      showExitCodeMessage(editor, exitCode)
+      lastCommand = command
+      ExecutionResult.Success
     } catch (_: ProcessCanceledException) {
       throw ExException("Command terminated")
     } catch (e: Exception) {
@@ -117,8 +116,7 @@ internal data class CmdFilterCommand(val range: Range, val modifier: CommandModi
     }
   }
 
-  private fun showExitCodeMessage(editor: VimEditor) {
-    val exitCode = injector.processGroup.lastExitCode
+  private fun showExitCodeMessage(editor: VimEditor, exitCode: Int?) {
     if (exitCode != null && exitCode != 0) {
       val outputPanel = injector.outputPanel.getCurrentOutputPanel()
       if (outputPanel != null) {

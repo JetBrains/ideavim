@@ -9,6 +9,7 @@
 package com.maddyhome.idea.vim.group.process
 
 import com.intellij.openapi.components.service
+import kotlinx.coroutines.flow.Flow
 
 /**
  * RPC handler for [ProcessRemoteApi].
@@ -32,5 +33,16 @@ internal class ProcessRemoteApiImpl : ProcessRemoteApi {
       command, input, currentDirectoryPath,
       shell, shellcmdflag, shellxescape, shellxquote,
     )
+  }
+
+  override suspend fun streamCommand(
+    command: String,
+    currentDirectoryPath: String?,
+    shell: String,
+    shellcmdflag: String,
+    shellxescape: String,
+    shellxquote: String,
+  ): Flow<ProcessResult> {
+    return processGroup.streamCommand(command, currentDirectoryPath, shell, shellcmdflag, shellxescape, shellxquote)
   }
 }
