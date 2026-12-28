@@ -17,6 +17,7 @@ import com.intellij.openapi.fileEditor.impl.IdeDocumentHistoryImpl.PlaceInfo
 import com.intellij.openapi.fileEditor.impl.IdeDocumentHistoryImpl.RecentPlacesListener
 import com.intellij.openapi.project.Project
 import com.intellij.platform.rpc.topics.broadcast
+import com.maddyhome.idea.vim.group.lineShiftBeforeChange
 
 /**
  * Bridges IntelliJ's `RecentPlacesListener` into [CHANGE_LIST_REMOTE_TOPIC].
@@ -43,6 +44,13 @@ internal class ChangeListPlacesListener(private val project: Project) : RecentPl
   init {
     EditorFactory.getInstance().eventMulticaster.addDocumentListener(
       object : DocumentListener {
+        override fun beforeDocumentChange(event: DocumentEvent) {
+          // Send shifts and edits in order, using the backend file identity for both.
+          val shift = event.lineShiftBeforeChange() ?: return
+          if (EditorFactory.getInstance().getEditors(event.document, project).isEmpty()) return
+          CHANGE_LIST_REMOTE_TOPIC.broadcast(project, ChangeListEvent.Shift(shift))
+        }
+
         override fun documentChanged(event: DocumentEvent) {
           val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
           pendingByPath[file.path] = Pending(event.document, event.offset)
@@ -72,7 +80,7 @@ internal class ChangeListPlacesListener(private val project: Project) : RecentPl
 
     CHANGE_LIST_REMOTE_TOPIC.broadcast(
       project,
-      ChangeListInfo(
+      ChangeListEvent.Add(
         line = line,
         col = col,
         filepath = path,

@@ -43,6 +43,10 @@ object MarkUpdater : DocumentListener {
     if (event.oldLength == 0 && event.newLength == 0) return
     val doc = event.document
     val anEditor = getAnyEditorForDocument(doc) ?: return
+    event.lineShiftBeforeChange()?.let { shift ->
+      injector.jumpService.shiftJumps(shift)
+      injector.tagService.shiftTags(shift)
+    }
     injector.markService.updateVisualSelectionMarks(anEditor, event.offset, event.oldLength, event.newFragment)
     if (event.oldLength == 0) return
     val changedMarks = injector.markService.updateMarksFromDelete(anEditor, event.offset, event.oldLength)

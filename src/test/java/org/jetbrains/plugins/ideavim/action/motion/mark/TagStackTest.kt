@@ -27,6 +27,34 @@ class TagStackTest : VimTestCase() {
         hard by the torrent of a mountain pass.
   """.trimIndent()
 
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test ctrl-t follows the tag origin after inserting a line above it`() {
+    configureByText(text)
+    typeText("2G<C-]>")
+    typeText("ggOheader<Esc>")
+
+    typeText("<C-T>")
+
+    assertPosition(2, 0)
+  }
+
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test deleting lines preserves both tag entries at the same position`() {
+    configureByText(text)
+    typeText("2G<C-]>")
+    typeText("j<C-]>")
+    typeText("2GddG")
+
+    typeText("<C-T>")
+    assertPosition(1, 0)
+    typeText("<C-T>")
+
+    assertPluginError(false)
+    assertPosition(1, 0)
+  }
+
   @TestWithoutNeovim(SkipNeovimReason.PLUGIN_ERROR)
   @Test
   fun `test ctrl-t with empty tag stack reports error`() {

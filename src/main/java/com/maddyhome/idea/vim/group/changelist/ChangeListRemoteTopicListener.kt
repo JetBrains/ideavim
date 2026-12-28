@@ -14,13 +14,18 @@ import com.intellij.platform.project.projectId
 import com.intellij.platform.rpc.topics.ProjectRemoteTopic
 import com.intellij.platform.rpc.topics.ProjectRemoteTopicListener
 
-internal class ChangeListRemoteTopicListener : ProjectRemoteTopicListener<ChangeListInfo> {
-  override val topic: ProjectRemoteTopic<ChangeListInfo> = CHANGE_LIST_REMOTE_TOPIC
+internal class ChangeListRemoteTopicListener : ProjectRemoteTopicListener<ChangeListEvent> {
+  override val topic: ProjectRemoteTopic<ChangeListEvent> = CHANGE_LIST_REMOTE_TOPIC
 
-  override fun handleEvent(project: Project, event: ChangeListInfo) {
-    service<ChangeListService>().addChange(
-      project.projectId().serializeToString(),
-      ChangeListService.Change(event.line, event.col, event.filepath, event.protocol),
-    )
+  override fun handleEvent(project: Project, event: ChangeListEvent) {
+    val changes = service<ChangeListService>()
+    val projectId = project.projectId().serializeToString()
+    when (event) {
+      is ChangeListEvent.Shift -> changes.shiftChanges(projectId, event.shift)
+      is ChangeListEvent.Add -> changes.addChange(
+        projectId,
+        ChangeListService.Change(event.line, event.col, event.filepath, event.protocol),
+      )
+    }
   }
 }

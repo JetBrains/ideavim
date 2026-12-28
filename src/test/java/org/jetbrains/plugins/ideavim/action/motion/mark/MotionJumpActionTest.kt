@@ -9,6 +9,7 @@
 package org.jetbrains.plugins.ideavim.action.motion.mark
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.vfs.VirtualFile
@@ -27,6 +28,45 @@ class MotionJumpActionTest : VimSplitWindowTestCase() {
     |line 4
     |line 5
   """.trimMargin()
+
+  @Test
+  fun `test control-O follows a line after inserting above it`() {
+    configureByText(text)
+    typeText("4G", "gg", "Oimport sys<Esc>", "<C-O>")
+
+    assertState("import sys\n" + text.replace("line 4", "${c}line 4"))
+  }
+
+  @Test
+  fun `test control-O follows a line after deleting above it`() {
+    configureByText(text)
+    typeText("4G", "gg", "2dd", "<C-O>")
+
+    assertState(text.substringAfter("line 2\n").replace("line 4", "${c}line 4"))
+  }
+
+  @Test
+  fun `test control-O skips jumps brought to the same line by a deletion`() {
+    configureByText(text)
+    typeText("5G", "4G", "3G", "gg", "j", "2dd", "k", "<C-O>", "<C-O>")
+
+    assertState("line 1\nline 4\n${c}line 5")
+  }
+
+  @Test
+  fun `test control-O keeps the first line of a multiline replacement`() {
+    val editor = configureByText(text)
+    typeText("2G", "gg")
+    ApplicationManager.getApplication().invokeAndWait {
+      WriteCommandAction.runWriteCommandAction(fixture.project) {
+        editor.document.replaceString(text.indexOf("line 2"), text.indexOf("line 4"), "TWO\nextra\nTHREE\n")
+      }
+    }
+
+    typeText("<C-O>")
+
+    assertState("line 1\n${c}TWO\nextra\nTHREE\nline 4\nline 5")
+  }
 
   @Test
   fun `test control-O does not stay where the caret already is`() {

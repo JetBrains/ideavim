@@ -51,8 +51,7 @@ interface VimJumpService {
    */
   fun inheritJumps(fromId: String, toId: String)
 
-  fun updateJumpsFromInsert(scopeId: String, startOffset: Int, length: Int)
-  fun updateJumpsFromDelete(scopeId: String, startOffset: Int, length: Int)
+  fun shiftJumps(shift: LineShift)
 
   fun includeCurrentCommandAsNavigation(editor: VimEditor)
 
@@ -105,12 +104,4 @@ fun VimJumpService.removeJump(editor: VimEditor, jump: Jump) {
 
 fun VimJumpService.dropLastJump(editor: VimEditor) {
   return dropLastJump(editor.jumpListId)
-}
-
-fun VimJumpService.updateJumpsFromInsert(editor: VimEditor, startOffset: Int, length: Int) {
-  return updateJumpsFromInsert(editor.jumpListId, startOffset, length)
-}
-
-fun VimJumpService.updateJumpsFromDelete(editor: VimEditor, startOffset: Int, length: Int) {
-  return updateJumpsFromDelete(editor.jumpListId, startOffset, length)
 }

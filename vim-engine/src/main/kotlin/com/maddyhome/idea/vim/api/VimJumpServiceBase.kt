@@ -9,6 +9,7 @@
 package com.maddyhome.idea.vim.api
 
 import com.maddyhome.idea.vim.mark.Jump
+import com.maddyhome.idea.vim.mark.JumpSource
 
 abstract class VimJumpServiceBase : VimJumpService {
   protected val scopeToJumps: MutableMap<String, MutableList<Jump>> = mutableMapOf()
@@ -94,12 +95,39 @@ abstract class VimJumpServiceBase : VimJumpService {
     scopeToJumpSpot[toId] = scopeToJumpSpot[fromId] ?: -1
   }
 
-  override fun updateJumpsFromInsert(scopeId: String, startOffset: Int, length: Int) {
-    TODO("Not yet implemented")
+  override fun shiftJumps(shift: LineShift) {
+    for ((scopeId, jumps) in scopeToJumps) {
+      shiftJumpList(scopeId, jumps, shift)
+    }
   }
 
-  override fun updateJumpsFromDelete(scopeId: String, startOffset: Int, length: Int) {
-    TODO("Not yet implemented")
+  private fun shiftJumpList(scopeId: String, jumps: MutableList<Jump>, shift: LineShift) {
+    // Walk backwards so the newest jump survives when a deletion merges several lines.
+    val newestSpotBySource = mutableMapOf<JumpSource, Int>()
+    for (index in jumps.indices.reversed()) {
+      val shifted = jumps[index].shiftedOrNull(shift) ?: continue
+      jumps[index] = shifted
+      if (shifted.line != shift.firstAffectedLine) continue
+
+      val spot = jumps.lastIndex - index
+      val newestSpot = newestSpotBySource.putIfAbsent(shifted.source, spot) ?: continue
+      jumps.removeAt(index)
+      adjustJumpSpotAfterRemoval(scopeId, spot, newestSpot)
+    }
+  }
+
+  private fun Jump.shiftedOrNull(shift: LineShift): Jump? {
+    if (!isInFile) return null
+    val newLine = shift.shiftedLine(filepath, protocol, line) ?: return null
+    return copy(line = newLine)
+  }
+
+  private fun adjustJumpSpotAfterRemoval(scopeId: String, removed: Int, retained: Int) {
+    val current = scopeToJumpSpot[scopeId] ?: return
+    when {
+      current == removed -> scopeToJumpSpot[scopeId] = retained
+      current > removed -> scopeToJumpSpot[scopeId] = current - 1
+    }
   }
 
   override fun resetJumps() {

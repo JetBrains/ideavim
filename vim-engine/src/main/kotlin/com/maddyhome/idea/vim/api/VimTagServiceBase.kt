@@ -72,6 +72,17 @@ abstract class VimTagServiceBase : VimTagService {
     return if (landing != null) TagStackMove.ToKnownPosition(landing) else TagStackMove.ToTag(originally)
   }
 
+  override fun shiftTags(shift: LineShift) {
+    for (entries in scopeToEntries.values) {
+      entries.replaceAll { it.shiftedBy(shift) }
+    }
+  }
+
+  private fun TagStackEntry.shiftedBy(shift: LineShift): TagStackEntry {
+    val newLine = shift.shiftedLine(filepath, protocol, line) ?: return this
+    return copy(line = newLine)
+  }
+
   override fun clear(scopeId: String) {
     // An emptied stack is still the scope's own, so it must not inherit another one later
     scopesWithOwnStack.add(scopeId)
