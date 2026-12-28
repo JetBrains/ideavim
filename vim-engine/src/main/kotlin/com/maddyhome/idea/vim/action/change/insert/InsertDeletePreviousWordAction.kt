@@ -43,12 +43,12 @@ class InsertDeletePreviousWordAction : ChangeEditorActionHandler.ForEachCaret() 
     argument: Argument?,
     operatorArguments: OperatorArguments,
   ): Boolean {
-    return insertDeletePreviousWord(editor, context, caret)
+    return insertDeletePreviousWord(editor, caret)
   }
 }
 
 // TODO This behavior should be configured via the `backspace` option
-private fun insertDeletePreviousWord(editor: VimEditor, context: ExecutionContext, caret: VimCaret): Boolean {
+private fun insertDeletePreviousWord(editor: VimEditor, caret: VimCaret): Boolean {
   if (editor.insertMode && caret.deleteWordInVirtualSpace()) return true
   val deleteTo: Int = if (caret.getBufferPosition().column == 0) {
     caret.offset - 1
@@ -74,7 +74,7 @@ private fun insertDeletePreviousWord(editor: VimEditor, context: ExecutionContex
   }
   val range = TextRange(deleteTo, caret.offset)
   if (editor.insertMode) {
-    injector.changeGroup.deleteRange(editor, context, caret, range, SelectionType.CHARACTER_WISE, true)
+    injector.changeGroup.deleteRangeWithoutYank(editor, caret, range, SelectionType.CHARACTER_WISE, true)
   } else {
     replaceModeBackspaceOverEachCharacter(editor, caret, range)
   }

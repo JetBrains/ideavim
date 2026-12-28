@@ -233,14 +233,12 @@ class CaretTransactionImpl(
 
     val range = TextRange(startOffset, endOffset)
 
-    injector.changeGroup.deleteRange(
+    injector.changeGroup.deleteRangeWithoutYank(
       vimEditor,
-      executionContext,
       vimCaret,
       range,
       SelectionType.CHARACTER_WISE,
       isChange = false,
-      saveToRegister = false
     )
 
     return true

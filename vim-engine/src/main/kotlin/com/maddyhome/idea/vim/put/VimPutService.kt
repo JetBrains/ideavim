@@ -89,7 +89,11 @@ class VimPutService(private val platform: VimPutPlatform) {
     val selection = visualSelection.caretsAndSelections[caret] ?: return null
     val range = selection.toVimTextRange(false).normalize()
     injector.application.runWriteAction {
-      injector.changeGroup.deleteRange(editor, context, caret, range, selection.type, false, modifyRegister)
+      if (modifyRegister) {
+        injector.changeGroup.deleteRange(editor, context, caret, range, selection.type, false)
+      } else {
+        injector.changeGroup.deleteRangeWithoutYank(editor, caret, range, selection.type, false)
+      }
     }
     return caret.moveToInlayAwareOffset(range.startOffset)
   }

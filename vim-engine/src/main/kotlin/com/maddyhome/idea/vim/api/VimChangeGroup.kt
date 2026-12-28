@@ -151,7 +151,14 @@ interface VimChangeGroup {
     range: TextRange,
     type: SelectionType?,
     isChange: Boolean,
-    saveToRegister: Boolean = true,
+  ): Boolean
+
+  fun deleteRangeWithoutYank(
+    editor: VimEditor,
+    caret: VimCaret,
+    range: TextRange,
+    type: SelectionType?,
+    isChange: Boolean,
   ): Boolean
 
   fun changeCharacters(
