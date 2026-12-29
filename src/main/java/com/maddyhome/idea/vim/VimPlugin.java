@@ -292,6 +292,17 @@ public class VimPlugin implements PersistentStateComponent<Element>, Disposable 
     // restore the typed action handler - but only if we were actually turned on. onOffDisposable is created by
     // turnOnPlugin and cleared by turnOffPlugin, so a null value means there is nothing subscribed.
     instance.turnOffPlugin(instance.onOffDisposable != null);
+    deinitEditors();
+  }
+
+  /**
+   * {@code VimListenerManager} does this in {@code invokeLater}, which is too late here: the services are gone by then.
+   */
+  private static void deinitEditors() {
+    final VimEditorGroup editorGroup = VimInjectorKt.getInjector().getEditorGroup();
+    for (VimEditor editor : editorGroup.getEditors()) {
+      editorGroup.editorDeinit(editor);
+    }
   }
 
   /**
