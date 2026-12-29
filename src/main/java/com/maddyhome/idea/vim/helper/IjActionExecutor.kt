@@ -34,6 +34,7 @@ import com.maddyhome.idea.vim.command.OperatorArguments
 import com.maddyhome.idea.vim.group.closeBackendUndoStep
 import com.maddyhome.idea.vim.handler.EditorActionHandlerBase
 import com.maddyhome.idea.vim.ide.isRider
+import com.maddyhome.idea.vim.listener.renamePairedTagsAfter
 import com.maddyhome.idea.vim.newapi.IjNativeAction
 import com.maddyhome.idea.vim.newapi.IjVimDocument
 import com.maddyhome.idea.vim.newapi.ij
@@ -213,7 +214,7 @@ class IjActionExecutor : VimActionExecutor {
     }
     CommandProcessor.getInstance().executeCommand(
         editor.ij.project,
-        { cmd.execute(editor, context, operatorArguments) },
+        { renamePairedTagsAfter(editor) { cmd.execute(editor, context, operatorArguments) } },
         cmd.id,
         DocCommandGroupId.noneGroupId(editor.ij.document),
         UndoConfirmationPolicy.DEFAULT,
