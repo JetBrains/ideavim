@@ -247,4 +247,13 @@ class SearchEntryFwdActionTest : VimTestCase() {
     typeText(":echo hello<CR>")
     assertStatusLineText("")
   }
+
+  @Test
+  fun `test search for uppercase character class skips lowercase letters`() {
+    doTest(
+      "/[A-Z]<CR>",
+      "${c}abc DEF ghi",
+      "abc ${c}DEF ghi",
+    )
+  }
 }
