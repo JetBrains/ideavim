@@ -157,6 +157,30 @@ class MatchupSurroundTest : VimTestCase() {
     doTest("\\d", "if x\n${c}a\nend", "$c x\na\n", fileName = "test.rb")
   }
 
+  @Test
+  fun `test surround delete with matchup mappings`() {
+    enableExtensions("surround")
+    doTest("ds'", "a 'b${c}c' d", "a ${c}bc d")
+  }
+
+  @Test
+  fun `test surround change with matchup mappings`() {
+    enableExtensions("surround")
+    doTest("cs'\"", "a 'b${c}c' d", "a ${c}\"bc\" d")
+  }
+
+  @Test
+  fun `test repeat surround delete with matchup mappings`() {
+    enableExtensions("surround")
+    doTest("ds'w.", "'b${c}c' 'de'", "bc ${c}de")
+  }
+
+  @Test
+  fun `test surround delete in a macro with matchup mappings`() {
+    enableExtensions("surround")
+    doTest("qads'qw@a", "'b${c}c' 'de'", "bc ${c}de")
+  }
+
   private fun assertRegister(expected: String) {
     assertEquals(expected, register('"'))
   }

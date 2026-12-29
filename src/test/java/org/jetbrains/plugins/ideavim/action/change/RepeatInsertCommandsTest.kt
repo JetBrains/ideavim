@@ -232,4 +232,13 @@ class RepeatInsertCommandsTest : VimTestCase() {
       """.trimIndent(),
     )
   }
+
+  @Test
+  fun `repeat a mapped gi typed with the start of a longer mapping`() {
+    doTest(
+      ":nnoremap gi gi<CR>" + ":nnoremap gix dd<CR>" + "giab<Esc>w.",
+      "${c}one two",
+      "abone a${c}btwo",
+    )
+  }
 }
