@@ -28,6 +28,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import kotlin.io.path.absolutePathString
+import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -1522,6 +1524,22 @@ class MapCommandTest : VimTestCase() {
     typeText("é")
     assertMode(Mode.VISUAL(SelectionType.CHARACTER_WISE))
     assertSelection("bravo")
+  }
+
+  @TestFor(issues = ["VIM-1954"])
+  @TestWithoutNeovim(reason = SkipNeovimReason.DIFFERENT)
+  @Test
+  fun `test map of non-ascii character from utf-8 sourced file`() {
+    val script = kotlin.io.path.createTempFile("ideavim_map_test", ".vim")
+    script.toFile().deleteOnExit()
+    script.writeText("nnoremap \u010d l\n", Charsets.UTF_8)
+    configureByText("${c}alpha bravo\n")
+
+    enterCommand("source ${script.absolutePathString()}")
+    assertPluginError(false)
+
+    typeText("\u010d")
+    assertOffset(1)
   }
 
   @TestFor(issues = ["VIM-3244"])
