@@ -1524,6 +1524,20 @@ class MapCommandTest : VimTestCase() {
     assertSelection("bravo")
   }
 
+  @TestFor(issues = ["VIM-1947"])
+  @Test
+  fun `test map of guillemets to counts`() {
+    configureByText("${c}abcdefghij abcdefghij\n")
+    enterCommand("noremap « 2")
+    enterCommand("noremap » 3")
+    assertPluginError(false)
+
+    typeText("«l")
+    assertOffset(2)
+    typeText("0»l")
+    assertOffset(3)
+  }
+
   @TestFor(issues = ["VIM-3244"])
   @TestWithoutNeovim(reason = SkipNeovimReason.DIFFERENT)
   @Test
