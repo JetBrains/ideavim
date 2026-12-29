@@ -39,8 +39,7 @@ internal class TextObjUserMapFunctionHandler(
     context: ExecutionContext,
     vimContext: VimLContext,
   ): VimDataType {
-    val plugin = (arguments[0].evaluate(editor, context, vimContext) as VimString).value
-    val specs = arguments[1].evaluate(editor, context, vimContext) as VimDictionary
+    val (plugin, specs) = evaluatePluginArguments(name, arguments, editor, context, vimContext)
     for ((obj, spec) in specs.dictionary) {
       mapObject(plugin, obj.value, spec as VimDictionary)
     }
