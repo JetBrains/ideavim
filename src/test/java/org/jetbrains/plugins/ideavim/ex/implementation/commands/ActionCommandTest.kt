@@ -16,6 +16,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.FoldRegion
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.ui.CommitMessage
 import com.maddyhome.idea.vim.state.mode.Mode
@@ -41,6 +42,28 @@ class ActionCommandTest : VimTestCase() {
     enterCommand("action EditorRight")
     assertMode(Mode.NORMAL())
     assertState("f<caret>oo\n" + "bar\n")
+  }
+
+  // VIM-1820
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `collapse selection action folds the selected lines`() {
+    configureByText(
+      """
+      |fun main() {
+      |    <caret>println("a")
+      |    println("b")
+      |    println("c")
+      |}
+      """.trimMargin()
+    )
+    typeText("Vj")
+    enterCommand("action CollapseSelection")
+
+    val regions = ApplicationManager.getApplication().runReadAction<Array<FoldRegion>> { fixture.editor.foldingModel.allFoldRegions }
+    assertEquals(1, regions.size)
+    assertFalse(regions.single().isExpanded)
+    assertEquals(1, fixture.editor.document.getLineNumber(regions.single().startOffset))
   }
 
   @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
