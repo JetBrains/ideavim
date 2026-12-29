@@ -80,6 +80,7 @@ class UiTests {
         }
       }
       waitFor(Duration.ofMinutes(1)) { editor.findAllText("One").isNotEmpty() }
+      testVimMotionAfterClosingFindInFiles(editor)
       testVisualSort(editor)
       testSelectTextWithDelay(editor)
       testExtendSelection(editor)
@@ -140,6 +141,26 @@ class UiTests {
       waitFor(Duration.ofMinutes(1)) { scrollEditor.text == scrollTestText }
       testScrolling(scrollEditor)
     }
+  }
+
+  private fun IdeaFrame.testVimMotionAfterClosingFindInFiles(editor: Editor) {
+    keyboard {
+      escape()
+      enterText("gg0")
+    }
+    waitFor { editor.caretOffset == 0 }
+
+    val findInFiles = byXpath("//div[@accessiblename='Find in Files' and @class='JLabel']")
+    remoteRobot.invokeActionJs("FindInPath")
+    waitFor { remoteRobot.findAll<ComponentFixture>(findInFiles).isNotEmpty() }
+
+    keyboard { escape() }
+    waitFor { remoteRobot.findAll<ComponentFixture>(findInFiles).isEmpty() }
+    waitFor { editor.callJs("component.isFocusOwner()", runInEdt = true) }
+
+    keyboard { enterText("j") }
+    waitFor { editor.caretOffset == "One Two\n".length }
+    keyboard { enterText("gg0") }
   }
 
   private fun RemoteRobot.closeUnrelated(sharedSteps: JavaExampleSteps) {
