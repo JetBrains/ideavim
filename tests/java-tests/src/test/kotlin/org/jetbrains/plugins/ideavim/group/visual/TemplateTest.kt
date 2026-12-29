@@ -1557,6 +1557,37 @@ class TemplateTest : VimJavaTestCase() {
     assertFalse("product" in suggestions)
   }
 
+  @Test
+  fun `test create method quick fix selects the return type`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  void main() {
+        |    ${c}foo(1);
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    fixture.doHighlighting()
+    val intention = fixture.findSingleIntention("Create method 'foo'")
+    ApplicationManager.getApplication().invokeAndWait {
+      fixture.launchAction(intention)
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    }
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    assertTemplateActive()
+    ApplicationManager.getApplication().runReadAction {
+      assertEquals("void", fixture.editor.selectionModel.selectedText)
+    }
+
+    typeText("long")
+
+    ApplicationManager.getApplication().runReadAction {
+      assertTrue(fixture.editor.document.text.contains("long foo(int i)"))
+    }
+  }
+
   private fun startRenaming(handler: VariableInplaceRenameHandler) {
     val editor = if (fixture.editor is EditorWindow) (fixture.editor as EditorWindow).delegate else fixture.editor
 
