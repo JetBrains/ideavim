@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.listener
 
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.ComponentManagerEx
 import com.intellij.openapi.editor.Editor
@@ -23,6 +24,7 @@ import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import com.intellij.testFramework.replaceService
 import com.maddyhome.idea.vim.VimPlugin
+import com.maddyhome.idea.vim.action.VimShortcutKeyAction
 import com.maddyhome.idea.vim.helper.vimHasRelativeLineNumbersInstalled
 import com.maddyhome.idea.vim.helper.vimInitialised
 import com.maddyhome.idea.vim.key.IdeaVimDisablerExtensionPoint
@@ -147,6 +149,28 @@ class VimListenersTest : VimTestCase() {
 
       assertFalse(fixture.editor.vimHasRelativeLineNumbersInstalled)
     } finally {
+      VimPlugin.setEnabled(true)
+    }
+  }
+
+  @Test
+  fun `editors are cleaned up before the plugin services are unloaded`() {
+    configureByText("XYZ")
+    enterCommand("set relativenumber")
+    assertTrue(fixture.editor.vimHasRelativeLineNumbersInstalled)
+
+    try {
+      // Assert in the same EDT event: the platform removes the services before anything scheduled with invokeLater runs
+      ApplicationManager.getApplication().invokeAndWait {
+        VimPlugin.turnOffPluginBeforeUnload()
+
+        assertFalse(fixture.editor.vimInitialised)
+        assertFalse(fixture.editor.vimHasRelativeLineNumbersInstalled)
+        assertFalse(VimShortcutKeyAction.instance in ActionUtil.getActions(fixture.editor.contentComponent))
+      }
+    } finally {
+      // The plugin still counts as enabled here, so setEnabled(true) alone would do nothing
+      VimPlugin.setEnabled(false)
       VimPlugin.setEnabled(true)
     }
   }
