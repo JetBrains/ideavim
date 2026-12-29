@@ -263,7 +263,7 @@ private class Recording {
    * ran the command still has keys to play: those won't be recorded either, so only the mapping can repeat them.
    */
   private val isCommandOnRecord: Boolean
-    get() = !injector.macro.isExecutingMacro && KeyHandler.getInstance().keyStack.isEmpty()
+    get() = !injector.macro.isExecutingMacro && !KeyHandler.getInstance().keyStack.hasGeneratedStroke()
 
   fun isChangeFinishedIn(mode: Mode) = hasChange && !mode.isInsertSession()
 

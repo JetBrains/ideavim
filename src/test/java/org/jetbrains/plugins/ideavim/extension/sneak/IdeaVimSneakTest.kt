@@ -31,6 +31,13 @@ class IdeaVimSneakTest : VimTestCase() {
   }
 
   @Test
+  fun `test sneak after an operator that starts a longer mapping`() {
+    configureByText("")
+    executeVimscript("nmap dzQQ x")
+    doTest("dzde", "${c}abc def", "${c}def")
+  }
+
+  @Test
   fun testSneakForward() {
     val before = "som${c}e text"
     val after = "some te${c}xt"

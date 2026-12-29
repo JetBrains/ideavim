@@ -32,6 +32,11 @@ class KeyStack {
     return stack.none { it.hasStroke() }
   }
 
+  /** Whether there are keys left that the user didn't type, such as the rest of a mapping or a macro */
+  internal fun hasGeneratedStroke(): Boolean {
+    return stack.any { it.hasStroke() && !it.isReplayed }
+  }
+
   fun feedSomeStroke(): KeyStroke? {
     stack.forEach {
       if (it.hasStroke()) {
@@ -50,6 +55,12 @@ class KeyStack {
   fun addKeys(keyStrokes: List<KeyStroke>) {
     LOG.trace { "Got new keys to key stack: $keyStrokes" }
     stack.addFirst(Frame(keyStrokes))
+  }
+
+  /** Adds keys that were already handled once, and so recorded, while they looked like the start of a mapping */
+  internal fun addReplayedKeys(keyStrokes: List<KeyStroke>) {
+    LOG.trace { "Got replayed keys to key stack: $keyStrokes" }
+    stack.addFirst(Frame(keyStrokes, isReplayed = true))
   }
 
   fun removeFirst() {
@@ -85,6 +96,7 @@ class KeyStack {
 private class Frame(
   val keys: List<KeyStroke>,
   var pointer: Int = 0,
+  val isReplayed: Boolean = false,
 ) {
   fun hasStroke(): Boolean {
     return pointer < keys.size

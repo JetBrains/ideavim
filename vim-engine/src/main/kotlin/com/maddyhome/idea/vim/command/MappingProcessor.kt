@@ -329,11 +329,8 @@ internal object MappingProcessor : KeyConsumer {
       if (mappingInfo != null) {
         log.trace("Found mapping. Executing it and replaying the rest of the keys")
 
-        executeMappingInfo(mappingInfo, editor, context, keyState)
-
-        // If we have any keys left unprocessed, replay them, with mappings, as though they were typed
-        unhandledKeys.subList(keys.size, unhandledKeys.size).forEach {
-          KeyHandler.getInstance().handleKey(editor, it, KeySource.MAPPING_REPLAY, context, keyState)
+        replayRemainingKeysAfter(unhandledKeys.drop(keys.size), editor, context, keyState) {
+          executeMappingInfo(mappingInfo, editor, context, keyState)
         }
         return
       }
@@ -346,10 +343,35 @@ internal object MappingProcessor : KeyConsumer {
     // There wasn't a complete sequence in the unhandled keys, so replay all of them. Do not allow mappings for the
     // first key, or we'll start to build the same prefix that just failed. Subsequent keys should allow mappings, as
     // though they were typed.
+    replayRemainingKeysAfter(unhandledKeys.drop(1), editor, context, keyState) {
+      KeyHandler.getInstance()
+        .handleKey(editor, unhandledKeys.first(), KeySource.MAPPING_PREFIX_REPLAY, context, keyState)
+    }
+  }
+
+  /**
+   * Runs [action], and then replays the [remainingKeys] it didn't read, with mappings, as though they were typed
+   *
+   * The keys go through the key stack, so that a handler waiting for a character, such as the one of surround's `ds`,
+   * takes the next key instead of waiting for the user to type it.
+   */
+  private fun replayRemainingKeysAfter(
+    remainingKeys: List<KeyStroke>,
+    editor: VimEditor,
+    context: ExecutionContext,
+    keyState: KeyHandlerState,
+    action: () -> Unit,
+  ) {
     val keyHandler = KeyHandler.getInstance()
-    unhandledKeys.forEachIndexed { index, it ->
-      val keySource = if (index == 0) KeySource.MAPPING_PREFIX_REPLAY else KeySource.MAPPING_REPLAY
-      keyHandler.handleKey(editor, it, keySource, context, keyState)
+    val keyStack = keyHandler.keyStack
+    keyStack.addReplayedKeys(remainingKeys)
+    try {
+      action()
+      while (keyStack.hasStroke()) {
+        keyHandler.handleKey(editor, keyStack.feedStroke(), KeySource.MAPPING_REPLAY, context, keyState)
+      }
+    } finally {
+      keyStack.removeFirst()
     }
   }
 }
