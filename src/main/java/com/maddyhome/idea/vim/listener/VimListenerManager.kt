@@ -206,6 +206,8 @@ object VimListenerManager {
       caretVisualAttributesListener.updateAllEditorsCaretsVisual()
     }
 
+    // Before InsertTimeRecorder, so that one undo reverts the insert together with the renamed tag
+    injector.listenersNotifier.modeChangeListeners.add(PairedTagSyncModeListener)
     val insertTimeRecorder = InsertTimeRecorder()
     injector.listenersNotifier.modeChangeListeners.add(insertTimeRecorder)
 

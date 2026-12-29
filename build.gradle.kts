@@ -153,6 +153,7 @@ dependencies {
     pluginModule(runtimeOnly(project(":ideavim-backend-git-legacy")))
     pluginModule(runtimeOnly(project(":ideavim-acejump")))
     pluginModule(runtimeOnly(project(":ideavim-rider")))
+    pluginModule(runtimeOnly(project(":ideavim-rider-frontend")))
     pluginModule(runtimeOnly(project(":ideavim-clion-nova")))
     pluginModule(runtimeOnly(project(":ideavim-terminal")))
     pluginModule(runtimeOnly(project(":ideavim-vcs")))
@@ -175,6 +176,8 @@ dependencies {
 
   // The AIR plugin isn't in the test IDE, so tests register the module's chat input provider themselves
   testImplementation(project(":ideavim-air"))
+  // The same for Rider
+  testImplementation(project(":ideavim-rider-frontend"))
 
   // https://mvnrepository.com/artifact/com.ensarsarajcic.neovim.java/neovim-api
   // Its Jackson 2.9.10 shadows the platform's own on the flat test classpath.
