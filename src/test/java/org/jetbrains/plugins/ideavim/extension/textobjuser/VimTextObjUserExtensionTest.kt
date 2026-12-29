@@ -474,4 +474,34 @@ class VimTextObjUserExtensionTest : VimTestCase() {
       Mode.NORMAL(),
     )
   }
+
+  // Wrong arguments used to escape as IndexOutOfBounds/ClassCastException, which the executor only logs, so a broken
+  // call in .ideavimrc was silently ignored. They must be reported as Vim errors instead.
+  @Test
+  fun `plugin with too few arguments reports error`() {
+    enterCommand("call textobj#user#plugin('datetime')")
+    assertPluginError(true)
+    assertPluginErrorMessage("E119: Not enough arguments for function: textobj#user#plugin")
+  }
+
+  @Test
+  fun `plugin with too many arguments reports error`() {
+    enterCommand("call textobj#user#plugin('datetime', {}, {})")
+    assertPluginError(true)
+    assertPluginErrorMessage("E118: Too many arguments for function: textobj#user#plugin")
+  }
+
+  @Test
+  fun `plugin with non-dictionary specs reports error`() {
+    enterCommand("call textobj#user#plugin('datetime', 'date')")
+    assertPluginError(true)
+    assertPluginErrorMessage("E1206: Dictionary required for argument 2")
+  }
+
+  @Test
+  fun `map with too few arguments reports error`() {
+    enterCommand("call textobj#user#map('datetime')")
+    assertPluginError(true)
+    assertPluginErrorMessage("E119: Not enough arguments for function: textobj#user#map")
+  }
 }
