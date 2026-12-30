@@ -23,6 +23,51 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Features:
+* [VIM-1020](https://youtrack.jetbrains.com/issue/VIM-1020) Added [`:wincmd`](https://vimhelp.org/windows.txt.html#%3Awincmd). `:wincmd {arg}` works like `CTRL-W {arg}`, e.g. `:wincmd w` or `:wincmd 2 w`, and can be used in mappings from any mode
+* [VIM-1417](https://youtrack.jetbrains.com/issue/VIM-1417) [`]p`](https://vimhelp.org/change.txt.html#%5Dp), `[p`, `]P` and `[P` now adjust the indent of the put lines to the current line, as in Vim, instead of keeping the indent they had when yanked
+* [VIM-1646](https://youtrack.jetbrains.com/issue/VIM-1646) The output of `:!cmd` is now shown as it arrives, so long-running commands show their progress, and the exit status is reported when the command finishes
+
+### Fixes:
+* [VIM-4398](https://youtrack.jetbrains.com/issue/VIM-4398) Fixed only one tag of a pair being renamed in Razor, XAML and other markup files in Rider when changing a tag name with commands such as `ciw`, `de` or `xp`
+* Fixed `ds'` of the `surround` extension doing nothing until another key was typed when matchup's `ds%`/`cs%` mappings are enabled. Also fixed `sneak` after an operator that starts a longer mapping
+* [VIM-4396](https://youtrack.jetbrains.com/issue/VIM-4396) Fixed text deleted from Visual mode started in Insert mode (e.g. `i<C-O>vd`) not being stored in the registers
+* [VIM-1681](https://youtrack.jetbrains.com/issue/VIM-1681) Fixed `<C-O>`, `g;` and the tag stack going to the wrong line after lines were inserted or deleted above the saved position
+* [VIM-1694](https://youtrack.jetbrains.com/issue/VIM-1694) Fixed `<Esc>` on a selected live template field resuming Insert mode instead of returning to Normal mode. The typed text before the template is now repeated by `.`
+* [VIM-4366](https://youtrack.jetbrains.com/issue/VIM-4366) Fixed `.` and macros repeating a truncated text, or an error, after accepting a completion with `Tab` that replaces the rest of the identifier
+* [VIM-4388](https://youtrack.jetbrains.com/issue/VIM-4388) Fixed text typed in a live template or rename being repeated after `<Esc>` with the count of a previous command, which could freeze the IDE for large counts
+* [VIM-4345](https://youtrack.jetbrains.com/issue/VIM-4345) Fixed an invalid mode after selecting text with the mouse while an operator such as `d` was pending
+* [VIM-1302](https://youtrack.jetbrains.com/issue/VIM-1302) Fixed `M` moving one line below the middle in a short file
+* [VIM-1594](https://youtrack.jetbrains.com/issue/VIM-1594) Fixed `:actionlist` showing mouse shortcuts as internal button and modifier values
+* [VIM-4394](https://youtrack.jetbrains.com/issue/VIM-4394) Fixed an error when setting a global mark with `ideamarks` enabled in 2026.2 and newer
+* [VIM-4399](https://youtrack.jetbrains.com/issue/VIM-4399) Fixed an error from search highlighting with `hlsearch` during bulk document updates
+* [VIM-4258](https://youtrack.jetbrains.com/issue/VIM-4258) Fixed an error when changing the IDE theme after the output panel was shown
+* [VIM-4393](https://youtrack.jetbrains.com/issue/VIM-4393) Fixed the IDE freezing on startup on macOS while IdeaVim checked the key repeat setting
+* [VIM-4191](https://youtrack.jetbrains.com/issue/VIM-4191), [VIM-4192](https://youtrack.jetbrains.com/issue/VIM-4192) Fixed errors when moving the caret or typing after IdeaVim was disabled or uninstalled without an IDE restart, and an error from NERDTree while unloading
+
+### Merged PRs:
+* [2345](https://github.com/JetBrains/ideavim/pull/2345) by [1grzyb1](https://github.com/1grzyb1): VIM-4393 Read macOS key repeat setting off the EDT
+* [2346](https://github.com/JetBrains/ideavim/pull/2346) by [1grzyb1](https://github.com/1grzyb1): VIM-4388 Reset executing command after it finishes
+* [2348](https://github.com/JetBrains/ideavim/pull/2348) by [1grzyb1](https://github.com/1grzyb1): VIM-1302 Move M to the middle text line of a short file
+* [2353](https://github.com/JetBrains/ideavim/pull/2353) by [1grzyb1](https://github.com/1grzyb1): VIM-1020 Add :wincmd
+* [2356](https://github.com/JetBrains/ideavim/pull/2356) by [1grzyb1](https://github.com/1grzyb1): VIM-4394 Register bookmarks RPC only where the implementation is visible
+* [2357](https://github.com/JetBrains/ideavim/pull/2357) by [1grzyb1](https://github.com/1grzyb1): VIM-1417 Adjust indent of put text in ]p and [p
+* [2358](https://github.com/JetBrains/ideavim/pull/2358) by [1grzyb1](https://github.com/1grzyb1): VIM-4366 Record completions that replace the rest of the identifier
+* [2368](https://github.com/JetBrains/ideavim/pull/2368) by [1grzyb1](https://github.com/1grzyb1): VIM-4345 Cancel pending operators on IDE selection changes
+* [2369](https://github.com/JetBrains/ideavim/pull/2369) by [1grzyb1](https://github.com/1grzyb1): VIM-4258 Skip positioning inactive output panels on theme changes
+* [2371](https://github.com/JetBrains/ideavim/pull/2371) by [1grzyb1](https://github.com/1grzyb1): VIM-1594 Show readable shortcuts in :actionlist
+* [2373](https://github.com/JetBrains/ideavim/pull/2373) by [1grzyb1](https://github.com/1grzyb1): VIM-4192 Avoid creating the NERDTree dispatcher during disposal
+* [2374](https://github.com/JetBrains/ideavim/pull/2374) by [1grzyb1](https://github.com/1grzyb1): VIM-1694 Return to Normal on the first Escape from a selected template field
+* [2375](https://github.com/JetBrains/ideavim/pull/2375) by [1grzyb1](https://github.com/1grzyb1): VIM-1681 Keep jumps, tags and changes aligned with line edits
+* [2376](https://github.com/JetBrains/ideavim/pull/2376) by [1grzyb1](https://github.com/1grzyb1): VIM-1646 Show shell command output as it arrives
+* [2377](https://github.com/JetBrains/ideavim/pull/2377) by [1grzyb1](https://github.com/1grzyb1): VIM-4399 Refresh search highlights after a bulk update finishes
+* [2378](https://github.com/JetBrains/ideavim/pull/2378) by [1grzyb1](https://github.com/1grzyb1): VIM-4396 Yank text deleted from Insert Visual mode
+* [2383](https://github.com/JetBrains/ideavim/pull/2383) by [1grzyb1](https://github.com/1grzyb1): VIM-4191 Clean up editors before the plugin services are unloaded
+* [2386](https://github.com/JetBrains/ideavim/pull/2386) by [1grzyb1](https://github.com/1grzyb1): VIM-4398 Rename both tags of a pair in Rider's markup files
+* [2387](https://github.com/JetBrains/ideavim/pull/2387) by [1grzyb1](https://github.com/1grzyb1): Pass keys left after an abandoned mapping to waiting handlers
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
