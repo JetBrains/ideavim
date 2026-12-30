@@ -1512,6 +1512,29 @@ class MapCommandTest : VimTestCase() {
     assertOffset(4)
   }
 
+  @TestFor(issues = ["VIM-2049"])
+  @TestWithoutNeovim(SkipNeovimReason.DIFFERENT, "Vim maps <C-_>, IdeaVim has no key code for it")
+  @Test
+  fun `test map of Ctrl+underscore reports error`() {
+    configureByText("${c}foo bar\n")
+    enterCommand("noremap <silent> <C-_> :noh<CR><CR>")
+
+    assertPluginError(true)
+    assertPluginErrorMessage("Cannot map <C-_>: no key types this character, map the key itself, e.g. <C-S--> instead of <C-_>")
+    assertCommandOutput("map", "No mapping found")
+  }
+
+  @TestFor(issues = ["VIM-2049"])
+  @Test
+  fun `test map of Ctrl+underscore by its key`() {
+    configureByText("${c}foo bar\n")
+    enterCommand("nmap <C-S--> w")
+    assertPluginError(false)
+
+    typeText("<C-S-->")
+    assertOffset(4)
+  }
+
   @TestFor(issues = ["VIM-1778"])
   @Test
   fun `test map of accented character`() {
