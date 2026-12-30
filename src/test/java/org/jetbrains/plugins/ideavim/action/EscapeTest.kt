@@ -9,12 +9,24 @@
 package org.jetbrains.plugins.ideavim.action
 
 import com.intellij.idea.TestFor
+import com.maddyhome.idea.vim.state.mode.Mode
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
 import org.junit.jupiter.api.Test
 
 class EscapeTest : VimTestCase() {
+  @Test
+  @TestFor(issues = ["VIM-2060"])
+  fun `escape leaves append mode`() {
+    configureByText("${c}hello world")
+
+    typeText("aXY<Esc>0x")
+
+    assertState("XYello world")
+    assertMode(Mode.NORMAL())
+  }
+
   @Test
   @TestFor(issues = ["VIM-3190"])
   @TestWithoutNeovim(reason = SkipNeovimReason.NOT_VIM_TESTING)
