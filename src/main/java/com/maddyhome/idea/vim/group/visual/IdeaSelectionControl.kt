@@ -20,6 +20,7 @@ import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.options
 import com.maddyhome.idea.vim.group.visual.IdeaSelectionControl.controlNonVimSelectionChange
 import com.maddyhome.idea.vim.group.visual.IdeaSelectionControl.predictMode
+import com.maddyhome.idea.vim.helper.EditorHelper
 import com.maddyhome.idea.vim.helper.VimLockLabel
 import com.maddyhome.idea.vim.helper.exitSelectMode
 import com.maddyhome.idea.vim.helper.exitVisualMode
@@ -224,6 +225,12 @@ object IdeaSelectionControl {
 
     selectionSource == VimListenerManager.SelectionSource.OTHER && OptionConstants.selectmode_ideaselection in selectmode -> {
       if (logReason) logger.debug("Enter select mode. Selection source is OTHER and selectMode has refactoring")
+      Mode.SELECT(VimPlugin.getVisualMotion().detectSelectionType(editor.vim))
+    }
+
+    // The IDE selects the whole value when it opens the Value Editor, so that typing replaces it
+    selectionSource == VimListenerManager.SelectionSource.OTHER && EditorHelper.isGridValueEditor(editor) -> {
+      if (logReason) logger.debug("Enter select mode. Selection source is OTHER in the Value Editor of a data grid")
       Mode.SELECT(VimPlugin.getVisualMotion().detectSelectionType(editor.vim))
     }
 

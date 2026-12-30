@@ -55,8 +55,10 @@ object EditorHelper {
   private val AI_ASSISTANT_INPUT_EDITOR_KEY = NamedKey("AI_ASSISTANT_INPUT_EDITOR")
   private val COMMIT_MESSAGE_KEY = NamedKey("Vcs.CommitMessage.Panel")
   private val KOTLIN_DECOMPILED_FILE_KEY = NamedKey("IS_KOTLIN_DECOMPILED_FILE")
+  private val CELL_VIEWER_KEY = NamedKey("CELL_VIEWER_KEY")
   private const val AI_ASSISTANT_INPUT_FILE_NAME_PREFIX = "AIAssistantInput-"
   private const val IMMEDIATE_WINDOW_FILE_NAME = "Immediate Window"
+  private const val GRID_VALUE_EDITOR_FILE_NAME = "Value Editor"
 
   private const val MAX_STICKY_LINES_ADJUSTMENTS = 3
 
@@ -668,9 +670,22 @@ object EditorHelper {
 
   /** Rider debugger's Immediate window input. */
   @JvmStatic
-  fun isImmediateWindow(editor: Editor): Boolean {
+  fun isImmediateWindow(editor: Editor): Boolean = isLightFileNamed(editor, IMMEDIATE_WINDOW_FILE_NAME)
+
+  /**
+   * Checks if the editor is the Value Editor of a data grid, which shows the value of a single cell (Database Tools,
+   * DataGrip, CSV files).
+   *
+   * The key is only set after the editor is created, so the file name is what recognises it at creation time. The name
+   * is not enough later on: for some values, e.g. MongoDB objects, the document is bound to another file.
+   */
+  @JvmStatic
+  fun isGridValueEditor(editor: Editor): Boolean =
+    CELL_VIEWER_KEY.getUserData(editor) != null || isLightFileNamed(editor, GRID_VALUE_EDITOR_FILE_NAME)
+
+  private fun isLightFileNamed(editor: Editor, name: String): Boolean {
     val file = getVirtualFile(editor) ?: return false
-    return file is LightVirtualFile && file.name == IMMEDIATE_WINDOW_FILE_NAME
+    return file is LightVirtualFile && file.name == name
   }
 
   /**

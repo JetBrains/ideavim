@@ -242,7 +242,7 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
         string literals or if statements. See the wiki for more examples. Not
         all languages support smart join functionality.
 
-'ideaeditor'            string  (default "python,debug")
+'ideaeditor'            string  (default "python,debug,database")
                         global
         Comma-separated list of non-file editors that IdeaVim is active in, in
         addition to the regular editors it always supports:
@@ -257,6 +257,11 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
                         tool window. Also the Immediate window of the Rider
                         debugger, where Enter evaluates the expression from
                         any Vim mode and Up/Down navigate its history.
+           database     The Value Editor of data grids, which shows the value
+                        of a single cell, e.g. in database tables and CSV
+                        files. When the IDE selects the whole value on
+                        opening it, typing replaces the value. In Normal mode
+                        <Esc> returns to the grid.
            main         Tabs in the main editor area that are not backed by
                         a regular file, e.g. editors opened by third-party
                         plugins for in-memory or decrypted content. Not
@@ -271,7 +276,7 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
 
         Remove a value to revert that editor to its native behaviour with no
         Vim keybindings. The change takes effect immediately for all open
-        console and chat input windows.
+        console, Value Editor and chat input windows.
 
         This option replaces 'ideapythonconsole', which has been removed.
 
