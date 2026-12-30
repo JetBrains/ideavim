@@ -20,6 +20,7 @@ class IjOptionConstants {
     const val ideaeditor_main: String = "main"
     const val ideaeditor_chat: String = "chat"
     const val ideaeditor_debug: String = "debug"
+    const val ideaeditor_database: String = "database"
 
     const val ideastatusicon_enabled: String = "enabled"
     const val ideastatusicon_gray: String = "gray"
@@ -32,7 +33,8 @@ class IjOptionConstants {
     const val ideawrite_all: String = "all"
     const val ideawrite_file: String = "file"
 
-    val ideaEditorValues: Set<String> = setOf(ideaeditor_python, ideaeditor_debug, ideaeditor_main, ideaeditor_chat)
+    val ideaEditorValues: Set<String> =
+      setOf(ideaeditor_python, ideaeditor_debug, ideaeditor_database, ideaeditor_main, ideaeditor_chat)
     val ideaStatusIconValues: Set<String> = setOf(ideastatusicon_enabled, ideastatusicon_gray, ideastatusicon_disabled)
     val ideaRefactorModeValues: Set<String> =
       setOf(idearefactormode_keep, idearefactormode_select, idearefactormode_visual)

@@ -64,8 +64,9 @@ internal val Editor.isIdeaVimDisabledHere: Boolean
  * Debug evaluate console – VIM-3929
  *
  * We do want to support Vim actions in some windows, such as the commit window, diff windows and decompiled Java
- * files. The consoles are opt-out via the 'ideaeditor' option. Note that the Python console still needs special
- * handling so it doesn't lose the Enter and arrow keys (see KeyGroup and ToolWindowNavEverywhere).
+ * files. The consoles and the Value Editor of data grids are opt-out via the 'ideaeditor' option. Note that the Python
+ * console still needs special handling so it doesn't lose the Enter and arrow keys (see KeyGroup and
+ * ToolWindowNavEverywhere).
  *
  * VIM-3929 was about the debugger's expression editors, which stay disabled. The run/debug configuration console is
  * allowed again, because blocking every non-file editor also took Vim away from the process console.
@@ -80,6 +81,7 @@ private fun Editor.isAllowedFileEditor(): Boolean {
     || EditorHelper.isCommitWindowEditor(this)
     || EditorHelper.isKotlinClassDecompiledToJavaFile(this)
     || isEnabledConsole()
+    || isEnabledGridValueEditor()
     || isEnabledMainEditor()
     || isEnabledChatInput()
 }
@@ -92,6 +94,15 @@ internal fun Editor.isEnabledConsole(): Boolean {
   return (enabledEditors.contains(IjOptionConstants.ideaeditor_python) && EditorHelper.isPythonConsole(this))
     || (enabledEditors.contains(IjOptionConstants.ideaeditor_debug)
       && (EditorHelper.isRunConsole(this) || EditorHelper.isImmediateWindow(this)))
+}
+
+/**
+ * Checks if this editor is the Value Editor of a data grid (see [EditorHelper.isGridValueEditor]) that the user has
+ * enabled via the 'ideaeditor' option.
+ */
+internal fun Editor.isEnabledGridValueEditor(): Boolean {
+  return injector.globalIjOptions().ideaeditor.contains(IjOptionConstants.ideaeditor_database)
+    && EditorHelper.isGridValueEditor(this)
 }
 
 /**

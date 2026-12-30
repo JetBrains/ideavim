@@ -99,7 +99,7 @@ object IjOptions {
       "ideaeditor",
       GLOBAL,
       "ideaeditor",
-      "python,debug",
+      "python,debug,database",
       IjOptionConstants.ideaEditorValues
     )
   )
