@@ -2499,4 +2499,13 @@ class PutVisualTextActionTest : VimTestCase() {
     """.trimIndent()
     assertState(after)
   }
+
+  @Test
+  fun `test selecting register 0 in visual mode keeps selection until put`() {
+    configureByText("${c}alpha bravo charlie")
+    typeText("yiw", "ww", "vl", "\"0")
+    assertState("alpha bravo ${s}ch${se}arlie")
+    typeText("p")
+    assertState("alpha bravo alph${c}aarlie")
+  }
 }
