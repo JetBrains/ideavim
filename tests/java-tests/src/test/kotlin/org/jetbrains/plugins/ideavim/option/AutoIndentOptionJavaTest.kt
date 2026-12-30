@@ -124,6 +124,13 @@ class AutoIndentOptionJavaTest : VimJavaTestCase() {
   }
 
   @Test
+  fun `test O and immediate escape leaves an empty line when autoindent is on`() {
+    configureIndentedStatement()
+    typeText("O<Esc>")
+    assertEmptyLineAt(2)
+  }
+
+  @Test
   fun `test paragraph motion stops at a line left empty by o and escape`() {
     configureByJavaText(
       """
