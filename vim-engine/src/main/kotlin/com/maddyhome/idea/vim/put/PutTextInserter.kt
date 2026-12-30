@@ -15,6 +15,7 @@ import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.lineLength
 import com.maddyhome.idea.vim.api.moveToMotion
+import com.maddyhome.idea.vim.api.shiftLinePushedDown
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.state.mode.SelectionType
 import com.maddyhome.idea.vim.state.mode.isLine
@@ -60,6 +61,8 @@ internal class PutTextInserter(
 
     // The caret is placed before the overlapped carets come back
     val inserted = insertCharacterwise(caret, text, startOffset).placeCaret(placement)
+    val startLine = editor.offsetToBufferPosition(startOffset).line
+    injector.shiftLinePushedDown(editor, startLine, text.getLineBreakCount() * data.count)
 
     overlappedCarets.forEach { it.moveToMotion(injector.motion.getHorizontalMotion(editor, it, -1, true)) }
     return inserted

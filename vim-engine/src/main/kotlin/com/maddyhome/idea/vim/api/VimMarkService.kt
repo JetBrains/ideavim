@@ -127,6 +127,9 @@ interface VimMarkService {
    */
   fun updateMarksFromInsert(editor: VimEditor, insertStartOffset: Int, insertLength: Int)
 
+  /** Moves the lowercase, uppercase and numbered marks of the file open in [editor]. */
+  fun shiftMarks(editor: VimEditor, shift: LineShift)
+
   /**
    * This updates all the marks for a file whenever text is deleted from the file. If the line that contains a mark
    * is completely deleted then the mark is deleted too. If the deleted text is before the marked line, the mark is

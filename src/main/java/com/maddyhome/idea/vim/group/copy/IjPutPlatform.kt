@@ -34,6 +34,7 @@ import com.maddyhome.idea.vim.api.getLineEndOffset
 import com.maddyhome.idea.vim.api.globalOptions
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.api.setChangeMarks
+import com.maddyhome.idea.vim.api.shiftLinePushedDown
 import com.maddyhome.idea.vim.common.TextRange
 import com.maddyhome.idea.vim.diagnostic.VimLogger
 import com.maddyhome.idea.vim.diagnostic.debug
@@ -136,6 +137,10 @@ internal class IjPutPlatform : VimPutPlatform {
     carets.forEach { (caret, point) ->
       val startOffset = point.startOffset
       point.dispose()
+      if (text.typeInRegister.isLine) {
+        val startLine = vimEditor.offsetToBufferPosition(startOffset).line
+        injector.shiftLinePushedDown(vimEditor, startLine, text.copiedText.text.count { it == '\n' })
+      }
       if (!caret.isValid) return@forEach
 
       val caretPossibleEndOffset = lastPastedRegion?.endOffset ?: (startOffset + text.copiedText.text.length)

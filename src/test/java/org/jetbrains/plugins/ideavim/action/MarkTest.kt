@@ -956,7 +956,94 @@ class MarkTest : VimTestCase() {
     )
   }
 
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test two global marks on one line follow it when a line is opened above`() {
+    configureByText("${c}one\ntwo\nthree")
+    enterCommand("set ideamarks")
+    typeText("mAmB" + "Onew<Esc>")
+
+    kotlin.test.assertEquals(1, markLine('A'))
+    kotlin.test.assertEquals(1, markLine('B'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test two global marks on one line follow it when a line is put above`() {
+    configureByText("one\n${c}two\nthree")
+    enterCommand("set ideamarks")
+    typeText("mAmB" + "yyP")
+
+    kotlin.test.assertEquals(2, markLine('A'))
+    kotlin.test.assertEquals(2, markLine('B'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark follows its line when a line is opened above the first line`() {
+    doTest("ma" + "Onew<Esc>" + "'a", "${c}one\ntwo", "new\n${c}one\ntwo")
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark stays when its line is broken at the start`() {
+    doTest("ma" + "i<CR><Esc>" + "'a", "one\n${c}two", "one\n${c}\ntwo")
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test change mark stays on the line restored by undo`() {
+    doTest("dd" + "u" + "G" + "'[", "one\n${c}two\nthree", "one\n${c}two\nthree")
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark follows its line when a line is opened above the indented first line`() {
+    configureByText("  ${c}one\ntwo")
+    typeText("ma" + "Onew<Esc>")
+
+    kotlin.test.assertEquals(1, markLine('a'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark follows its line when a line is put below the previous one`() {
+    configureByText("${c}one\ntwo\nthree")
+    typeText("jmak" + "yyp")
+
+    kotlin.test.assertEquals(2, markLine('a'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark on empty line stays when a line is opened below it`() {
+    configureByText("${c}one\n\ntwo")
+    typeText("jma" + "jOnew<Esc>")
+
+    kotlin.test.assertEquals(1, markLine('a'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark stays when the first line is changed`() {
+    configureByText("${c}one\ntwo")
+    typeText("ma" + "ccnew<Esc>")
+
+    kotlin.test.assertEquals(0, markLine('a'))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test local mark stays when text is put characterwise at the start of its line`() {
+    configureByText("${c}one\ntwo\nthree")
+    typeText("lvjy" + "2G0ma" + "P")
+
+    kotlin.test.assertEquals(1, markLine('a'))
+  }
+
   private fun markA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'a')
 
   private fun globalMarkA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'A')
+
+  private fun markLine(char: Char) = getMark(IjVimEditor(fixture.editor).primaryCaret(), char)?.line
 }

@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.action.motion.mark
 
+import com.intellij.idea.TestFor
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimTestCase
@@ -37,6 +38,45 @@ class TagStackTest : VimTestCase() {
     typeText("<C-T>")
 
     assertPosition(2, 0)
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test ctrl-t returns to the start of the origin line broken by enter`() {
+    configureByText(text)
+    typeText("2G<C-]>")
+    typeText("2G0i<CR><Esc>gg")
+
+    typeText("<C-T>")
+
+    assertPosition(1, 0)
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test ctrl-t follows the tag origin after putting a line right above it`() {
+    configureByText(text)
+    typeText("2G<C-]>")
+    typeText("2GyyPgg")
+
+    typeText("<C-T>")
+
+    assertPosition(2, 0)
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test ctrl-t stays on the origin line after a characterwise put breaks it`() {
+    configureByText(text)
+    typeText("2G<C-]>")
+    typeText("gglvjy2G0Pgg")
+
+    typeText("<C-T>")
+
+    assertPosition(1, 0)
   }
 
   @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)

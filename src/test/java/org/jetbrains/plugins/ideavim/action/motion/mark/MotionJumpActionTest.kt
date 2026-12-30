@@ -8,6 +8,7 @@
 
 package org.jetbrains.plugins.ideavim.action.motion.mark
 
+import com.intellij.idea.TestFor
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
@@ -35,6 +36,33 @@ class MotionJumpActionTest : VimSplitWindowTestCase() {
     typeText("4G", "gg", "Oimport sys<Esc>", "<C-O>")
 
     assertState("import sys\n" + text.replace("line 4", "${c}line 4"))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test control-O returns to the start of a line broken by enter`() {
+    configureByText(text)
+    typeText("4G", "gg", "4Gi<CR><Esc>", "gg", "<C-O>", "<C-O>")
+
+    assertState(text.replace("line 4", "${c}\nline 4"))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test control-O follows a line after putting a line right above it`() {
+    configureByText(text)
+    typeText("4G", "gg", "yy3Gp", "gg", "<C-O>", "<C-O>")
+
+    assertState(text.replace("line 4", "line 1\n${c}line 4"))
+  }
+
+  @TestFor(issues = ["VIM-1919"])
+  @Test
+  fun `test control-O follows a line after undoing a deletion right above it`() {
+    configureByText(text)
+    typeText("4G", "3G", "dd", "u", "gg", "<C-O>", "<C-O>")
+
+    assertState(text.replace("line 4", "${c}line 4"))
   }
 
   @Test

@@ -12,6 +12,7 @@ import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.api.shiftLinePushedDown
 import com.maddyhome.idea.vim.command.Argument
 import com.maddyhome.idea.vim.command.Command
 import com.maddyhome.idea.vim.command.OperatorArguments
@@ -94,6 +95,7 @@ private fun insertNewLineAbove(editor: VimEditor, context: ExecutionContext) {
     }
     injector.changeGroup.initInsert(editor, context, Mode.INSERT)
     injector.changeGroup.runEnterAction(editor, context)
+    injector.shiftLinePushedDown(editor, line = 0, count = firstLiners.size)
     for (caret in editor.nativeCarets()) {
       if (firstLiners.contains(caret)) {
         val offset = injector.motion.moveCaretToLineEnd(editor, 0, true)
@@ -105,6 +107,7 @@ private fun insertNewLineAbove(editor: VimEditor, context: ExecutionContext) {
   } else {
     injector.changeGroup.initInsert(editor, context, Mode.INSERT)
     injector.changeGroup.runEnterAboveAction(editor, context)
+    injector.shiftLinePushedDown(editor, line = 0, count = firstLiners.size)
   }
   injector.scroll.scrollCaretIntoView(editor)
 }
