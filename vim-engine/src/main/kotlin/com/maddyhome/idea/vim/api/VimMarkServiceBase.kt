@@ -399,6 +399,14 @@ abstract class VimMarkServiceBase : VimMarkService {
     // anything anchored to the document shifts with it.
   }
 
+  override fun shiftMarks(editor: VimEditor, shift: LineShift) {
+    getAllMarksForFile(editor)
+      .flatMap { (_, marks) -> marks }
+      .filterIsInstance<VimMark>()
+      .filter { it.isLowerCase() || it.key.isGlobalMark() }
+      .forEach { it.line = shift.shiftedLine(it.line) ?: it.line }
+  }
+
   override fun updateMarksFromDelete(editor: VimEditor, delStartOffset: Int, delLength: Int): List<DeletedMarkChange> {
     val caretToMarks = getAllMarksForFile(editor)
     if (caretToMarks.isEmpty()) return emptyList()

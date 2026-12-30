@@ -43,6 +43,8 @@ internal object MarkUndoRecorder {
     undoManager.undoableActionPerformed(RestoreMarksAction(document, restorable))
   }
 
+  fun isUndoOrRedoInProgress(): Boolean = undoManager().isUndoOrRedoInProgress
+
   private fun undoManager(): UndoManager =
     CommandProcessor.getInstance().currentCommandProject?.let { UndoManager.getInstance(it) }
       ?: UndoManager.getGlobalInstance()

@@ -43,7 +43,10 @@ object MarkUpdater : DocumentListener {
     if (event.oldLength == 0 && event.newLength == 0) return
     val doc = event.document
     val anEditor = getAnyEditorForDocument(doc) ?: return
-    event.lineShiftBeforeChange()?.let { shift ->
+    // Commands move the edited line themselves with shiftLinePushedDown, but they don't run again on undo and redo
+    val lineShift =
+      if (MarkUndoRecorder.isUndoOrRedoInProgress()) event.lineShiftWithEditedLine() else event.lineShiftBelowEditedLine()
+    lineShift?.let { shift ->
       injector.jumpService.shiftJumps(shift)
       injector.tagService.shiftTags(shift)
     }
