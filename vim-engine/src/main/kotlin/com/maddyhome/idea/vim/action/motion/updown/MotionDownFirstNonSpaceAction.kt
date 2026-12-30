@@ -29,6 +29,7 @@ import com.maddyhome.idea.vim.handler.toMotion
 )
 class MotionDownFirstNonSpaceAction : MotionActionHandler.ForEachCaret() {
   override val motionType: MotionType = MotionType.LINE_WISE
+  override val keepFold: Boolean = true
 
   override fun getOffset(
     editor: VimEditor,
@@ -49,6 +50,7 @@ class MotionDownFirstNonSpaceAction : MotionActionHandler.ForEachCaret() {
 )
 class EnterNormalAction : MotionActionHandler.ForEachCaret() {
   override val motionType: MotionType = MotionType.LINE_WISE
+  override val keepFold: Boolean = true
 
   override fun getOffset(
     editor: VimEditor,

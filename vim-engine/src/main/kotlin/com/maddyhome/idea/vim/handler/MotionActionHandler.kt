@@ -250,6 +250,7 @@ sealed class MotionActionHandler : EditorActionHandlerBase(false) {
 
     val normalisedOffset = prepareMoveToAbsoluteOffset(editor, cmd, offset)
     StrictMode.assert(normalisedOffset == offset.offset, "Adjusted offset should be normalised by action")
+    val targetOffset = openFoldOrMoveToItsStart(editor, normalisedOffset)
 
     // Set before moving, so it can be applied during move, especially important for LAST_COLUMN and visual block mode
     caret.vimLastColumn = offset.intendedColumn
@@ -260,7 +261,7 @@ sealed class MotionActionHandler : EditorActionHandlerBase(false) {
     val caretAfterMove = if (offset is Motion.VirtualColumn) {
       caret.moveToVirtualPosition(offset.offset, offset.position)
     } else {
-      caret.moveToOffset(normalisedOffset)
+      caret.moveToOffset(targetOffset)
     }
 
     // We've moved the caret, so reset the intended column. Visual block movement can replace the primary caret when
@@ -271,7 +272,8 @@ sealed class MotionActionHandler : EditorActionHandlerBase(false) {
 
   private fun moveToAbsoluteOffset(editor: VimEditor, caret: VimCaret, cmd: Command, offset: Motion.AbsoluteOffset) {
     val normalisedOffset = prepareMoveToAbsoluteOffset(editor, cmd, offset)
-    caret.moveToOffset(normalisedOffset)
+    val targetOffset = openFoldOrMoveToItsStart(editor, normalisedOffset)
+    caret.moveToOffset(targetOffset)
   }
 
   private fun prepareMoveToAbsoluteOffset(
@@ -292,17 +294,17 @@ sealed class MotionActionHandler : EditorActionHandlerBase(false) {
       resultOffset = editor.normalizeOffset(resultOffset, false)
     }
 
-    val foldRegion = editor.getCollapsedFoldRegionAtOffset(resultOffset)
-      ?.takeUnless { it.startOffset == resultOffset && it.isSingleLine(editor) }
-    if (foldRegion != null && !foldRegion.isExpanded) {
-      if (keepFold) {
-        resultOffset = foldRegion.startOffset
-      } else {
-        foldRegion.isExpanded = true
-      }
-    }
-
     return resultOffset
+  }
+
+  private fun openFoldOrMoveToItsStart(editor: VimEditor, offset: Int): Int {
+    val foldRegion = editor.getCollapsedFoldRegionAtOffset(offset)
+      ?.takeUnless { it.startOffset == offset && it.isSingleLine(editor) }
+    if (foldRegion == null || foldRegion.isExpanded) return offset
+    if (keepFold) return foldRegion.startOffset
+
+    foldRegion.isExpanded = true
+    return offset
   }
 
   override fun postExecute(

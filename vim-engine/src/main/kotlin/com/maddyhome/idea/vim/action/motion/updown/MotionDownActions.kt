@@ -74,6 +74,7 @@ class MotionDownCtrlNAction : MotionDownAction() {
 )
 class MotionDownNotLineWiseAction : MotionActionHandler.ForEachCaret() {
   override val motionType: MotionType = MotionType.EXCLUSIVE
+  override val keepFold: Boolean = true
 
   override fun getOffset(
     editor: VimEditor,
