@@ -23,6 +23,36 @@ It is important to distinguish EAP from traditional pre-release software.
 Please note that the quality of EAP versions may at times be way below even
 usual beta standards.
 
+## To Be Released
+
+### Features:
+* [VIM-1020](https://youtrack.jetbrains.com/issue/VIM-1020) Added [`:wincmd`](https://vimhelp.org/windows.txt.html#%3Awincmd). It runs any window command, such as `:wincmd w` or `:wincmd 2 w` (also `:2wincmd w`), the same as `CTRL-W` followed by the argument
+* [VIM-1417](https://youtrack.jetbrains.com/issue/VIM-1417) [`]p`](https://vimhelp.org/change.txt.html#%5Dp), `[p`, `]P` and `[P` now adjust the indent of the put lines to the current line, keeping their relative indent
+* [VIM-1646](https://youtrack.jetbrains.com/issue/VIM-1646) The output of a shell command run with `:!` is now shown as it arrives, instead of only after the command finishes, followed by the exit status
+* [VIM-4166](https://youtrack.jetbrains.com/issue/VIM-4166) Vim now works in the Value Editor of database tables and CSV files, under the new `database` value of `'ideaeditor'`. Use `set ideaeditor-=database` to get the native keys back
+* [VIM-4398](https://youtrack.jetbrains.com/issue/VIM-4398) In Rider's Razor, XAML and similar markup files, changing a tag name with a command such as `ciw`, `de` or `xp` now renames the matching opening or closing tag as well
+
+### Fixes:
+* [VIM-4385](https://youtrack.jetbrains.com/issue/VIM-4385) Fixed the editor freezing on a search pattern that backtracks for a long time, such as `\v(a+)+b`. Highlighting gives up on such a pattern, and a long search can be stopped with `<Esc>`
+* [VIM-4390](https://youtrack.jetbrains.com/issue/VIM-4390) Fixed `j` and `k` changing the screen column of the caret around wide inlays, such as parameter hints or the padding of Markdown tables in 2026.3
+* [VIM-4393](https://youtrack.jetbrains.com/issue/VIM-4393) Fixed the IDE freezing on startup on macOS while reading the key repeat setting
+* [VIM-4388](https://youtrack.jetbrains.com/issue/VIM-4388) Fixed text typed in a live template or a rename being repeated, or the IDE freezing, on `<Esc>` after an earlier command with a count, such as `100j`
+* [VIM-1302](https://youtrack.jetbrains.com/issue/VIM-1302) Fixed `M` moving one line below the middle of a file shorter than the window
+* [VIM-4366](https://youtrack.jetbrains.com/issue/VIM-4366) Fixed an error, or `.` and macros repeating a truncated insertion, after accepting a completion with `<Tab>` that replaces the rest of the identifier
+* [VIM-4394](https://youtrack.jetbrains.com/issue/VIM-4394) Fixed setting a global mark with `ideamarks` enabled failing with an error in 2026.2 and later
+* [VIM-4345](https://youtrack.jetbrains.com/issue/VIM-4345) Fixed selecting text with the mouse after an operator such as `d` returning to operator-pending mode on `<Esc>`
+* [VIM-4258](https://youtrack.jetbrains.com/issue/VIM-4258) Fixed an error when changing the IDE theme after the output panel, e.g. of `:set all`, was closed
+* [VIM-1594](https://youtrack.jetbrains.com/issue/VIM-1594) Fixed `:actionlist` showing mouse shortcuts as internal button and modifier codes
+* [VIM-1694](https://youtrack.jetbrains.com/issue/VIM-1694) Fixed the first `<Esc>` in a selected live template field going back to Insert mode instead of Normal mode, and `.` and `gi` not using the text typed in the template
+* [VIM-1681](https://youtrack.jetbrains.com/issue/VIM-1681) Fixed `<C-O>`, `g;` and `<C-T>` going to the wrong line after lines were inserted or deleted above the saved position
+* [VIM-1919](https://youtrack.jetbrains.com/issue/VIM-1919) Fixed marks set on the same line drifting apart after `O` or a linewise put above that line
+* [VIM-4399](https://youtrack.jetbrains.com/issue/VIM-4399) Fixed an error when the IDE changes a document as one bulk update while [`'hlsearch'`](https://vimhelp.org/options.txt.html#%27hlsearch%27) is on
+* [VIM-4396](https://youtrack.jetbrains.com/issue/VIM-4396) Fixed text deleted in Visual mode started from Insert mode with `<C-O>v` not being put in a register
+* [VIM-4191](https://youtrack.jetbrains.com/issue/VIM-4191) Fixed errors on moving the caret or typing after IdeaVim was updated or disabled without restarting the IDE
+* Fixed `ds'` of the `surround` extension doing nothing until another key was typed when the `ds%` mapping of `matchup` is enabled, and the same for `sneak` after an operator
+* [VIM-2049](https://youtrack.jetbrains.com/issue/VIM-2049) Mapping `<C-_>`, which never worked, now reports an error suggesting to map `<C-S-->` instead
+* [VIM-2072](https://youtrack.jetbrains.com/issue/VIM-2072) Fixed `gj`, `gk`, `+`, `-`, `_` and `<CR>` opening a collapsed fold. As in Vim, vertical motions now leave folds closed
+
 ## 2.50.0, 2026-12-18
 
 ### Features:
