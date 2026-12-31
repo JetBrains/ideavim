@@ -25,15 +25,9 @@ internal class Nr2charFunctionHandler : BuiltinFunctionHandler<VimString>(minAri
   ): VimString {
     val number = arguments.getNumber(0).value
 
-    // Convert number to character
-    // Vim returns empty string for invalid code points
-    return try {
-      if (number !in 0..0x10FFFF) {
-        VimString.EMPTY
-      } else {
-        VimString(Char(number).toString())
-      }
-    } catch (_: IllegalArgumentException) {
+    return if (Character.isValidCodePoint(number)) {
+      VimString(String(Character.toChars(number)))
+    } else {
       VimString.EMPTY
     }
   }

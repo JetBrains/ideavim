@@ -31,6 +31,6 @@ internal class Char2nrFunctionHandler : BuiltinFunctionHandler<VimInt>(minArity 
     }
 
     // In Vim, char2nr() returns the code point of the first character
-    return VimInt(string[0].code)
+    return VimInt(string.codePointAt(0))
   }
 }
