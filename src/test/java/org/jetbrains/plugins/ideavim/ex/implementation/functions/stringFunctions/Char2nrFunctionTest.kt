@@ -54,4 +54,9 @@ class Char2nrFunctionTest : VimTestCase() {
   fun `test char2nr with unicode character`() {
     assertCommandOutput("echo char2nr('©')", "169")
   }
+
+  @Test
+  fun `test char2nr returns the first supplementary code point`() {
+    assertCommandOutput("echo char2nr('😀abc')", "128512")
+  }
 }

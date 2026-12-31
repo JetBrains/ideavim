@@ -64,4 +64,14 @@ class Nr2charFunctionTest : VimTestCase() {
   fun `test nr2char with zero`() {
     assertCommandOutput("echo nr2char(0)", "\u0000")
   }
+
+  @Test
+  fun `test nr2char with a supplementary code point`() {
+    assertCommandOutput("echo nr2char(128512)", "😀")
+  }
+
+  @Test
+  fun `test nr2char above the Unicode range`() {
+    assertCommandOutput("echo nr2char(1114112)", "")
+  }
 }
