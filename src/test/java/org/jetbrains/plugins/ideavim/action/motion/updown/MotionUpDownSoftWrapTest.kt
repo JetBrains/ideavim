@@ -179,4 +179,29 @@ class MotionUpDownSoftWrapTest : VimTestCase() {
       """.trimIndent(),
     )
   }
+
+  @Test
+  fun `test repeated k does not get stuck on wrapped line with deep indent`() {
+    configureWrapped(
+      """
+        a
+        b
+                    call(ABCDEFGH, ABCDEFGH,
+                                   ${c})
+      """.trimIndent(),
+      wrapAfterColumns = 30,
+    )
+    typeText("%%")
+    typeText("k")
+    typeText("k")
+    typeText("k")
+    assertState(
+      """
+        ${c}a
+        b
+                    call(ABCDEFGH, ABCDEFGH,
+                                   )
+      """.trimIndent(),
+    )
+  }
 }
