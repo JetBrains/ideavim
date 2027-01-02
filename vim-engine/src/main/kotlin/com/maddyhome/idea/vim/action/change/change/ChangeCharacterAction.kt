@@ -12,6 +12,7 @@ import com.intellij.vim.annotations.Mode
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.VimCaret
 import com.maddyhome.idea.vim.api.VimEditor
+import com.maddyhome.idea.vim.api.VimMarkService
 import com.maddyhome.idea.vim.api.getLeadingWhitespace
 import com.maddyhome.idea.vim.api.getLineEndForOffset
 import com.maddyhome.idea.vim.api.injector
@@ -80,7 +81,10 @@ private fun changeCharacter(editor: VimEditor, vimCaret: VimCaret, count: Int, c
 private fun VimEditor.replaceWithNewLine(caret: VimCaret, range: TextRange, count: Int) {
   val indent = getLeadingWhitespace(offsetToBufferPosition(range.startOffset).line)
   replaceCharacters(caret, range, count, "\n")
-  injector.changeGroup.insertText(this, caret, range.startOffset + 1, indent)
+  val newLineStart = range.startOffset + 1
+  injector.changeGroup.insertText(this, caret, newLineStart, indent)
+  // Vim breaks the line in Insert mode, which leaves the '^ mark
+  injector.markService.setMark(caret, VimMarkService.INSERT_EXIT_MARK, newLineStart + indent.length)
   caret.moveToInlayAwareOffset(range.startOffset + max(indent.length, 1))
 }
 
