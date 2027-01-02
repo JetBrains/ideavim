@@ -1406,7 +1406,28 @@ internal object BufNewFileTracker : BulkFileListener {
 private class AutoCmdInsertEnterListener : ModeWillChangeListener {
   override fun modeWillChange(editor: VimEditor, oldMode: Mode, newMode: Mode) {
     if (!oldMode.isInsertish && newMode.isInsertish) {
-      injector.autoCmd.handleEvent(AutoCmdEvent.InsertEnter, editor.getPath(), editor)
+      keepingCaretPositions(editor.ij) {
+        injector.autoCmd.handleEvent(AutoCmdEvent.InsertEnter, editor.getPath(), editor)
+      }
+    }
+  }
+
+  /**
+   * Vim restores the cursor after InsertEnter (`:help InsertEnter`). The editor is still in Normal mode here, so an IDE
+   * action would otherwise leave the caret before the last character instead of at the line end (VIM-4400).
+   */
+  private fun keepingCaretPositions(editor: Editor, block: () -> Unit) {
+    val positions = editor.caretModel.allCarets.map { it to editor.document.createRangeMarker(it.offset, it.offset) }
+    try {
+      block()
+      if (editor.isDisposed) return
+      for ((caret, position) in positions) {
+        if (caret.isValid && position.isValid && caret.offset != position.startOffset) {
+          caret.moveToOffset(position.startOffset)
+        }
+      }
+    } finally {
+      positions.forEach { (_, position) -> position.dispose() }
     }
   }
 }

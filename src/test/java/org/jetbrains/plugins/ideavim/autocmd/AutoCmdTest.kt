@@ -361,4 +361,54 @@ class AutoCmdTest : VimTestCase() {
     typeText("<Esc>")
     assertSearchHighlights("foo", "«foo» bar «foo»")
   }
+
+  @Test
+  fun `should append at line end when InsertEnter runs an IDE action`() {
+    configureByText("a${c}bc\ndef\n")
+    enterCommand("autocmd InsertEnter * action SaveAll")
+    typeText("AX<Esc>")
+    assertState("abc${c}X\ndef\n")
+    typeText("j.")
+    assertState("abcX\ndef${c}X\n")
+  }
+
+  @Test
+  fun `should append at line end with multiple carets when InsertEnter runs an IDE action`() {
+    configureByText("a${c}bc\nd${c}ef\n")
+    enterCommand("autocmd InsertEnter * action SaveAll")
+    typeText("AX")
+    assertState("abcX${c}\ndefX${c}\n")
+  }
+
+  @Test
+  fun `should open line below when InsertEnter runs an IDE action`() {
+    configureByText("a${c}bc\ndef\n")
+    enterCommand("autocmd InsertEnter * action SaveAll")
+    typeText("oX")
+    assertState("abc\nX${c}\ndef\n")
+  }
+
+  @Test
+  fun `should open line above when InsertEnter runs an IDE action`() {
+    configureByText("abc\nd${c}ef\n")
+    enterCommand("autocmd InsertEnter * action SaveAll")
+    typeText("OX")
+    assertState("abc\nX${c}\ndef\n")
+  }
+
+  @Test
+  fun `should restore caret moved by InsertEnter autocmd`() {
+    configureByText("abc d${c}ef\n")
+    enterCommand("autocmd InsertEnter * normal! 0")
+    typeText("iX")
+    assertState("abc dX${c}ef\n")
+  }
+
+  @Test
+  fun `should keep caret at the same text when InsertEnter autocmd adds a line above`() {
+    configureByText("abc\nd${c}ef\n")
+    enterCommand("autocmd InsertEnter * 1copy 0")
+    typeText("AX")
+    assertState("abc\nabc\ndefX${c}\n")
+  }
 }
