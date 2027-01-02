@@ -1116,6 +1116,7 @@ object VimListenerManager {
           } else {
             cutOffEnd = false
           }
+          VimPasteFromX11Handler.rememberPress(editor, e, cutOffEnd)
           VisualShiftClick.reanchor(editor)
         }
         // Double-clicking a word in IntelliJ will select the word and locate the caret at the end of the selection,
