@@ -179,4 +179,59 @@ class ActionCommandTest : VimTestCase() {
     }
     assertTrue(performed)
   }
+
+  // VIM-4153
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `action command shows an error when the action is disabled`() {
+    configureByText("<caret>foo\n")
+    withDisabledAction { actionId ->
+      enterCommand("action $actionId")
+      assertPluginError(true)
+      assertPluginErrorMessage("Cannot run $actionId: action is disabled (early check)")
+    }
+  }
+
+  // VIM-4153
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `action mapping shows an error when the action is disabled`() {
+    configureByText("<caret>foo\n")
+    withDisabledAction { actionId ->
+      enterCommand("nmap ,a <Action>($actionId)")
+      typeText(",a")
+      assertPluginError(true)
+      assertPluginErrorMessage("Cannot run $actionId: action is disabled (early check)")
+    }
+  }
+
+  // VIM-4153
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `action mapping shows an error when the action does not exist`() {
+    configureByText("<caret>foo\n")
+    enterCommand("nmap ,a <Action>(VimTestNoSuchAction)")
+    typeText(",a")
+    assertPluginError(true)
+    assertPluginErrorMessage("Action not found: VimTestNoSuchAction")
+  }
+
+  private fun withDisabledAction(block: (actionId: String) -> Unit) {
+    val actionId = "VimTestDisabledAction"
+    val action = object : AnAction() {
+      override fun getActionUpdateThread() = ActionUpdateThread.BGT
+
+      override fun update(e: AnActionEvent) {
+        e.presentation.isEnabled = false
+      }
+
+      override fun actionPerformed(e: AnActionEvent) = Unit
+    }
+    ActionManager.getInstance().registerAction(actionId, action)
+    try {
+      block(actionId)
+    } finally {
+      ActionManager.getInstance().unregisterAction(actionId)
+    }
+  }
 }

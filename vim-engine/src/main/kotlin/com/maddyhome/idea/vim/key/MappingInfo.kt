@@ -309,8 +309,21 @@ class ToActionMappingInfo(
     val count = keyState.editorCommandBuilder.calculateCount0Snapshot().coerceAtLeast(1)
     keyState.editorCommandBuilder.resetCount()
     repeat(count) {
-      injector.actionExecutor.executeAction(editor, name = action, context = context)
+      val error = injector.actionExecutor.executeActionOrGetError(editor, name = action, context = context)
+      if (error != null) {
+        showActionError(editor, error)
+        return
+      }
     }
+  }
+
+  private fun showActionError(editor: VimEditor, error: String) {
+    val message = if (injector.actionExecutor.getAction(action) == null) {
+      injector.messages.message("command.action.not.found", action)
+    } else {
+      injector.messages.message("message.action.not.performed", action, error)
+    }
+    injector.messages.showErrorMessage(editor, message)
   }
 
   companion object {
