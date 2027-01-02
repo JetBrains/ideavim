@@ -86,6 +86,25 @@ class CmdFilterCommandTest : VimTestCase() {
     assertPluginError(true)
   }
 
+  @Test
+  @TestWithoutNeovim(reason = SkipNeovimReason.SEE_DESCRIPTION, description = "Uses real shell commands")
+  @DisabledOnOs(OS.WINDOWS, disabledReason = "Uses POSIX shell commands")
+  fun `filter lines through a pipeline of shell commands`() {
+    configureByText(
+      "( 'nginx', 'Nginx' ),\n" +
+        "( 'webmail', '' ),\n" +
+        "( 'dotcms', 'DotCMS' ),\n",
+    )
+
+    enterCommand("%!sed 's/, /,@/' | tr '@' '#'")
+
+    assertState(
+      "( 'nginx',#'Nginx' ),\n" +
+        "( 'webmail',#'' ),\n" +
+        "( 'dotcms',#'DotCMS' ),\n",
+    )
+  }
+
   // % filename modifier expansion in :!
 
   @Test
