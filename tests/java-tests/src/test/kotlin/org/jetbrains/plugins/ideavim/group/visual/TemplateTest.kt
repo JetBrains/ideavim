@@ -426,18 +426,10 @@ class TemplateTest : VimJavaTestCase() {
         |}
       """.trimMargin()
     )
+    enterCommand("set idearefactormode=keep")
     typeText("vll")
     startRenaming(VariableInplaceRenameHandler())
     assertModeDoesNotChange(fixture.editor, Mode.VISUAL(SelectionType.CHARACTER_WISE))
-    assertState(
-      """
-        |class Hello {
-        |  public static void main() {
-        |    int my${s}Va${c}r${se} = 5;
-        |  }
-        |}
-      """.trimMargin()
-    )
     assertTemplateActive()
   }
 
@@ -495,7 +487,7 @@ class TemplateTest : VimJavaTestCase() {
   }
 
   @Test
-  fun `test inline rename with select option remains in Visual mode when starting from Visual`() {
+  fun `test inline rename with select option enters Select mode from Visual`() {
     configureByJavaText(
       """
         |class Hello {
@@ -508,7 +500,7 @@ class TemplateTest : VimJavaTestCase() {
     enterCommand("set idearefactormode=select")
     typeText("vll")
     startRenaming(VariableInplaceRenameHandler())
-    assertModeDoesNotChange(fixture.editor, Mode.VISUAL(SelectionType.CHARACTER_WISE))
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
     assertState(
       """
         |class Hello {
@@ -522,7 +514,7 @@ class TemplateTest : VimJavaTestCase() {
   }
 
   @Test
-  fun `test inline rename with select option remains in Select mode when starting from Select`() {
+  fun `test inline rename with select option enters Select mode from Select`() {
     configureByJavaText(
       """
         |class Hello {
@@ -535,7 +527,7 @@ class TemplateTest : VimJavaTestCase() {
     enterCommand("set idearefactormode=select")
     typeText("vll<C-G>")
     startRenaming(VariableInplaceRenameHandler())
-    assertModeDoesNotChange(fixture.editor, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
     assertState(
       """
         |class Hello {
@@ -602,7 +594,7 @@ class TemplateTest : VimJavaTestCase() {
   }
 
   @Test
-  fun `test inline rename with visual option remains in Visual mode when starting from Visual`() {
+  fun `test inline rename with visual option enters Visual mode from Visual`() {
     configureByJavaText(
       """
         |class Hello {
@@ -615,7 +607,7 @@ class TemplateTest : VimJavaTestCase() {
     enterCommand("set idearefactormode=visual")
     typeText("vll")
     startRenaming(VariableInplaceRenameHandler())
-    assertModeDoesNotChange(fixture.editor, Mode.VISUAL(SelectionType.CHARACTER_WISE))
+    waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE))
     assertState(
       """
         |class Hello {
@@ -629,7 +621,7 @@ class TemplateTest : VimJavaTestCase() {
   }
 
   @Test
-  fun `test inline rename with visual option remains in Select mode when starting from Select`() {
+  fun `test inline rename with visual option enters Visual mode from Select`() {
     configureByJavaText(
       """
         |class Hello {
@@ -642,7 +634,7 @@ class TemplateTest : VimJavaTestCase() {
     enterCommand("set idearefactormode=visual")
     typeText(injector.parser.parseKeys("vll<C-G>"))
     startRenaming(VariableInplaceRenameHandler())
-    assertModeDoesNotChange(fixture.editor, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE))
     assertState(
       """
         |class Hello {
@@ -1588,6 +1580,184 @@ class TemplateTest : VimJavaTestCase() {
     }
   }
 
+  @Test
+  fun `test extract method from Visual mode with select option replaces the suggested name`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    ${c}int a = 1;
+        |    System.out.println(a);
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("Vj")
+    startRefactoring("ExtractMethod")
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    typeText("foo", "<CR>")
+
+    assertState(Mode.NORMAL())
+    assertTemplateFinished()
+    ApplicationManager.getApplication().runReadAction {
+      assertTrue(fixture.editor.document.text.contains("private static void foo()"))
+    }
+  }
+
+  @Test
+  fun `test introduce variable from Visual mode with select option enters Select mode`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    System.out.println(${c}42);
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("viw")
+    startRefactoring("IntroduceVariable")
+
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+  }
+
+  @Test
+  fun `test extract method from Visual mode with visual option enters characterwise Visual mode`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    ${c}int a = 1;
+        |    System.out.println(a);
+        |  }
+        |}
+      """.trimMargin()
+    )
+    enterCommand("set idearefactormode=visual")
+
+    typeText("Vj")
+    startRefactoring("ExtractMethod")
+
+    waitAndAssertMode(fixture, Mode.VISUAL(SelectionType.CHARACTER_WISE))
+  }
+
+  @Test
+  fun `test extract method from block Visual mode leaves one caret`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    ${c}int a = 1;
+        |    int b = 2;
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("<C-V>j$")
+    startRefactoring("ExtractMethod")
+
+    assertEquals(1, fixture.editor.caretModel.caretCount)
+  }
+
+  @Test
+  fun `test introduce variable from Visual mode with keep option remains in Visual mode`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    System.out.println(${c}42);
+        |  }
+        |}
+      """.trimMargin()
+    )
+    enterCommand("set idearefactormode=keep")
+
+    typeText("viw")
+    startRefactoring("IntroduceVariable")
+
+    assertModeDoesNotChange(fixture.editor, Mode.VISUAL(SelectionType.CHARACTER_WISE))
+  }
+
+  @Test
+  fun `test rename action from Visual mode with select option replaces the name`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    int my${c}Var = 5;
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("viw")
+    startRefactoring("RenameElement")
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    typeText("foo", "<CR>")
+
+    assertState(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    int fo${c}o = 5;
+        |  }
+        |}
+      """.trimMargin()
+    )
+    assertState(Mode.NORMAL())
+    assertTemplateFinished()
+  }
+
+  @Test
+  fun `test rename action from Visual mode replaces only the selected part of the name`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    int my${c}Var = 5;
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("vll")
+    startRefactoring("RenameElement")
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE))
+    typeText("Name", "<CR>")
+
+    assertState(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    int myNam${c}e = 5;
+        |  }
+        |}
+      """.trimMargin()
+    )
+    assertState(Mode.NORMAL())
+    assertTemplateFinished()
+  }
+
+  @Test
+  fun `test rename action from Insert Visual mode returns to Insert mode`() {
+    configureByJavaText(
+      """
+        |class Hello {
+        |  public static void main() {
+        |    int my${c}Var = 5;
+        |  }
+        |}
+      """.trimMargin()
+    )
+
+    typeText("i<C-O>viw")
+    startRefactoring("RenameElement")
+    waitAndAssertMode(fixture, Mode.SELECT(SelectionType.CHARACTER_WISE, returnTo = Mode.INSERT))
+  }
+
   private fun startRenaming(handler: VariableInplaceRenameHandler) {
     val editor = if (fixture.editor is EditorWindow) (fixture.editor as EditorWindow).delegate else fixture.editor
 
@@ -1610,6 +1780,15 @@ class TemplateTest : VimJavaTestCase() {
       }
       IntroduceVariableHandler().invoke(fixture.project, fixture.editor, expression!!)
       PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    }
+  }
+
+  private fun startRefactoring(actionId: String) {
+    ApplicationManager.getApplication().invokeAndWait {
+      fixture.performEditorAction(actionId)
+      PlatformTestUtil.waitWithEventsDispatching("Template was not started", {
+        TemplateManagerImpl.getTemplateState(fixture.editor) != null
+      }, 10)
     }
   }
 
