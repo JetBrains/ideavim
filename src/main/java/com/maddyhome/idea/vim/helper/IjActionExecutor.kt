@@ -9,9 +9,12 @@
 package com.maddyhome.idea.vim.helper
 
 import com.intellij.execution.actions.StopAction
+import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.actionSystem.ActionUiKind
 import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.EmptyAction
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.PlatformDataKeys
@@ -24,6 +27,7 @@ import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.editor.actionSystem.DocCommandGroupId
 import com.intellij.openapi.progress.util.ProgressIndicatorUtils
 import com.intellij.openapi.util.NlsContexts
+import com.intellij.openapi.wm.IdeFocusManager
 import com.maddyhome.idea.vim.RegisterActions
 import com.maddyhome.idea.vim.api.ExecutionContext
 import com.maddyhome.idea.vim.api.NativeAction
@@ -64,6 +68,8 @@ class IjActionExecutor : VimActionExecutor {
   override val ACTION_REDO: String
     get() = IdeActions.ACTION_REDO
 
+  private val actionIdsDisabledByInputEventOnMac = setOf(IdeActions.ACTION_SHOW_SETTINGS, "About", "Exit")
+
   var isRunningActionFromVim: Boolean = false
 
   override fun executeAction(editor: VimEditor?, action: NativeAction): Boolean {
@@ -94,6 +100,11 @@ class IjActionExecutor : VimActionExecutor {
         ActionManager.getInstance().tryToExecute(ijAction, null, contextComponent, place, false)
         return true
       }
+      if (ijAction.isDisabledByInputEventOnMac()) {
+        // On macOS these actions live in the application menu and disable themselves if the event has an input event.
+        //   The synchronous tryToExecute always creates one, so they would never run (VIM-4153).
+        return updateAndPerformWithoutInputEvent(ijAction, contextComponent, place)
+      }
       val res = ActionManager.getInstance().tryToExecute(ijAction, null, contextComponent, place, true)
       res.waitFor(5_000)
       return res.isDone
@@ -117,6 +128,17 @@ class IjActionExecutor : VimActionExecutor {
       return executeAction((action as IjNativeAction).action, contextComponent, place)
     }
     return executeNativeAction(editor, action, place)
+  }
+
+  private fun AnAction.isDisabledByInputEventOnMac(): Boolean =
+    ActionManager.getInstance().getId(this) in actionIdsDisabledByInputEventOnMac
+
+  private fun updateAndPerformWithoutInputEvent(action: AnAction, contextComponent: Component?, place: String): Boolean {
+    val component = contextComponent ?: IdeFocusManager.getGlobalInstance().focusOwner
+    val dataContext = DataManager.getInstance().getDataContext(component)
+    val event = AnActionEvent.createEvent(action, dataContext, null, place, ActionUiKind.NONE, null)
+    ActionUtil.updateAction(action, event)
+    return ActionUtil.performAction(action, event).isPerformed
   }
 
   // Note: We should find a proper place for the IdeaVim actions

@@ -10,9 +10,11 @@ package org.jetbrains.plugins.ideavim.ex.implementation.commands
 
 import com.intellij.ide.macro.MacroManager
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
@@ -147,5 +149,34 @@ class ActionCommandTest : VimTestCase() {
         Disposer.dispose(commitMessage)
       }
     }
+  }
+
+  // VIM-4153
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `action command performs ShowSettings when it is disabled for input events`() {
+    configureByText("<caret>foo\n")
+    var performed = false
+    // The platform's ShowSettings action has the same check, but only on macOS
+    val actionDisabledByInputEvent = object : AnAction() {
+      override fun getActionUpdateThread() = ActionUpdateThread.BGT
+
+      override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = e.inputEvent == null
+      }
+
+      override fun actionPerformed(e: AnActionEvent) {
+        performed = true
+      }
+    }
+    val manager = ActionManager.getInstance()
+    val originalShowSettings = manager.getAction(IdeActions.ACTION_SHOW_SETTINGS)
+    manager.replaceAction(IdeActions.ACTION_SHOW_SETTINGS, actionDisabledByInputEvent)
+    try {
+      enterCommand("action ShowSettings")
+    } finally {
+      manager.replaceAction(IdeActions.ACTION_SHOW_SETTINGS, originalShowSettings)
+    }
+    assertTrue(performed)
   }
 }
