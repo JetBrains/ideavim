@@ -321,8 +321,9 @@ The old name is deprecated, but still accepted by `:set` and by the `&{option}` 
            select       Switch to Select mode
            visual       Switch to Visual mode
 
-        This option is only used when the refactoring is started in Normal,
-        Insert or Replace mode. Visual or Select modes are not changed.
+        This option is also used when the refactoring is started in Visual or
+        Select mode. If only a part of a name is selected, renaming keeps that
+        part selected.
 
 'ideascrollcursor'      boolean (default off)
                         global

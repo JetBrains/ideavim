@@ -440,7 +440,22 @@ internal object IdeaSpecifics {
       if (VimPlugin.isNotEnabled()) return
       val editor = state.editor ?: return
 
+      leaveModeOfInitialSelection(editor)
       state.addTemplateStateListener(TemplateVariableListener(editor))
+    }
+
+    /**
+     * The selection the refactoring was started from is not the selection of the template variable. Leave its mode, so
+     * that 'idearefactormode' decides the mode for the variable.
+     */
+    private fun leaveModeOfInitialSelection(editor: Editor) {
+      val vimEditor = editor.vim
+      if (vimEditor.isIdeaRefactorModeKeep) return
+      when (vimEditor.mode) {
+        is Mode.VISUAL -> vimEditor.exitVisualMode()
+        is Mode.SELECT -> vimEditor.exitSelectMode(adjustCaretPosition = false)
+        else -> Unit
+      }
     }
 
     private class TemplateVariableListener(private val editor: Editor) : TemplateEditingAdapter() {
