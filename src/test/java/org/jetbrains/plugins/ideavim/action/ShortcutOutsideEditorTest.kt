@@ -94,6 +94,19 @@ class ShortcutOutsideEditorTest : VimTestCase() {
     assertEquals(1, gotoSymbol.invocations.size, "Mapped action should run once when no editor is open")
   }
 
+  // VIM-4153
+  @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
+  @Test
+  fun `test mapping to action that does not exist reports an error when no file is open`() {
+    configureByText("")
+    enterCommand("map <leader>ws <Action>(VimTestNoSuchAction)")
+    closeAllFiles()
+
+    typeKeysOutsideEditor("\\ws")
+
+    assertPluginErrorMessage("Action not found: VimTestNoSuchAction")
+  }
+
   @TestWithoutNeovim(SkipNeovimReason.ACTION_COMMAND)
   @Test
   fun `test mapping does not run when no file is open and ideaoutsideeditor is off`() {

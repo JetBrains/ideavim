@@ -52,6 +52,10 @@ data class ActionCommand(val range: Range, val modifier: CommandModifier, val ar
   }
 
   private fun executeAction(editor: VimEditor, action: NativeAction, context: ExecutionContext) {
-    injector.actionExecutor.executeAction(editor, action, context)
+    val error = injector.actionExecutor.executeActionOrGetError(editor, action, context) ?: return
+    injector.messages.showErrorMessage(
+      editor,
+      injector.messages.message("message.action.not.performed", argument.trim(), error),
+    )
   }
 }

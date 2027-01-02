@@ -15,6 +15,7 @@ import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ActionUiKind
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.AnActionResult
 import com.intellij.openapi.actionSystem.EmptyAction
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.PlatformDataKeys
@@ -73,10 +74,10 @@ class IjActionExecutor : VimActionExecutor {
   var isRunningActionFromVim: Boolean = false
 
   override fun executeAction(editor: VimEditor?, action: NativeAction): Boolean {
-    return executeNativeAction(editor, action, place = null)
+    return executeNativeAction(editor, action, place = null) == null
   }
 
-  private fun executeNativeAction(editor: VimEditor?, action: NativeAction, place: String?): Boolean {
+  private fun executeNativeAction(editor: VimEditor?, action: NativeAction, place: String?): String? {
     val applicationEx = ApplicationManagerEx.getApplicationEx()
     if (ProgressIndicatorUtils.isWriteActionRunningOrPending(applicationEx)) {
       // This is needed for VIM-3376
@@ -88,8 +89,9 @@ class IjActionExecutor : VimActionExecutor {
 
   /**
    * @param place Where the action reports being invoked from, see [com.intellij.openapi.actionSystem.AnActionEvent.getPlace]. `null` picks the usual one
+   * @return `null` if the action was performed, otherwise the reason given by the platform
    */
-  private fun executeAction(ijAction: AnAction, contextComponent: Component?, place: String?): Boolean {
+  private fun executeAction(ijAction: AnAction, contextComponent: Component?, place: String?): String? {
     try {
       isRunningActionFromVim = true
       val place = place ?: ijAction.choosePlace()
@@ -98,7 +100,7 @@ class IjActionExecutor : VimActionExecutor {
         //   hotkey, so the action stays disabled (VIM-3968). The asynchronous update asks the backend without blocking
         //   the EDT. The action is performed later, as are the backend's changes anyway.
         ActionManager.getInstance().tryToExecute(ijAction, null, contextComponent, place, false)
-        return true
+        return null
       }
       if (ijAction.isDisabledByInputEventOnMac()) {
         // On macOS these actions live in the application menu and disable themselves if the event has an input event.
@@ -107,14 +109,23 @@ class IjActionExecutor : VimActionExecutor {
       }
       val res = ActionManager.getInstance().tryToExecute(ijAction, null, contextComponent, place, true)
       res.waitFor(5_000)
-      return res.isDone
+      return if (res.isDone) null else res.error ?: "unknown error"
     } finally {
       isRunningActionFromVim = false
     }
   }
 
   override fun executeAction(editor: VimEditor?, action: NativeAction, context: ExecutionContext): Boolean {
+    return executeAction(editor, action, context, place = null) == null
+  }
+
+  override fun executeActionOrGetError(editor: VimEditor?, action: NativeAction, context: ExecutionContext): String? {
     return executeAction(editor, action, context, place = null)
+  }
+
+  override fun executeActionOrGetError(editor: VimEditor, name: @NonNls String, context: ExecutionContext): String? {
+    val action = getAction(name, context) ?: return "no such action in this context"
+    return executeAction(editor, IjNativeAction(action), context, place = null)
   }
 
   private fun executeAction(
@@ -122,7 +133,7 @@ class IjActionExecutor : VimActionExecutor {
     action: NativeAction,
     context: ExecutionContext,
     place: String?,
-  ): Boolean {
+  ): String? {
     if (editor != null && editor === injector.fallbackWindow) {
       val contextComponent = context.ij.getData(PlatformDataKeys.CONTEXT_COMPONENT)
       return executeAction((action as IjNativeAction).action, contextComponent, place)
@@ -133,12 +144,14 @@ class IjActionExecutor : VimActionExecutor {
   private fun AnAction.isDisabledByInputEventOnMac(): Boolean =
     ActionManager.getInstance().getId(this) in actionIdsDisabledByInputEventOnMac
 
-  private fun updateAndPerformWithoutInputEvent(action: AnAction, contextComponent: Component?, place: String): Boolean {
+  private fun updateAndPerformWithoutInputEvent(action: AnAction, contextComponent: Component?, place: String): String? {
     val component = contextComponent ?: IdeFocusManager.getGlobalInstance().focusOwner
     val dataContext = DataManager.getInstance().getDataContext(component)
     val event = AnActionEvent.createEvent(action, dataContext, null, place, ActionUiKind.NONE, null)
     ActionUtil.updateAction(action, event)
-    return ActionUtil.performAction(action, event).isPerformed
+    val result = ActionUtil.performAction(action, event)
+    if (result.isPerformed) return null
+    return (result as? AnActionResult.Ignored)?.reason ?: "unknown error"
   }
 
   // Note: We should find a proper place for the IdeaVim actions
@@ -171,7 +184,7 @@ class IjActionExecutor : VimActionExecutor {
     place: String?,
   ): Boolean {
     val action = getAction(name, context)
-    return action != null && executeAction(editor, IjNativeAction(action), context, place)
+    return action != null && executeAction(editor, IjNativeAction(action), context, place) == null
   }
 
   private fun getAction(name: String, context: ExecutionContext): AnAction? {

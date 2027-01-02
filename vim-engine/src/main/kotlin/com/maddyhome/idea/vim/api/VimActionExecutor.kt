@@ -63,6 +63,20 @@ interface VimActionExecutor {
   fun executeAction(editor: VimEditor, name: @NonNls String, context: ExecutionContext, place: String?): Boolean =
     executeAction(editor, name, context)
 
+  /**
+   * Execute an action and tell why the IDE refused to run it
+   *
+   * @return `null` if the action was performed, otherwise the reason given by the IDE
+   */
+  fun executeActionOrGetError(editor: VimEditor?, action: NativeAction, context: ExecutionContext): String? =
+    if (executeAction(editor, action, context)) null else "unknown error"
+
+  /**
+   * Same as [executeActionOrGetError], but finds the action by name
+   */
+  fun executeActionOrGetError(editor: VimEditor, name: @NonNls String, context: ExecutionContext): String? =
+    if (executeAction(editor, name, context)) null else "unknown error"
+
   fun executeCommand(
     editor: VimEditor?,
     runnable: Runnable,
