@@ -16,7 +16,9 @@ import com.intellij.openapi.editor.actionSystem.EditorActionHandler
 import com.intellij.openapi.editor.event.EditorMouseEvent
 import com.intellij.openapi.editor.event.EditorMouseEventArea
 import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.util.Key
 import com.maddyhome.idea.vim.VimPlugin
+import com.maddyhome.idea.vim.api.getLineEndForOffset
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.helper.isIdeaVimDisabledHere
 import com.maddyhome.idea.vim.newapi.vim
@@ -31,6 +33,9 @@ import java.awt.event.MouseEvent
  *
  * The platform moves the caret to the mouse when the button is pressed, but pastes only when it is released. So the
  * mouse listener consumes the press when [shouldKeepCaretOnPress] says so, and this handler puts at the caret.
+ *
+ * In Normal mode, a press past the end of a line leaves the caret on the last character. Vim pastes after that
+ * character, so [rememberPress] records such a press, and the paste moves the caret to the line end first.
  */
 internal class VimPasteFromX11Handler(private val originalHandler: EditorActionHandler) : EditorActionHandler() {
   override fun isEnabledForCaret(editor: Editor, caret: Caret, dataContext: DataContext?): Boolean =
@@ -40,6 +45,7 @@ internal class VimPasteFromX11Handler(private val originalHandler: EditorActionH
     if (pastesAtCaret(editor)) {
       putPrimaryRegisterAtCaret(editor)
     } else {
+      if (consumePressPastLineEnd(editor)) moveCaretToLineEnd(editor)
       originalHandler.execute(editor, caret, dataContext)
     }
   }
@@ -49,6 +55,17 @@ internal class VimPasteFromX11Handler(private val originalHandler: EditorActionH
     val context = injector.executionContextManager.getEditorExecutionContext(vimEditor)
     val register = injector.registerGroup.getRegister(vimEditor, context, RegisterConstants.PRIMARY_REGISTER) ?: return
     injector.put.putText(vimEditor, context, putBeforeCaret(register))
+  }
+
+  private fun consumePressPastLineEnd(editor: Editor): Boolean {
+    val caretOffsetAfterPress = editor.getUserData(PRESSED_PAST_LINE_END) ?: return false
+    editor.putUserData(PRESSED_PAST_LINE_END, null)
+    return editor.caretModel.offset == caretOffsetAfterPress
+  }
+
+  private fun moveCaretToLineEnd(editor: Editor) {
+    val caret = editor.caretModel.primaryCaret
+    caret.moveToOffset(editor.vim.getLineEndForOffset(caret.offset))
   }
 
   private fun putBeforeCaret(register: Register) = PutData(
@@ -62,6 +79,14 @@ internal class VimPasteFromX11Handler(private val originalHandler: EditorActionH
 
   companion object {
     private const val PASTE_FROM_X11_ACTION = "EditorPasteFromX11"
+
+    /** The caret offset after the press. If the caret is elsewhere, the paste doesn't belong to that press. */
+    private val PRESSED_PAST_LINE_END = Key.create<Int>("IdeaVim.PasteFromX11.pressedPastLineEnd")
+
+    fun rememberPress(editor: Editor, event: MouseEvent, isPastLineEnd: Boolean) {
+      val caretOffset = editor.caretModel.offset.takeIf { isPastLineEnd && isBoundToPasteFromX11(event) }
+      editor.putUserData(PRESSED_PAST_LINE_END, caretOffset)
+    }
 
     fun shouldKeepCaretOnPress(event: EditorMouseEvent): Boolean =
       event.area == EditorMouseEventArea.EDITING_AREA &&
