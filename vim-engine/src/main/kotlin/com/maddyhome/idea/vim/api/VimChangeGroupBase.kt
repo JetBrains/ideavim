@@ -385,42 +385,77 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     // deferral; the split-mode caret-event explosion is bounded by the listener gating in
     // `EditorCaretHandler` and the wraps at the (non-replay) call sites.
     editor.runBatchCaretOperation {
-      for (caret in editor.nativeCarets()) {
-        if (repeatLines > 0) {
-          val bufferLine = caret.getBufferPosition().line
-          val position = editor.bufferPositionToOffset(BufferPosition(bufferLine, repeatColumn, false))
-          for (i in 0 until repeatLines) {
-            val line = bufferLine + i
-            if (repeatAppend &&
-              (repeatColumn < VimMotionGroupBase.LAST_COLUMN) &&
-              (lineEndColumn(editor, line) < repeatColumn)
-            ) {
-              val pad = injector.engineEditorHelper.pad(editor, line, repeatColumn)
-              if (pad.isNotEmpty()) {
-                val offset = editor.getLineEndOffset(line)
-                insertText(editor, caret, offset, pad)
-              }
-            }
-            val updatedCount = if (started) (if (i == 0) count else count + 1) else count
-            if (repeatColumn >= VimMotionGroupBase.LAST_COLUMN) {
-              caret.moveToOffset(injector.motion.moveCaretToLineEnd(editor, line, true))
-              repeatInsertText(editor, context, updatedCount)
-            } else if (lineEndColumn(editor, line) >= repeatColumn) {
-              caret.moveToInlayAwareOffset(editor.bufferPositionToOffset(BufferPosition(line, repeatColumn, false)))
-              repeatInsertText(editor, context, updatedCount)
-            }
-          }
-          caret.moveToOffset(position)
-        } else {
-          repeatInsertText(editor, context, count)
-          val position = injector.motion.getHorizontalMotion(editor, caret, -1, false)
-          caret.moveToMotion(position)
+      if (repeatLines > 0) {
+        for (caret in editor.nativeCarets()) {
+          repeatBlockInsert(editor, context, caret, count, started)
         }
+      } else {
+        repeatInsertText(editor, context, count)
       }
     }
     repeatLines = 0
     repeatColumn = 0
     repeatAppend = false
+  }
+
+  private fun repeatBlockInsert(
+    editor: VimEditor,
+    context: ExecutionContext,
+    caret: VimCaret,
+    count: Int,
+    started: Boolean,
+  ) {
+    val firstLine = caret.getBufferPosition().line
+    val blockStart = editor.bufferPositionToOffset(BufferPosition(firstLine, repeatColumn, false))
+    if (started) {
+      // The user has typed the first line, the caret is still after that text
+      repeatInsertText(editor, context, count)
+    } else {
+      repeatInsertTextInLine(editor, context, caret, firstLine, count)
+    }
+    injector.markService.setMark(caret, VimMarkService.INSERT_EXIT_MARK, caret.offset)
+
+    val otherLinesCount = if (started) count + 1 else count
+    for (line in firstLine + 1 until firstLine + repeatLines) {
+      repeatInsertTextInLine(editor, context, caret, line, otherLinesCount)
+    }
+    caret.moveToOffset(blockStart)
+  }
+
+  private fun repeatInsertTextInLine(
+    editor: VimEditor,
+    context: ExecutionContext,
+    caret: VimCaret,
+    line: Int,
+    count: Int,
+  ) {
+    if (repeatAppend &&
+      (repeatColumn < VimMotionGroupBase.LAST_COLUMN) &&
+      (lineEndColumn(editor, line) < repeatColumn)
+    ) {
+      val pad = injector.engineEditorHelper.pad(editor, line, repeatColumn)
+      if (pad.isNotEmpty()) {
+        val offset = editor.getLineEndOffset(line)
+        insertText(editor, caret, offset, pad)
+      }
+    }
+    if (repeatColumn >= VimMotionGroupBase.LAST_COLUMN) {
+      caret.moveToOffset(injector.motion.moveCaretToLineEnd(editor, line, true))
+      repeatInsertText(editor, context, count)
+    } else if (lineEndColumn(editor, line) >= repeatColumn) {
+      caret.moveToInlayAwareOffset(editor.bufferPositionToOffset(BufferPosition(line, repeatColumn, false)))
+      repeatInsertText(editor, context, count)
+    }
+  }
+
+  /** The end of `ins_esc()` (insert.c): the '^ mark stays after the inserted text, the caret moves onto it */
+  private fun setInsertExitMarkAndStepBack(editor: VimEditor) {
+    injector.markService.setMark(editor, VimMarkService.INSERT_EXIT_MARK)
+    editor.runBatchCaretOperation {
+      for (caret in editor.nativeCarets()) {
+        caret.moveToMotion(injector.motion.getHorizontalMotion(editor, caret, -1, false))
+      }
+    }
   }
 
   private fun lineEndColumn(editor: VimEditor, line: Int): Int =
@@ -687,7 +722,11 @@ abstract class VimChangeGroupBase : VimChangeGroup {
         editor.insertMode = false
       }
       val count = if (cmd.flags.contains(CommandFlags.FLAG_NO_REPEAT_INSERT)) 1 else cmd.count
+      val isBlockInsert = repeatLines > 0
       repeatInsert(editor, context, count, false)
+      if (!isBlockInsert) {
+        setInsertExitMarkAndStepBack(editor)
+      }
       if (mode == Mode.REPLACE) {
         editor.insertMode = true
       }
@@ -855,7 +894,6 @@ abstract class VimChangeGroupBase : VimChangeGroup {
     // column offset.
     ensureSingeProcessingEscape {
       val markGroup = injector.markService
-      markGroup.setMark(editor, VimMarkService.INSERT_EXIT_MARK)
       markGroup.setMark(editor, MARK_CHANGE_END)
       if (editor.mode is Mode.REPLACE) {
         editor.insertMode = true
@@ -867,6 +905,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       }
       insertStarts = emptyList()
       lastStrokes = ArrayList(strokes)
+      val isBlockInsert = repeatLines > 0
       if (context != null) {
         injector.changeGroup.repeatInsert(editor, context, repeatCount0, true)
       }
@@ -876,6 +915,9 @@ abstract class VimChangeGroupBase : VimChangeGroup {
       // A repeated insert has moved the text after the remembered positions
       if (repeatCount0 == 0) {
         removeAutoIndent(editor)
+      }
+      if (!isBlockInsert) {
+        setInsertExitMarkAndStepBack(editor)
       }
 
       // The change pos '.' mark is the offset AFTER processing escape, and after switching to overtype
@@ -1050,6 +1092,7 @@ abstract class VimChangeGroupBase : VimChangeGroup {
    */
   override fun processSingleCommand(editor: VimEditor) {
     injector.vimState.deletedToEndOfLine = false
+    injector.markService.setMark(editor, VimMarkService.INSERT_EXIT_MARK)
 
     editor.mode = Mode.NORMAL(editor.mode)
 

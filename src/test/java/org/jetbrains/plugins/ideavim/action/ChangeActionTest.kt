@@ -1180,6 +1180,7 @@ quux
   }
 
   @Test
+  @TestWithoutNeovim(SkipNeovimReason.NEOVIM_RPC_SPECIAL_KEYS_INSERT_MODE)
   fun `backspace with replace modes`() {
     configureByText("")
     typeText("c<C-Home><Esc>.")

@@ -10,9 +10,11 @@ package org.jetbrains.plugins.ideavim.action
 import com.google.common.collect.Lists
 import com.intellij.idea.TestFor
 import com.maddyhome.idea.vim.api.VimEditor
+import com.maddyhome.idea.vim.api.VimMarkService
 import com.maddyhome.idea.vim.api.injector
 import com.maddyhome.idea.vim.newapi.IjVimEditor
 import com.maddyhome.idea.vim.state.mode.Mode
+import com.maddyhome.idea.vim.state.mode.SelectionType
 import org.jetbrains.plugins.ideavim.SkipNeovimReason
 import org.jetbrains.plugins.ideavim.TestWithoutNeovim
 import org.jetbrains.plugins.ideavim.VimBehaviorDiffers
@@ -1041,9 +1043,111 @@ class MarkTest : VimTestCase() {
     kotlin.test.assertEquals(1, markLine('a'))
   }
 
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after repeated insert`() {
+    doTest("iab<Esc>j0.", "al${c}pha bravo\nsecond", "alabpha bravo\na${c}bsecond")
+    assertInsertExitMark(1, 2)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after insert with count`() {
+    doTest("3iab<Esc>", "al${c}pha bravo", "alababa${c}bpha bravo")
+    assertInsertExitMark(0, 8)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after repeated block insert is on the first line`() {
+    doTest(
+      listOf("<C-V>jIxy<Esc>", "j0."),
+      "al${c}pha\nsecond\nthird",
+      "alxypha\n${c}xysexycond\nxythird",
+    )
+    assertInsertExitMark(1, 2)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after block insert with count`() {
+    doTest("<C-V>j3Ixy<Esc>", "al${c}pha\nsecond", "al${c}xyxyxypha\nsexyxyxycond")
+    assertInsertExitMark(0, 8)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after block append at line end with count`() {
+    configureByText("al${c}pha\nsecond line")
+    typeText("<C-V>j$2Axy<Esc>")
+    assertState("alphaxy${c}xy\nsecond linexyxy")
+    assertInsertExitMark(0, 9)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after auto indent is removed`() {
+    doTest("o<Esc>", "    al${c}pha", "    alpha\n${c}")
+    assertInsertExitMark(1, 0)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test gi continues after insert with count`() {
+    doTest("3iab<Esc>0gi!<Esc>", "al${c}pha bravo", "alababab${c}!pha bravo")
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark after replacing character with new line`() {
+    doTest("r<CR>", "al${c}pha bravo", "al\n${c}ha bravo")
+    assertInsertExitMark(1, 0)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark is after the indent when replacing character with new line`() {
+    doTest("r<CR>", "  al${c}pha bravo", "  al\n ${c} ha bravo")
+    assertInsertExitMark(1, 2)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark is not set by replacing character`() {
+    doTest("rx", "al${c}pha bravo", "al${c}xha bravo")
+    kotlin.test.assertNull(insertExitMark())
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark is set by ctrl-o`() {
+    doTest(
+      "i<C-O>v",
+      "al${c}pha bravo",
+      "al${s}${c}p${se}ha bravo",
+      Mode.VISUAL(SelectionType.CHARACTER_WISE, Mode.INSERT),
+    )
+    assertInsertExitMark(0, 2)
+  }
+
+  @TestFor(issues = ["VIM-4154"])
+  @Test
+  fun `test insert exit mark is set by ctrl-o at line end`() {
+    configureByText("al${c}pha")
+    typeText("A<C-O>v")
+    assertInsertExitMark(0, 5)
+  }
+
   private fun markA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'a')
 
   private fun globalMarkA() = getMark(IjVimEditor(fixture.editor).primaryCaret(), 'A')
 
   private fun markLine(char: Char) = getMark(IjVimEditor(fixture.editor).primaryCaret(), char)?.line
+
+  private fun assertInsertExitMark(line: Int, column: Int) {
+    val mark = insertExitMark()
+    kotlin.test.assertEquals(line to column, mark?.let { it.line to it.col })
+  }
+
+  private fun insertExitMark() = getMark(IjVimEditor(fixture.editor).primaryCaret(), VimMarkService.INSERT_EXIT_MARK)
 }
